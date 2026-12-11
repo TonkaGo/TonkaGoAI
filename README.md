@@ -37,8 +37,10 @@ damit TonkaGo updatebar bleibt.
   (`studio-module.js`) mit SectionSubnav-Untertabs, statische Assets
   unter `admin/static/`. Die Sektionen sind noch Platzhalter.
 - **Recht:** `ai.manage` (Administratoren haben es automatisch).
-- **Anbieter-Konfiguration (geplant):** `TONKAGO_AI_*`-Env-Vars für
-  den KI-Anbieter (Basis-URL, Key, Modell). Ohne Anbieter startet
+- **Anbieter-Client** (`provider/`): Konfigurierte Anbieter
+  (Basis-URL, API-Key nur serverseitig, Modell) mit
+  OpenAI-kompatiblem Chat-Client (`provider/client.go`), Unit-Tests
+  und Live-Test (`scripts/coli-live-test.sh`). Ohne Anbieter startet
   keine KI-Aktion.
 
 ## Entwicklung
