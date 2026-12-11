@@ -56,8 +56,32 @@ Im Skeleton registrieren (wie Shop/Newsletter):
 ```go
 import tonkagoai "github.com/TonkaGo/TonkaGoAI"
 
-app := tonkago.New(..., tonkago.WithBundle(tonkagoai.Bundle()))
+app := tonkago.Run(os.Args[1:], os.Stdout, tonkago.WithBundle(tonkagoai.Bundle()))
 ```
+
+## Verfügbare Core-Schnittstellen (ermittelt, für den Ausbau)
+
+Das Bundle arbeitet ausschließlich über diese bestehenden Punkte —
+keine Core-/Studio-Änderung nötig:
+
+- **Bundle-SDK** (`github.com/tonkago/tonkago/bundle`): `HostAware`
+  (BindHost), rechte-gescopete Objekt-Verwaltung (`ListObjects`,
+  `GetObject`, `CreateObject`, `UpdateObject`, `PublishObject`,
+  `EnsureFolder`, `Classes`), `Can` (Rechte), `SendMail`,
+  `WorkerProvider` (Hintergrund-Worker), `PublicRouteProvider`
+  (`/b/ai/...`), `MigrationProvider` (eigene goose-Migrationen),
+  `TranslationProvider` (UI-Kataloge).
+- **Core-Admin-API** (same-origin aus den Bundle-Seiten, CSRF aus
+  `/auth/me`): Dokumente (`GET/POST /documents`,
+  `GET /documents/{id}` inkl. Editables, `PUT /documents/{id}/draft`
+  für den AutoSave-Entwurf, `POST .../save`, `.../publish`,
+  `.../restore`), Übersetzungsverlinkung
+  (`GET .../translations`, `POST .../translations/create`,
+  `POST .../translations/{targetId}`), Vorschau
+  (`GET .../preview`), Bricks (`GET /documents/bricks`,
+  `POST .../brick-preview`), Suche (`/search/quick`), Jobs.
+- **Wiederverwendbare Template-Funcs:** `tonkago.TemplateFuncs()`
+  (dict, slice, contains).
 
 ## Roadmap
 
