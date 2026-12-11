@@ -72,7 +72,7 @@ keine Core-/Studio-Änderung nötig:
   `EnsureFolder`, `Classes`), `Can` (Rechte), `SendMail`,
   `WorkerProvider` (Hintergrund-Worker), `PublicRouteProvider`
   (`/b/ai/...`), `MigrationProvider` (eigene goose-Migrationen),
-  `TranslationProvider` (UI-Kataloge).
+  `TranslationProvider` (UI-Kataloge), `BrickProvider` (eigene Bricks im Binary).
 - **Core-Admin-API** (same-origin aus den Bundle-Seiten, CSRF aus
   `/auth/me`): Dokumente (`GET/POST /documents`,
   `GET /documents/{id}` inkl. Editables, `PUT /documents/{id}/draft`
