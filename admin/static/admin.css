@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: light-dark(#f4f5f7, #16181d);
+  color: light-dark(#1c1e24, #e6e8ee);
+}
+
+.page-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 0.25rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.version {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  padding: 0.75rem 1rem 1.5rem;
+}
+
+.card {
+  background: light-dark(#ffffff, #1f232b);
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+.card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.placeholder {
+  opacity: 0.65;
+  font-style: italic;
+}
+
+.notice {
+  margin: 0.5rem 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: light-dark(#fff4e0, #3a2f18);
+  border: 1px solid light-dark(#e8c98a, #6b5626);
+}

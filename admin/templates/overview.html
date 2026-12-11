@@ -1,0 +1,24 @@
+{{ define "content" }}
+<section class="card">
+  <h2>Fähigkeiten</h2>
+  <ul class="steps">
+    <li><strong>Übersetzung:</strong> Ganze Seiten, Snippets oder Editables automatisch in die installierten Sprachen übersetzen — als Entwurf, nie direkt veröffentlicht.</li>
+    <li><strong>Seitenbau:</strong> Seiten und Templates per KI anlegen (Inhalte, Struktur, Bricks) — ausschließlich über Editables und Bricks, nie durch direkte Eingriffe in Core, Studio oder Plugins.</li>
+    <li><strong>Seitenprüfung:</strong> Website auf Fehler prüfen (tote Links, fehlende Metadaten, leere Editables, Broken Pages) mit Bericht je Seite.</li>
+    <li><strong>Automatisierungen:</strong> Wiederkehrende Abläufe im n8n-Stil (Trigger → Schritte → Aktion), ausgeführt über die dokumentierten Erweiterungspunkte.</li>
+    <li><strong>WYSIWYG-KI:</strong> Texte in der Dokumentvorschau markieren und umschreiben, kürzen, umformulieren oder übersetzen lassen.</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Voraussetzungen</h2>
+  <ul>
+    <li>Ein KI-Anbieter ist konfiguriert (<code>TONKAGO_AI_*</code>); ohne Anbieter startet keine KI-Aktion.</li>
+    <li>Recht <code>ai.manage</code> (Administratoren haben es automatisch).</li>
+    <li>KI-Aktionen erzeugen Entwürfe; Veröffentlichen bleibt immer eine bewusste Redaktionsentscheidung.</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Status</h2>
+  <p>Grundgerüst angelegt — die einzelnen Fähigkeiten folgen schrittweise (siehe README, Roadmap).</p>
+</section>
+{{ end }}
