@@ -60,8 +60,8 @@ Regeln:
 - [ ] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet)
 
 ### 3. Text-Generierung
-- [ ] Text aus Stichwörtern generieren
-- [ ] Seiten-Inhalt generieren (Title, Description, Body)
+- [x] Text aus Stichwörtern generieren
+- [x] Seiten-Inhalt generieren (Title, Description, Body)
 - [ ] Brick-Inhalte generieren (Headline, Richtext, etc.)
 - [ ] Template-Vorschläge mit KI erstellen
 
