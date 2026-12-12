@@ -62,6 +62,12 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "brick":
 		system = "You are a helpful assistant that creates brick content in " + req.Language + ". Respond with valid JSON."
 		prompt = fmt.Sprintf("Create brick content for: %s\nTone: %s\nLanguage: %s\n\nReturn JSON with fields: headline, text", req.Keywords, req.Tone, req.Language)
+	case "template":
+		// Template suggestions are proposals only: the model returns a
+		// page structure (sections with brick types and fields); no
+		// template file is ever written by the bundle.
+		system = "You are a German web designer. Respond with valid JSON."
+		prompt = fmt.Sprintf("Schlage eine Seitenstruktur für folgendes Thema vor: %s\nTon: %s\nSprache: %s\n\nGib JSON zurück: {\"title\": \"...\", \"sections\": [{\"brick\": \"headline\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"richtext\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"image\", \"fields\": {\"caption\": \"...\"}}]}. Maximal 6 Abschnitte, nur Platzhalter-Texte.", req.Keywords, req.Tone, req.Language)
 	default:
 		http.Error(w, "invalid type", http.StatusBadRequest)
 		return

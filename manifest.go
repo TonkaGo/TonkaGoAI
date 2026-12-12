@@ -47,5 +47,6 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/actions/correct"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/shorten"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/expand"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/generate"},
 	},
 }

@@ -46,6 +46,8 @@ func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
 		b.checkObject(w, r)
 	case "rewrite", "correct", "shorten", "expand":
 		b.textAction(w, r, rest)
+	case "generate":
+		b.generateTextAction(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -141,6 +143,40 @@ func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action str
 	result, err := b.complete(r.Context(), provider.TaskRewrite,
 		"Du bist ein deutscher Redaktionsassistent für Webseiten.",
 		instruction+"\n\nText:\n"+htmlToText(input), 700)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"text": textToHTML(result)})
+}
+
+// generateTextAction creates fresh text from a prompt instruction. The
+// studio sends {text,selection,field}; when text is empty the whole
+// content is generated from the prompt, otherwise the prompt refines
+// the existing text (append-style answers keep the editor predictable).
+func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		return
+	}
+	var req textActionRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return
+	}
+	instruction := strings.TrimSpace(req.Selection)
+	base := htmlToText(req.Text)
+	context := ""
+	if base != "" {
+		context = "\n\nBestehender Text (bei Bedarf einbeziehen):\n" + base
+	}
+	if instruction == "" {
+		writeActionError(w, http.StatusBadRequest, "Bitte einen Prompt als Anweisung markieren oder eintippen.")
+		return
+	}
+	result, err := b.complete(r.Context(), provider.TaskGenerate,
+		"Du bist ein deutscher Redaktionsassistent für Webseiten. Antworte nur mit dem fertigen Text.",
+		"Anweisung: "+instruction+context, 900)
 	if err != nil {
 		actionError(w, err)
 		return
