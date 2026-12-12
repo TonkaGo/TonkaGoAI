@@ -120,15 +120,35 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 		if err := erows.Scan(&docID, &path, &name, &typ, &data); err != nil {
 			return nil, fmt.Errorf("editables: %w", err)
 		}
-		if strings.HasPrefix(typ, "core/") || typ == "image" || typ == "video" || typ == "link" {
-			continue
-		}
 		var payload map[string]any
 		_ = json.Unmarshal(data, &payload)
+		if typ == "image" {
+			// Broken image / missing alt text (accessibility): the
+			// payload carries the asset id and optionally alt text.
+			assetID, _ := payloadAssetID(data)
+			var exists bool
+			if assetID > 0 {
+				err := b.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id = $1 AND deleted_at IS NULL)`, assetID).Scan(&exists)
+				if err == nil && !exists {
+					report.Findings = append(report.Findings, checkFinding{path, "error", "broken_image", "Bild-Editable „" + name + "“ verweist auf fehlendes Asset " + fmt.Sprint(assetID) + "."})
+				}
+			}
+			if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" {
+				report.Findings = append(report.Findings, checkFinding{path, "hint", "image_alt_missing", "Bild-Editable „" + name + "“ ohne Alt-Text (Barrierefreiheit)."})
+			}
+			continue
+		}
+		if strings.HasPrefix(typ, "core/") || typ == "video" || typ == "link" {
+			continue
+		}
 		textValue, _ := payload["text"].(string)
 		plain := htmlToText(textValue)
 		if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
 			report.Findings = append(report.Findings, checkFinding{path, "warning", "empty_editable", "Leeres Editable „" + name + "“ (Typ " + typ + ")."})
+		}
+		// Accessibility hint: more than one top-level heading in one body.
+		if strings.Count(textValue, "<h1") > 1 {
+			report.Findings = append(report.Findings, checkFinding{path, "hint", "multiple_h1", "Mehrere H1 im Editable „" + name + "“ (Barrierefreiheit)."})
 		}
 		for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
 			var target int64
@@ -165,6 +185,31 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 
 	report.FinishedAt = time.Now()
 	return report, nil
+}
+
+// payloadAssetID extracts the asset reference of an image editable
+// payload ({"asset_id":123} or {"id":123}); 0 when absent.
+func payloadAssetID(data []byte) (int64, error) {
+	var payload map[string]any
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return 0, err
+	}
+	for _, key := range []string{"asset_id", "id", "assetId"} {
+		if v, ok := payload[key]; ok {
+			switch n := v.(type) {
+			case float64:
+				return int64(n), nil
+			case int64:
+				return n, nil
+			case string:
+				var id int64
+				if _, err := fmt.Sscan(n, &id); err == nil {
+					return id, nil
+				}
+			}
+		}
+	}
+	return 0, nil
 }
 
 // ensure the pgx import stays referenced even if queries change.

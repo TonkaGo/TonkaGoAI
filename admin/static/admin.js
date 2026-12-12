@@ -633,6 +633,7 @@
       site_check: "Website-Prüfung",
       mail: "E-Mail senden",
       translate_object: "Objekt übersetzen",
+      translate_page: "Seite übersetzen",
     };
     var triggerLabels = {
       manual: "Manuell",
@@ -649,6 +650,10 @@
         { key: "subject", label: "Betreff (optional)" },
       ],
       translate_object: [{ key: "object_id", label: "Objekt-ID" }],
+      translate_page: [
+        { key: "document_id", label: "Dokument-ID" },
+        { key: "target_language", label: "Zielsprache (leer = nächste installierte)" },
+      ],
     };
 
     function showStatus(text) {
