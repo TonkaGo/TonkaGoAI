@@ -57,6 +57,9 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		b.serveAutomations(w, r)
 		return
 	}
+	// (The automation webhook lives outside this session-guarded
+	// handler as a public route, /b/ai/webhook/{token} — see
+	// PublicRoutes in bundle.go.)
 	if strings.HasPrefix(path, "/admin/plugins/ai/static/") {
 		name := strings.TrimPrefix(path, "/admin/plugins/ai/static/")
 		switch name {

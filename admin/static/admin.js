@@ -634,12 +634,23 @@
       mail: "E-Mail senden",
       translate_object: "Objekt übersetzen",
       translate_page: "Seite übersetzen",
+      create_object: "Objekt anlegen",
+      update_object: "Objekt aktualisieren",
+      publish_object: "Objekt veröffentlichen / zurückziehen",
+      delete_object: "Objekt löschen",
+      create_document: "Seite anlegen",
+      update_document: "Seite bearbeiten",
+      publish_document: "Seite veröffentlichen / zurückziehen",
+      delete_document: "Seite löschen",
+      http_request: "HTTP-Anfrage",
+      log: "Notiz / Log",
     };
     var triggerLabels = {
       manual: "Manuell",
       schedule: "Zeitplan",
       new_object: "Neues Objekt",
       document_published: "Seite veröffentlicht",
+      webhook: "Webhook",
     };
     var paramDefs = {
       ai_text: [{ key: "prompt", label: "Prompt", area: true }],
@@ -654,6 +665,54 @@
         { key: "document_id", label: "Dokument-ID" },
         { key: "target_language", label: "Zielsprache (leer = nächste installierte)" },
       ],
+      create_object: [
+        { key: "class_key", label: "Klassen-Key" },
+        { key: "key", label: "Schlüssel" },
+        { key: "parent_id", label: "Eltern-ID (optional)" },
+        { key: "data_json", label: "Daten (JSON)", area: true },
+        { key: "published", label: "Veröffentlichen (true/false)" },
+      ],
+      update_object: [
+        { key: "object_id", label: "Objekt-ID" },
+        { key: "data_json", label: "Daten (JSON)", area: true },
+        { key: "merge", label: "Mit Bestand mischen (true/false)" },
+      ],
+      publish_object: [
+        { key: "object_id", label: "Objekt-ID" },
+        { key: "published", label: "true = veröffentlichen, false = zurückziehen" },
+      ],
+      delete_object: [{ key: "object_id", label: "Objekt-ID" }],
+      create_document: [
+        { key: "key", label: "Schlüssel" },
+        { key: "type", label: "Typ (page/snippet/link/folder/email)" },
+        { key: "template", label: "Template (optional)" },
+        { key: "language", label: "Sprache (optional)" },
+        { key: "parent_id", label: "Eltern-ID (optional)" },
+        { key: "seo_title", label: "Titel (optional)" },
+        { key: "nav_name", label: "Navigation (optional)" },
+        { key: "editables_json", label: "Editables (JSON-Liste)", area: true },
+        { key: "published", label: "Veröffentlichen (true/false)" },
+      ],
+      update_document: [
+        { key: "document_id", label: "Dokument-ID" },
+        { key: "editables_json", label: "Editables (JSON-Liste)", area: true },
+        { key: "seo_title", label: "Neuer Titel (ohne Editables)" },
+        { key: "nav_name", label: "Neue Navigation (ohne Editables)" },
+        { key: "published", label: "Veröffentlichen (true/false)" },
+      ],
+      publish_document: [
+        { key: "document_id", label: "Dokument-ID" },
+        { key: "published", label: "true = veröffentlichen, false = zurückziehen" },
+      ],
+      delete_document: [{ key: "document_id", label: "Dokument-ID" }],
+      http_request: [
+        { key: "method", label: "Methode (GET/POST/PUT/DELETE)" },
+        { key: "url", label: "URL" },
+        { key: "body", label: "Body (optional)", area: true },
+        { key: "header_Content-Type", label: "Header Content-Type (optional)" },
+        { key: "allow_private", label: "Private Ziele erlauben (true/false)" },
+      ],
+      log: [{ key: "message", label: "Nachricht", area: true }],
     };
 
     function showStatus(text) {
@@ -693,7 +752,7 @@
       enabledInput.checked = current.enabled !== false;
       var extra = "";
       if (current.trigger_data) {
-        extra = current.trigger_data.every_minutes || current.trigger_data.class_key || "";
+        extra = current.trigger_data.every_minutes || current.trigger_data.class_key || current.trigger_data.webhook_token || "";
       }
       triggerValue.value = extra;
       syncTriggerExtra();
@@ -704,8 +763,11 @@
 
     function syncTriggerExtra() {
       var t = triggerSelect.value;
-      triggerExtra.hidden = !(t === "schedule" || t === "new_object");
-      triggerValue.placeholder = t === "schedule" ? "Minuten (z. B. 60)" : "Klassen-Key (z. B. shop_order)";
+      triggerExtra.hidden = !(t === "schedule" || t === "new_object" || t === "webhook");
+      triggerValue.placeholder =
+        t === "schedule" ? "Minuten (z. B. 60)" :
+        t === "webhook" ? "Webhook-Token (geheim, z. B. zufällig generieren)" :
+        "Klassen-Key (z. B. shop_order)";
     }
     triggerSelect.addEventListener("change", syncTriggerExtra);
 
@@ -742,6 +804,8 @@
       selectedStep = idx;
       var step = current.steps[idx];
       stepType.value = step.type;
+      var cont = document.getElementById("step-continue");
+      if (cont) cont.checked = !!step.continue_on_error;
       renderStepParams(step);
       editor.hidden = false;
       renderCanvas();
@@ -779,7 +843,8 @@
       stepParams.querySelectorAll("[data-param]").forEach(function (input) {
         params[input.dataset.param] = input.value.trim();
       });
-      current.steps[selectedStep] = { type: stepType.value, params: params };
+      var cont = document.getElementById("step-continue");
+      current.steps[selectedStep] = { type: stepType.value, params: params, continue_on_error: cont ? cont.checked : false };
       editor.hidden = true;
       selectedStep = -1;
       renderCanvas();
@@ -819,6 +884,8 @@
         triggerData.every_minutes = parseInt(triggerValue.value, 10) || 60;
       } else if (t === "new_object") {
         triggerData.class_key = triggerValue.value.trim();
+      } else if (t === "webhook") {
+        triggerData.webhook_token = triggerValue.value.trim();
       }
       return {
         id: current && current.id ? current.id : 0,

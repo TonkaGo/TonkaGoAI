@@ -3,6 +3,9 @@
   <h2>Automatisierungen</h2>
   <p>Wiederkehrende Abläufe im n8n-Stil: ein Trigger links, danach die Schritt-Kette.
     Wähle einen Schritt, um seine Parameter zu bearbeiten.</p>
+  <p class="placeholder">Sicherheit: Nur Benutzer mit Admin-Rechten oder der Rolle <code>ai.manage</code> können Flows anlegen, ändern und ausführen.
+    Benutzerkonten, Login-Daten, Passwörter und Rollen können per Automatisierung <strong>grundsätzlich nicht</strong> verändert werden (strikt verboten).
+    Webhook: <code>POST /b/ai/webhook/{token}</code> mit mindestens 32 Zeichen langem Token.</p>
 
   <div class="automation-layout">
     <div class="automation-flows">
@@ -20,6 +23,7 @@
           <option value="schedule">Zeitplan</option>
           <option value="new_object">Neues Objekt</option>
           <option value="document_published">Seite veröffentlicht</option>
+          <option value="webhook">Webhook (POST mit Token)</option>
         </select>
       </div>
       <div class="form-group" id="flow-trigger-extra" hidden>
@@ -48,9 +52,20 @@
           <option value="mail">E-Mail senden</option>
           <option value="translate_object">Objekt übersetzen</option>
           <option value="translate_page">Seite übersetzen</option>
+          <option value="create_object">Objekt anlegen</option>
+          <option value="update_object">Objekt aktualisieren</option>
+          <option value="publish_object">Objekt veröffentlichen / zurückziehen</option>
+          <option value="delete_object">Objekt löschen (Papierkorb)</option>
+          <option value="create_document">Seite anlegen</option>
+          <option value="update_document">Seite bearbeiten / speichern</option>
+          <option value="publish_document">Seite veröffentlichen / zurückziehen</option>
+          <option value="delete_document">Seite löschen (Papierkorb)</option>
+          <option value="http_request">HTTP-Anfrage senden</option>
+          <option value="log">Notiz / Log</option>
         </select>
       </div>
       <div id="step-params"></div>
+      <label><input type="checkbox" id="step-continue"> Bei Fehler weitermachen</label>
       <p>
         <button type="button" id="btn-step-save" class="btn btn-primary btn-sm">Übernehmen</button>
         <button type="button" id="btn-step-delete" class="btn btn-danger btn-sm">Schritt entfernen</button>
