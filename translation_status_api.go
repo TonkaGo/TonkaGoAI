@@ -58,7 +58,7 @@ func (b *aiBundle) serveTranslationStatus(w http.ResponseWriter, r *http.Request
 
 func (b *aiBundle) translationStatus(ctx context.Context) (*translationStatusReport, error) {
 	rows, err := b.pool.Query(ctx, `
-		SELECT code FROM languages ORDER BY sort_index, code`)
+		SELECT code FROM languages ORDER BY is_default DESC, code`)
 	if err != nil {
 		return nil, fmt.Errorf("languages: %w", err)
 	}
@@ -82,7 +82,7 @@ func (b *aiBundle) translationStatus(ctx context.Context) (*translationStatusRep
 	drows, err := b.pool.Query(ctx, `
 		SELECT id, path, COALESCE(language,''), translation_group_id, updated_at
 		FROM documents
-		WHERE deleted_at IS NULL AND type <> 'folder' AND COALESCE(language,'') <> ''
+		WHERE type <> 'folder' AND COALESCE(language,'') <> ''
 		ORDER BY path`)
 	if err != nil {
 		return nil, fmt.Errorf("documents: %w", err)

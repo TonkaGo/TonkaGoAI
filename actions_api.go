@@ -394,7 +394,7 @@ func (b *aiBundle) translateEditables(ctx context.Context, editables []aiEditabl
 
 // nextLanguage picks the first installed language different from from.
 func (b *aiBundle) nextLanguage(ctx context.Context, from string) (string, error) {
-	rows, err := b.pool.Query(ctx, `SELECT code FROM languages ORDER BY sort_index, code`)
+	rows, err := b.pool.Query(ctx, `SELECT code FROM languages ORDER BY is_default DESC, code`)
 	if err != nil {
 		return "", fmt.Errorf("Sprachen laden: %w", err)
 	}
