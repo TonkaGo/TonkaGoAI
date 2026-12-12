@@ -71,7 +71,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		System:      system,
 		Prompt:      prompt,
 		Temperature: 0.7,
-		MaxTokens:   2000,
+		MaxTokens:   1200,
 	})
 	if err != nil {
 		http.Error(w, fmt.Sprintf("generation failed: %v", err), http.StatusInternalServerError)
