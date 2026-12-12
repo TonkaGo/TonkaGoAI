@@ -66,9 +66,9 @@ Regeln:
 - [ ] Template-Vorschläge mit KI erstellen
 
 ### 4. WYSIWYG-Erweiterung
-- [ ] Toolbar-Button im Rich-Text-Editor
-- [ ] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern
-- [ ] Text-Generation aus Prompt im Editor
+- [x] Toolbar-Button im Rich-Text-Editor
+- [x] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern
+- [x] Text-Generation aus Prompt im Editor
 - [ ] Integration über Studio-SDK oder Custom-Widget
 
 ### 5. Automatisierungen (n8n-Style)
@@ -114,7 +114,7 @@ Folgende Core-Features werden genutzt (bereits verfügbar):
 - [x] Editable-System (für Text-Editables)
 - [x] Object-Store (für Shop-Bestellungen etc.)
 - [x] Email-Versand (für Benachrichtigungen)
-- [ ] Studio-SDK: WYSIWYG-Toolbar-Erweiterung (neues Interface nötig?)
+- [x] Studio-SDK: WYSIWYG-Toolbar-Erweiterung (neues Interface nötig?)
 - [ ] Workflow-Engine: Core-Unterstützung für Triggers? (nachfragen)
 
 ## Notizen 💡
