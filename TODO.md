@@ -86,9 +86,9 @@ Regeln:
 - [ ] Lighthouse-Integration
 
 ### 7. Navigation-Integration
-- [ ] Separate Menüeinträge für KI-Funktionen
+- [x] Separate Menüeinträge für KI-Funktionen
 - [ ] "Mehr"-Button im Studio mit KI-Aktionen
-- [ ] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen
+- [x] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen (via SDK registerContextMenu)
 
 ## Technische Schulden 🔧
 
