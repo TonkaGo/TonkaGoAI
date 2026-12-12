@@ -34,6 +34,10 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		b.serveActions(w, r)
 		return
 	}
+	if path == "/admin/plugins/ai/translate/status" {
+		b.serveTranslationStatus(w, r)
+		return
+	}
 	if path == "/admin/plugins/ai/checks/run" {
 		b.serveChecks(w, r)
 		return

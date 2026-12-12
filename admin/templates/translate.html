@@ -38,5 +38,13 @@
     <h3>Ergebnisse</h3>
     <ul id="results-list"></ul>
   </div>
+
+  <h3>Übersetzungs-Status</h3>
+  <p><button type="button" id="btn-status" class="btn btn-sm">Status laden</button>
+     <span id="status-summary" class="placeholder"></span></p>
+  <table class="grid-table" id="status-table" hidden>
+    <thead><tr><th>Seite</th><th>Vorhanden</th><th>Fehlt</th><th>Zustand</th></tr></thead>
+    <tbody></tbody>
+  </table>
 </section>
 {{ end }}
