@@ -72,9 +72,9 @@ Regeln:
 - [ ] Integration über Studio-SDK oder Custom-Widget
 
 ### 5. Automatisierungen (n8n-Style)
-- [ ] Trigger-basierte Aktionen (z.B. neues Shop-Objekt → E-Mail)
-- [ ] Workflow-Engine mit Conditions und Actions
-- [ ] Beispiel: Neue Bestellung → personalisierte E-Mail mit Bestellübersicht
+- [x] Trigger-basierte Aktionen (z.B. neues Shop-Objekt → E-Mail)
+- [x] Workflow-Engine mit Conditions und Actions
+- [x] Beispiel: Neue Bestellung → personalisierte E-Mail mit Bestellübersicht
 - [ ] Beispiel: Neue Seite → automatisch übersetzen
 - [ ] Visual Workflow-Editor (später)
 
@@ -86,9 +86,9 @@ Regeln:
 - [ ] Lighthouse-Integration
 
 ### 7. Navigation-Integration
-- [ ] Separate Menüeinträge für KI-Funktionen
-- [ ] "Mehr"-Button im Studio mit KI-Aktionen
-- [ ] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen
+- [x] Separate Menüeinträge für KI-Funktionen
+- [x] "Mehr"-Button im Studio mit KI-Aktionen
+- [x] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen
 
 ## Technische Schulden 🔧
 
