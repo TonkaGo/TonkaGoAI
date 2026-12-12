@@ -50,7 +50,7 @@ Regeln:
 - [x] Task-Zuweisung pro Provider (translate, generate, check, automate, rewrite)
 - [x] Prioritäten und Deaktivierung
 - [x] API-Keys sicher speichern (Environment oder verschlüsselte DB)
-- [ ] Verbindungstest pro Provider
+- [x] Verbindungstest pro Provider
 
 ### 2. Auto-Übersetzung von Seiten
 - [x] Dokument-Translation-API nutzen (bereits im Core vorhanden)
