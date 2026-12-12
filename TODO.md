@@ -49,7 +49,7 @@ Regeln:
 - [x] Admin-Seite zum Konfigurieren von Providern
 - [x] Task-Zuweisung pro Provider (translate, generate, check, automate, rewrite)
 - [x] Prioritäten und Deaktivierung
-- [ ] API-Keys sicher speichern (Environment oder verschlüsselte DB)
+- [x] API-Keys sicher speichern (Environment oder verschlüsselte DB)
 - [ ] Verbindungstest pro Provider
 
 ### 2. Auto-Übersetzung von Seiten
@@ -92,7 +92,7 @@ Regeln:
 
 ## Technische Schulden 🔧
 
-- [ ] Config-Persistenz: Provider-Configs in DB oder File speichern
+- [x] Config-Persistenz: Provider-Configs in DB oder File speichern
 - [ ] Secret-Management: API-Keys verschlüsseln
 - [ ] Rate-Limiting: Pro-Provider-Limits einhalten
 - [ ] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
