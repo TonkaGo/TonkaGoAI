@@ -21,6 +21,99 @@
     initProvidersPage();
   }
 
+  // Translation page
+  var translateSource = document.getElementById("translate-source");
+  if (translateSource) {
+    initTranslationPage();
+  }
+
+  function initTranslationPage() {
+    var targetSelect = document.getElementById("translate-target");
+    var inheritCheck = document.getElementById("translate-inherit");
+    var translateBtn = document.getElementById("btn-translate");
+    var progressDiv = document.getElementById("translate-progress");
+    var progressFill = document.getElementById("progress-fill");
+    var progressText = document.getElementById("progress-text");
+    var resultsDiv = document.getElementById("translate-results");
+    var resultsList = document.getElementById("results-list");
+
+    // Load available languages
+    fetch("/admin/languages")
+      .then(function (r) { return r.json(); })
+      .then(function (languages) {
+        if (!Array.isArray(languages)) return;
+        languages.forEach(function (lang) {
+          var opt = document.createElement("option");
+          opt.value = lang.code;
+          opt.textContent = lang.name || lang.code;
+          targetSelect.appendChild(opt);
+        });
+      })
+      .catch(function (err) {
+        showNotice("Fehler beim Laden der Sprachen: " + err.message);
+      });
+
+    // Load documents (simple list for now - could be enhanced with search)
+    fetch("/admin/documents?limit=100")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var docs = data.items || data;
+        if (!Array.isArray(docs)) return;
+        docs.forEach(function (doc) {
+          var opt = document.createElement("option");
+          opt.value = doc.id;
+          opt.textContent = doc.path + " (" + doc.language + ")";
+          translateSource.appendChild(opt);
+        });
+      })
+      .catch(function (err) {
+        showNotice("Fehler beim Laden der Dokumente: " + err.message);
+      });
+
+    translateBtn.addEventListener("click", function () {
+      var sourceId = translateSource.value;
+      var targetLang = targetSelect.value;
+      var inherit = inheritCheck.checked;
+
+      if (!sourceId) {
+        showNotice("Bitte ein Quelldokument auswählen.");
+        return;
+      }
+      if (!targetLang) {
+        showNotice("Bitte eine Zielsprache auswählen.");
+        return;
+      }
+
+      progressDiv.hidden = false;
+      resultsDiv.hidden = true;
+      progressFill.style.width = "0%";
+      progressText.textContent = "Erstelle Übersetzung…";
+
+      fetch("/admin/documents/" + sourceId + "/translations/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: targetLang, inherit: inherit })
+      })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (doc) {
+          progressFill.style.width = "100%";
+          progressText.textContent = "Übersetzung erstellt: " + doc.path;
+          resultsDiv.hidden = false;
+          var li = document.createElement("li");
+          li.textContent = "✓ " + doc.path + " (" + doc.language + ")";
+          resultsList.appendChild(li);
+          showNotice("Übersetzung erfolgreich erstellt.");
+        })
+        .catch(function (err) {
+          progressText.textContent = "Fehler: " + err.message;
+          showNotice("Fehler bei der Übersetzung: " + err.message);
+        });
+    });
+  }
+
   function initProvidersPage() {
     var providers = [];
     var dialog = document.getElementById("provider-dialog");

@@ -197,3 +197,46 @@ dialog h3 {
   gap: 0.5rem;
   margin-top: 1.5rem;
 }
+
+/* Translation page */
+.translate-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.translate-progress {
+  margin-top: 1.5rem;
+}
+
+.progress-bar {
+  height: 8px;
+  background: light-dark(#e5e7eb, #374151);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: light-dark(#2563eb, #3b82f6);
+  transition: width 0.3s ease;
+}
+
+.translate-results {
+  margin-top: 1.5rem;
+}
+
+.translate-results ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.translate-results li {
+  padding: 0.5rem;
+  background: light-dark(#f0fdf4, #14532d);
+  border: 1px solid light-dark(#86efac, #166534);
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
