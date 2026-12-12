@@ -13,19 +13,14 @@ import (
 // stays in this bundle — no core or studio changes.
 func (b *aiBundle) Integration() tonkago.Integration {
 	return tonkago.Integration{
+		// One tab + one nav entry: all AI functions live under the
+		// single "KI" page (Einstellungen) and switch sections via
+		// the in-page tab bar, exactly like Shop/Newsletter.
 		Tabs: []tonkago.TabSpec{
-			{Kind: "ai-providers", Title: "Anbieter", Route: "/providers", Icon: "settings"},
-			{Kind: "ai-translate", Title: "Übersetzung", Route: "/translate", Icon: "translate"},
-			{Kind: "ai-generate", Title: "Seitenbau", Route: "/generate", Icon: "auto_awesome"},
-			{Kind: "ai-checks", Title: "Seitenprüfung", Route: "/checks", Icon: "fact_check"},
-			{Kind: "ai-automations", Title: "Automatisierungen", Route: "/automations", Icon: "bolt"},
+			{Kind: "ai", Title: "KI", Route: "/", Icon: "auto_awesome"},
 		},
 		Nav: []tonkago.NavSpec{
-			{Key: "ai-providers", Label: "KI-Anbieter", Icon: "settings", Module: "ai-providers", Parent: "extensions"},
-			{Key: "ai-translate", Label: "KI-Übersetzung", Icon: "translate", Module: "ai-translate", Parent: "extensions", Sidebar: true},
-			{Key: "ai-generate", Label: "KI-Seitenbau", Icon: "auto_awesome", Module: "ai-generate", Parent: "extensions"},
-			{Key: "ai-checks", Label: "KI-Seitenprüfung", Icon: "fact_check", Module: "ai-checks", Parent: "extensions", Sidebar: true},
-			{Key: "ai-automations", Label: "KI-Automatisierungen", Icon: "bolt", Module: "ai-automations", Parent: "extensions"},
+			{Key: "ai", Label: "KI", Icon: "auto_awesome", Module: "ai", Parent: "extensions", Sidebar: true},
 		},
 		ContextMenus: []tonkago.ElementActionSpec{
 			// One action per kind: keys must be unique across both groups.
