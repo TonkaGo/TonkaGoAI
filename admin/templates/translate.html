@@ -3,6 +3,40 @@
   <h2>Übersetzung</h2>
   <p>Ganze Seiten, Snippets oder einzelne Editables in die installierten Sprachen übersetzen.
     Ergebnisse landen als Entwurf oder Sprachversion und werden nie ungeprüft veröffentlicht.</p>
-  <p class="placeholder">In Arbeit — Auswahl von Dokumenten und Zielsprachen folgt mit der ersten Ausbaustufe.</p>
+  
+  <div class="translate-form">
+    <div class="form-group">
+      <label for="translate-source">Quelldokument</label>
+      <select id="translate-source">
+        <option value="">Dokument auswählen…</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="translate-target">Zielsprache</label>
+      <select id="translate-target">
+        <option value="">Sprache auswählen…</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>
+        <input type="checkbox" id="translate-inherit" checked>
+        Struktur übernehmen (Ordner, Template, Editables)
+      </label>
+    </div>
+    <button type="button" id="btn-translate" class="btn btn-primary">Übersetzen</button>
+  </div>
+
+  <div id="translate-progress" class="translate-progress" hidden>
+    <h3>Fortschritt</h3>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <p id="progress-text">Bereit…</p>
+  </div>
+
+  <div id="translate-results" class="translate-results" hidden>
+    <h3>Ergebnisse</h3>
+    <ul id="results-list"></ul>
+  </div>
 </section>
 {{ end }}
