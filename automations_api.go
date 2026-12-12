@@ -355,6 +355,12 @@ type automationWorker struct {
 }
 
 func (w *automationWorker) Start(ctx context.Context) {
+	// The host calls Start synchronously before serving HTTP, so the
+	// polling loop must run in its own goroutine.
+	go w.loop(ctx)
+}
+
+func (w *automationWorker) loop(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -409,7 +415,8 @@ func (b *aiBundle) pollNewObjectTrigger(ctx context.Context, flow *automationFlo
 	}
 	var count int
 	err := b.pool.QueryRow(ctx, `
-		SELECT count(*) FROM objects WHERE class_key = $1 AND created_at > $2 AND deleted_at IS NULL`,
+		SELECT count(*) FROM objects o JOIN classes c ON c.id = o.class_id
+		WHERE c.key = $1 AND o.created_at > $2`,
 		classKey, since).Scan(&count)
 	if err != nil || count == 0 {
 		return
@@ -425,7 +432,7 @@ func (b *aiBundle) pollDocPublishedTrigger(ctx context.Context, flow *automation
 	}
 	var count int
 	err := b.pool.QueryRow(ctx, `
-		SELECT count(*) FROM documents WHERE published = true AND updated_at > $1 AND deleted_at IS NULL`,
+		SELECT count(*) FROM documents WHERE published = true AND updated_at > $1`,
 		since).Scan(&count)
 	if err != nil || count == 0 {
 		return

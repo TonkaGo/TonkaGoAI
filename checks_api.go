@@ -56,9 +56,9 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 	report := &checkReport{StartedAt: time.Now(), Findings: []checkFinding{}}
 
 	rows, err := b.pool.Query(ctx, `
-		SELECT d.id, d.path, d.type, d.published, d.language,
+		SELECT d.id, d.path, d.type, d.published, COALESCE(d.language,''),
 		       COALESCE(d.seo_title,''), COALESCE(d.seo_description,'')
-		FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.path`)
+		FROM documents d ORDER BY d.path`)
 	if err != nil {
 		return nil, fmt.Errorf("documents: %w", err)
 	}
@@ -108,7 +108,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 	erows, err := b.pool.Query(ctx, `
 		SELECT e.document_id, d.path, e.name, e.type, e.data
 		FROM document_editables e JOIN documents d ON d.id = e.document_id
-		WHERE d.deleted_at IS NULL`)
+		WHERE true`)
 	if err != nil {
 		return nil, fmt.Errorf("editables: %w", err)
 	}
@@ -128,7 +128,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 			assetID, _ := payloadAssetID(data)
 			var exists bool
 			if assetID > 0 {
-				err := b.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id = $1 AND deleted_at IS NULL)`, assetID).Scan(&exists)
+				err := b.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id = $1)`, assetID).Scan(&exists)
 				if err == nil && !exists {
 					report.Findings = append(report.Findings, checkFinding{path, "error", "broken_image", "Bild-Editable „" + name + "“ verweist auf fehlendes Asset " + fmt.Sprint(assetID) + "."})
 				}
@@ -167,7 +167,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
 	// Link documents pointing at unpublished documents.
 	lrows, err := b.pool.Query(ctx, `
 		SELECT d.path, d.link_target FROM documents d
-		WHERE d.type = 'link' AND d.deleted_at IS NULL AND COALESCE(d.link_target,'') <> ''`)
+		WHERE d.type = 'link' AND COALESCE(d.link_target,'') <> ''`)
 	if err == nil {
 		defer lrows.Close()
 		for lrows.Next() {
