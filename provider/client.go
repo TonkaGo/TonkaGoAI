@@ -20,17 +20,41 @@ type HTTPClient struct {
 	timeout time.Duration
 }
 
+// DefaultTimeout bounds one completion. Local models (Colibri)
+// answer short prompts in <1s but long generations take tens of
+// seconds; 45s fails fast with a clear error instead of looking
+// hung in the studio for two minutes.
+const DefaultTimeout = 45 * time.Second
+
+// PerCallTimeout is the hard ctx bound Complete applies on top of
+// the transport timeout, so callers without a deadline still finish.
+const PerCallTimeout = 50 * time.Second
+
 // NewHTTPClient builds a client with a request timeout (0 = default
-// 120s, generous for local models).
+// DefaultTimeout).
 func NewHTTPClient(timeout time.Duration) *HTTPClient {
 	if timeout <= 0 {
-		timeout = 120 * time.Second
+		timeout = DefaultTimeout
 	}
 	return &HTTPClient{http: &http.Client{Timeout: timeout}, timeout: timeout}
 }
 
-// Complete implements Client for the configured provider.
+// Complete implements Client for the configured provider. A
+// per-call deadline (PerCallTimeout, or the caller's earlier
+// deadline) guarantees a bounded wait; on timeout the error names
+// the provider so the studio can show "Modell antwortet nicht"
+// instead of spinning.
 func (c *HTTPClient) Complete(ctx context.Context, config Config, request Complete) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, PerCallTimeout)
+	defer cancel()
+	text, err := c.complete(ctx, config, request)
+	if err != nil && ctx.Err() == context.DeadlineExceeded {
+		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (lokales Modell überlastet oder ausgefallen)", config.Name, PerCallTimeout)
+	}
+	return text, err
+}
+
+func (c *HTTPClient) complete(ctx context.Context, config Config, request Complete) (string, error) {
 	switch config.Kind {
 	case "openai", "ollama":
 		return c.completeOpenAI(ctx, config, request)
