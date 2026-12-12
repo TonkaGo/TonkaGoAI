@@ -10,12 +10,14 @@ import (
 // hooks, editables, bricks) and never modifies core, studio or other
 // bundles directly, so TonkaGo stays updatable.
 var BundleManifest = tonkago.BundleManifest{
-	Key:          "ai",
-	Name:         "TonkaGoAI",
-	Version:      "0.1.0",
-	Description:  "AI bundle: translation, content generation, site checks and automations",
-	StudioModule: "/studio-module.js",
-	Permissions:  []string{"ai.manage"},
+	Key:         "ai",
+	Name:        "TonkaGoAI",
+	Version:     "0.1.0",
+	Description: "AI bundle: translation, content generation, site checks and automations",
+	// No StudioModule: the host generates the studio module from the
+	// declarative Integration() (integration.go) — tabs, nav, tree
+	// context menus, editor and WYSIWYG actions stay in this bundle.
+	Permissions: []string{"ai.manage"},
 	Navigation: []tonkago.BundleNavigationItem{
 		{Key: "ai", Label: "KI", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
 		{Key: "ai-providers", Label: "Anbieter", Parent: "ai", Route: "/admin/plugins/ai/providers"},
@@ -32,5 +34,17 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/generate"},
 		{Method: "GET", Path: "/admin/plugins/ai/checks"},
 		{Method: "GET", Path: "/admin/plugins/ai/automations"},
+		{Method: "POST", Path: "/admin/plugins/ai/checks/run"},
+		{Method: "GET", Path: "/admin/plugins/ai/automations/list"},
+		{Method: "POST", Path: "/admin/plugins/ai/automations/create"},
+		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/run"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-page"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/check-page"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-object"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/check-object"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/rewrite"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/correct"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/shorten"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/expand"},
 	},
 }

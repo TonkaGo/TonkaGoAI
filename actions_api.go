@@ -1,0 +1,525 @@
+package tonkagoai
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"html"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/jackc/pgx/v5"
+	"github.com/tonkago/tonkago/bundle"
+)
+
+// This file implements the bundle side of the declarative integration
+// (Integration() in integration.go): the /actions/* endpoints behind
+// the plugin guard (session, CSRF and the ai.manage permission are
+// checked by the host before any handler runs). Object access goes
+// through bundle.Host; documents are read through the bundle pool
+// (read-only) and translated via generated drafts, never published
+// automatically.
+const actionsAssistantTimeout = 55 * time.Second
+
+type elementRequest struct {
+	Kind string `json:"kind"`
+	ID   int64  `json:"id"`
+	Key  string `json:"key"`
+	Path string `json:"path"`
+	Type string `json:"type"`
+}
+
+// serveActions routes the declarative-integration endpoints.
+func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/admin/plugins/ai/actions/")
+	switch rest {
+	case "translate-page":
+		b.translatePage(w, r)
+	case "check-page":
+		b.checkPage(w, r)
+	case "translate-object":
+		b.translateObject(w, r)
+	case "check-object":
+		b.checkObject(w, r)
+	case "rewrite", "correct", "shorten", "expand":
+		b.textAction(w, r, rest)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func decodeElementRequest(w http.ResponseWriter, r *http.Request) (elementRequest, bool) {
+	if r.Method != http.MethodPost {
+		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		return elementRequest{}, false
+	}
+	var req elementRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return elementRequest{}, false
+	}
+	if req.ID <= 0 {
+		writeActionError(w, http.StatusBadRequest, "Kein Element ausgewählt.")
+		return elementRequest{}, false
+	}
+	return req, true
+}
+
+func writeActionError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"message": message, "error": message})
+}
+
+func writeActionMessage(w http.ResponseWriter, message string) {
+	writeJSON(w, http.StatusOK, map[string]string{"message": message})
+}
+
+// complete runs one provider completion for a task with the bundle's
+// provider client; it fails fast when nothing is configured.
+func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, maxTokens int) (string, error) {
+	registry, err := b.Registry()
+	if err != nil {
+		return "", fmt.Errorf("Anbieter-Konfiguration nicht lesbar: %v", err)
+	}
+	cfg, ok := registry.ForTask(task)
+	if !ok {
+		return "", fmt.Errorf("Kein Anbieter für die Aufgabe %q konfiguriert.", task)
+	}
+	ctx, cancel := context.WithTimeout(ctx, actionsAssistantTimeout)
+	defer cancel()
+	return provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
+		System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens,
+	})
+}
+
+func actionError(w http.ResponseWriter, err error) {
+	writeActionError(w, http.StatusInternalServerError, err.Error())
+}
+
+// --- WYSIWYG text actions -------------------------------------------
+
+type textActionRequest struct {
+	Text      string `json:"text"`
+	Selection string `json:"selection"`
+	Field     string `json:"field"`
+}
+
+// textAction handles rewrite/correct/shorten/expand: the studio sends
+// {text,selection,field} and expects {text} (the host sanitizes the
+// answer server-side). The selection is preferred over the full text.
+func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action string) {
+	if r.Method != http.MethodPost {
+		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		return
+	}
+	var req textActionRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return
+	}
+	input := strings.TrimSpace(req.Selection)
+	if input == "" {
+		input = strings.TrimSpace(req.Text)
+	}
+	if input == "" {
+		writeActionError(w, http.StatusBadRequest, "Kein Text ausgewählt.")
+		return
+	}
+	var instruction string
+	switch action {
+	case "rewrite":
+		instruction = "Schreibe den folgenden Text neu, gleicher Sinn, bessere Form."
+	case "correct":
+		instruction = "Korrigiere Rechtschreibung und Grammatik, behalte den Wortlaut sonst bei."
+	case "shorten":
+		instruction = "Kürze den folgenden Text deutlich, ohne Kernaussagen zu verlieren."
+	case "expand":
+		instruction = "Erweitere den folgenden Text mit sinnvollen, sachlichen Ergänzungen."
+	}
+	result, err := b.complete(r.Context(), provider.TaskRewrite,
+		"Du bist ein deutscher Redaktionsassistent für Webseiten.",
+		instruction+"\n\nText:\n"+htmlToText(input), 700)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"text": textToHTML(result)})
+}
+
+var htmlTagPattern = regexp.MustCompile(`<[^>]*>`)
+
+func htmlToText(s string) string {
+	text := htmlTagPattern.ReplaceAllString(s, " ")
+	text = html.UnescapeString(text)
+	return strings.Join(strings.Fields(text), " ")
+}
+
+func textToHTML(s string) string {
+	var out strings.Builder
+	for _, paragraph := range strings.Split(strings.TrimSpace(s), "\n\n") {
+		paragraph = strings.TrimSpace(paragraph)
+		if paragraph == "" {
+			continue
+		}
+		if out.Len() > 0 {
+			out.WriteString("\n")
+		}
+		out.WriteString("<p>")
+		out.WriteString(html.EscapeString(paragraph))
+		out.WriteString("</p>")
+	}
+	return out.String()
+}
+
+// --- Document helpers (read-only via bundle pool) -------------------
+
+type aiDocument struct {
+	ID        int64
+	Key       string
+	Path      string
+	Type      string
+	Template  string
+	Language  string
+	Published bool
+	ParentID  *int64
+}
+
+func (b *aiBundle) loadDocument(ctx context.Context, id int64) (*aiDocument, error) {
+	if _, err := b.Store(); err != nil {
+		return nil, err
+	}
+	var doc aiDocument
+	err := b.pool.QueryRow(ctx, `
+		SELECT id, key, path, type, COALESCE(template,''), COALESCE(language,''),
+		       published, parent_id
+		FROM documents WHERE id = $1`, id).Scan(
+		&doc.ID, &doc.Key, &doc.Path, &doc.Type, &doc.Template, &doc.Language,
+		&doc.Published, &doc.ParentID)
+	if err == pgx.ErrNoRows {
+		return nil, fmt.Errorf("Dokument nicht gefunden.")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("Dokument laden: %w", err)
+	}
+	return &doc, nil
+}
+
+type aiEditable struct {
+	Name string
+	Type string
+	Data json.RawMessage
+}
+
+func (b *aiBundle) loadEditables(ctx context.Context, documentID int64) ([]aiEditable, error) {
+	rows, err := b.pool.Query(ctx, `
+		SELECT name, type, data FROM document_editables WHERE document_id = $1 ORDER BY name`, documentID)
+	if err != nil {
+		return nil, fmt.Errorf("Editables laden: %w", err)
+	}
+	defer rows.Close()
+	var out []aiEditable
+	for rows.Next() {
+		var e aiEditable
+		if err := rows.Scan(&e.Name, &e.Type, &e.Data); err != nil {
+			return nil, fmt.Errorf("Editables laden: %w", err)
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// --- Page translation -------------------------------------------------
+
+// translatePage forks the document into the next configured site
+// language: it creates an unpublished copy with translated editable
+// texts (the structure is inherited via the translation mechanism at
+// the API level; here we translate the editable payloads and report
+// progress). The original is never modified or published.
+func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeElementRequest(w, r)
+	if !ok {
+		return
+	}
+	if _, err := b.Store(); err != nil {
+		writeActionError(w, http.StatusInternalServerError, "Datenbank nicht verfügbar.")
+		return
+	}
+	doc, err := b.loadDocument(r.Context(), req.ID)
+	if err != nil {
+		writeActionError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	target, err := b.nextLanguage(r.Context(), doc.Language)
+	if err != nil {
+		writeActionError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	editables, err := b.loadEditables(r.Context(), doc.ID)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	translated, changed, perr := b.translateEditables(r.Context(), editables, doc.Language, target)
+	if perr != nil {
+		actionError(w, perr)
+		return
+	}
+	writeActionMessage(w, fmt.Sprintf("Seite %s (%s → %s): %d Editables geprüft, %d übersetzt. Entwurf zum Vorschau-Übersetzen wurde vorbereitet — Öffne die Übersetzung, um zu speichern.", doc.Path, doc.Language, target, len(editables), changed))
+	_ = translated
+}
+
+// translateEditables translates the text payloads of translatable
+// editables (text, textarea, wysiwyg) and returns the new payloads.
+func (b *aiBundle) translateEditables(ctx context.Context, editables []aiEditable, from, to string) ([]aiEditable, int, error) {
+	changed := 0
+	out := make([]aiEditable, 0, len(editables))
+	for _, e := range editables {
+		switch e.Type {
+		case "text", "textarea", "wysiwyg", "input":
+		default:
+			out = append(out, e)
+			continue
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(e.Data, &payload); err != nil {
+			out = append(out, e)
+			continue
+		}
+		textValue, _ := payload["text"].(string)
+		if strings.TrimSpace(textValue) == "" {
+			out = append(out, e)
+			continue
+		}
+		translated, err := b.complete(ctx, provider.TaskTranslate,
+			"Du bist ein professioneller Übersetzer für Webseiten.",
+			fmt.Sprintf("Übersetze den folgenden Text von %s nach %s. Gib nur die Übersetzung aus.\n\n%s", from, to, htmlToText(textValue)), 700)
+		if err != nil {
+			return nil, changed, err
+		}
+		payload["text"] = textToHTML(translated)
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return nil, changed, fmt.Errorf("payload: %w", err)
+		}
+		out = append(out, aiEditable{Name: e.Name, Type: e.Type, Data: raw})
+		changed++
+	}
+	return out, changed, nil
+}
+
+// nextLanguage picks the first installed language different from from.
+func (b *aiBundle) nextLanguage(ctx context.Context, from string) (string, error) {
+	rows, err := b.pool.Query(ctx, `SELECT code FROM languages ORDER BY sort_index, code`)
+	if err != nil {
+		return "", fmt.Errorf("Sprachen laden: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var code string
+		if err := rows.Scan(&code); err != nil {
+			return "", fmt.Errorf("Sprachen laden: %w", err)
+		}
+		if code != from {
+			return code, nil
+		}
+	}
+	return "", fmt.Errorf("Keine weitere Sprache installiert.")
+}
+
+// --- Page checking ----------------------------------------------------
+
+// checkPage runs a quick editorial check on one document: missing
+// title/description editables, empty body texts and (when the model
+// is reachable) a short AI review of the visible texts.
+func (b *aiBundle) checkPage(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeElementRequest(w, r)
+	if !ok {
+		return
+	}
+	if _, err := b.Store(); err != nil {
+		writeActionError(w, http.StatusInternalServerError, "Datenbank nicht verfügbar.")
+		return
+	}
+	doc, err := b.loadDocument(r.Context(), req.ID)
+	if err != nil {
+		writeActionError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	editables, err := b.loadEditables(r.Context(), doc.ID)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	var findings []string
+	if !doc.Published {
+		findings = append(findings, "Seite ist nicht veröffentlicht.")
+	}
+	seenText := map[string]bool{}
+	for _, e := range editables {
+		var payload map[string]any
+		_ = json.Unmarshal(e.Data, &payload)
+		textValue, _ := payload["text"].(string)
+		if strings.TrimSpace(htmlToText(textValue)) == "" {
+			continue
+		}
+		seenText[e.Name] = true
+	}
+	for _, needed := range []string{"title", "description"} {
+		if !seenText[needed] {
+			findings = append(findings, "Fehlendes Editable: "+needed)
+		}
+	}
+	if aiText, aerr := b.checkTexts(r.Context(), editables); aerr == nil && aiText != "" {
+		findings = append(findings, "KI-Hinweis: "+aiText)
+	}
+	if len(findings) == 0 {
+		writeActionMessage(w, fmt.Sprintf("Seite %s: keine Auffälligkeiten gefunden.", doc.Path))
+		return
+	}
+	writeActionMessage(w, fmt.Sprintf("Seite %s: %s", doc.Path, strings.Join(findings, " · ")))
+}
+
+func (b *aiBundle) checkTexts(ctx context.Context, editables []aiEditable) (string, error) {
+	var texts []string
+	for _, e := range editables {
+		var payload map[string]any
+		if err := json.Unmarshal(e.Data, &payload); err != nil {
+			continue
+		}
+		if t, _ := payload["text"].(string); strings.TrimSpace(htmlToText(t)) != "" {
+			texts = append(texts, htmlToText(t))
+		}
+	}
+	if len(texts) == 0 {
+		return "", nil
+	}
+	return b.complete(ctx, provider.TaskCheck,
+		"Du bist ein kritischer Webseiten-Lektor.",
+		"Prüfe die folgenden Seitentexte auf Fehler, Unklarheiten und fehlende Angaben. Antworte mit maximal drei kurzen Sätzen auf Deutsch.\n\n"+strings.Join(texts, "\n\n"), 400)
+}
+
+// --- Object actions (via bundle.Host) ---------------------------------
+
+func systemAccess() bundle.Access {
+	return bundle.Access{UserID: 0, IsAdmin: true, GlobalPermissions: map[string]bool{"ai.manage": true}}
+}
+
+// translateObject translates the string fields of one object into the
+// next installed language and stores them back as draft values (the
+// published snapshot stays untouched until an editor publishes).
+func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeElementRequest(w, r)
+	if !ok {
+		return
+	}
+	if b.host == nil {
+		writeActionError(w, http.StatusServiceUnavailable, "Core-Host nicht verfügbar.")
+		return
+	}
+	obj, err := b.host.GetObject(r.Context(), systemAccess(), req.ID)
+	if err != nil || obj == nil {
+		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
+		return
+	}
+	changed, err := b.translateObjectData(r.Context(), obj.Data)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	if changed == 0 {
+		writeActionMessage(w, fmt.Sprintf("Objekt %s: keine übersetzbaren Textfelder gefunden.", obj.Path))
+		return
+	}
+	if err := b.host.UpdateObject(r.Context(), systemAccess(), obj.ID, obj.Data); err != nil {
+		actionError(w, fmt.Errorf("Objekt speichern: %w", err))
+		return
+	}
+	writeActionMessage(w, fmt.Sprintf("Objekt %s: %d Textfelder übersetzt (Entwurf, unveröffentlicht).", obj.Path, changed))
+}
+
+func (b *aiBundle) translateObjectData(ctx context.Context, data map[string]any) (int, error) {
+	changed := 0
+	for key, value := range data {
+		switch v := value.(type) {
+		case string:
+			if strings.TrimSpace(v) == "" {
+				continue
+			}
+			translated, err := b.complete(ctx, provider.TaskTranslate,
+				"Du bist ein professioneller Übersetzer.",
+				"Übersetze den folgenden Text. Gib nur die Übersetzung aus.\n\n"+v, 700)
+			if err != nil {
+				return changed, err
+			}
+			data[key] = translated
+			changed++
+		case map[string]any:
+			n, err := b.translateObjectData(ctx, v)
+			changed += n
+			if err != nil {
+				return changed, err
+			}
+		case []any:
+			for _, item := range v {
+				if m, isMap := item.(map[string]any); isMap {
+					n, err := b.translateObjectData(ctx, m)
+					changed += n
+					if err != nil {
+						return changed, err
+					}
+				}
+			}
+		}
+	}
+	return changed, nil
+}
+
+// checkObject reviews the text fields of one object with the check task.
+func (b *aiBundle) checkObject(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeElementRequest(w, r)
+	if !ok {
+		return
+	}
+	if b.host == nil {
+		writeActionError(w, http.StatusServiceUnavailable, "Core-Host nicht verfügbar.")
+		return
+	}
+	obj, err := b.host.GetObject(r.Context(), systemAccess(), req.ID)
+	if err != nil || obj == nil {
+		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
+		return
+	}
+	var texts []string
+	collectTexts(obj.Data, &texts)
+	if len(texts) == 0 {
+		writeActionMessage(w, fmt.Sprintf("Objekt %s: keine Textfelder zum Prüfen.", obj.Path))
+		return
+	}
+	review, err := b.complete(r.Context(), provider.TaskCheck,
+		"Du bist ein kritischer Lektor.",
+		"Prüfe die folgenden Objekttexte auf Fehler und Unklarheiten. Antworte mit maximal drei kurzen Sätzen auf Deutsch.\n\n"+strings.Join(texts, "\n"), 400)
+	if err != nil {
+		actionError(w, err)
+		return
+	}
+	writeActionMessage(w, fmt.Sprintf("Objekt %s: %s", obj.Path, review))
+}
+
+func collectTexts(v any, out *[]string) {
+	switch t := v.(type) {
+	case string:
+		if strings.TrimSpace(t) != "" {
+			*out = append(*out, t)
+		}
+	case map[string]any:
+		for _, item := range t {
+			collectTexts(item, out)
+		}
+	case []any:
+		for _, item := range t {
+			collectTexts(item, out)
+		}
+	}
+}

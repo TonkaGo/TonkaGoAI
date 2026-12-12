@@ -59,10 +59,25 @@ func TestAdminHandlerServesStaticAssets(t *testing.T) {
 	}
 }
 
-func TestStudioModule(t *testing.T) {
-	response := httptest.NewRecorder()
-	Bundle().AdminHandler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/admin/plugins/ai"+BundleManifest.StudioModule, nil))
-	if response.Code != http.StatusOK || !strings.Contains(response.Header().Get("Content-Type"), "javascript") || !strings.Contains(response.Body.String(), "export function init(sdk)") {
-		t.Fatalf("studio module: status=%d type=%s", response.Code, response.Header().Get("Content-Type"))
+func TestIntegrationDeclaration(t *testing.T) {
+	bundleImpl, ok := Bundle().(*aiBundle)
+	if !ok {
+		t.Fatal("bundle is not *aiBundle")
+	}
+	integration := bundleImpl.Integration()
+	if err := integration.Validate(); err != nil {
+		t.Fatalf("integration invalid: %v", err)
+	}
+	if len(integration.Tabs) != 5 || len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 4 {
+		t.Fatalf("tabs=%d menus=%d wysiwyg=%d", len(integration.Tabs), len(integration.ContextMenus), len(integration.WysiwygActions))
+	}
+	js := tonkago.StudioModuleJS(BundleManifest.Key, integration)
+	if !strings.Contains(js, "translate-page") || !strings.Contains(js, "/actions/rewrite") {
+		t.Fatalf("generated module misses actions: %.200s", js)
+	}
+	for _, route := range BundleManifest.Routes {
+		if strings.HasPrefix(route.Path, "/admin/plugins/ai/actions/") && route.Method != "POST" {
+			t.Fatalf("action route %s must be POST", route.Path)
+		}
 	}
 }

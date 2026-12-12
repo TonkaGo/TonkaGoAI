@@ -17,10 +17,11 @@ import (
 
 // aiBundle implements the public TonkaGo bundle contract.
 var (
-	_ tonkago.Bundle            = (*aiBundle)(nil)
-	_ bundle.HostAware          = (*aiBundle)(nil)
-	_ bundle.MigrationProvider  = (*aiBundle)(nil)
-	_ bundle.WorkerProvider     = (*aiBundle)(nil)
+	_ tonkago.Bundle              = (*aiBundle)(nil)
+	_ bundle.HostAware            = (*aiBundle)(nil)
+	_ bundle.MigrationProvider    = (*aiBundle)(nil)
+	_ bundle.WorkerProvider       = (*aiBundle)(nil)
+	_ tonkago.IntegrationProvider = (*aiBundle)(nil)
 )
 
 type aiBundle struct {
@@ -55,9 +56,10 @@ func (b *aiBundle) BindHost(h bundle.Host) {
 	b.host = h
 }
 
-// Workers returns the bundle background workers (none yet).
+// Workers returns the bundle background workers: the automation
+// trigger poller (schedule / new object / published document).
 func (b *aiBundle) Workers() []bundle.Worker {
-	return nil
+	return []bundle.Worker{&automationWorker{bundle: b}}
 }
 
 // Store lazily builds the pgx pool and provider store from the

@@ -1,9 +1,63 @@
 {{ define "content" }}
 <section class="card">
   <h2>Automatisierungen</h2>
-  <p>Wiederkehrende Abläufe im n8n-Stil definieren: Trigger (Zeitplan, Ereignis) → Schritte
-    (KI-Aktionen, Prüfungen, Übersetzungen) → Aktion (Entwurf anlegen, Bericht senden).
-    Alles läuft über die dokumentierten Erweiterungspunkte des Bundles.</p>
-  <p class="placeholder">In Arbeit — Flow-Editor und Ausführung folgen.</p>
+  <p>Wiederkehrende Abläufe im n8n-Stil: ein Trigger links, danach die Schritt-Kette.
+    Wähle einen Schritt, um seine Parameter zu bearbeiten.</p>
+
+  <div class="automation-layout">
+    <div class="automation-flows">
+      <h3>Flows</h3>
+      <ul id="flow-list"></ul>
+      <p><button type="button" id="btn-new-flow" class="btn btn-sm">Neuer Flow</button></p>
+      <div class="form-group">
+        <label for="flow-name">Name</label>
+        <input type="text" id="flow-name">
+      </div>
+      <div class="form-group">
+        <label for="flow-trigger">Trigger</label>
+        <select id="flow-trigger">
+          <option value="manual">Manuell</option>
+          <option value="schedule">Zeitplan</option>
+          <option value="new_object">Neues Objekt</option>
+          <option value="document_published">Seite veröffentlicht</option>
+        </select>
+      </div>
+      <div class="form-group" id="flow-trigger-extra" hidden>
+        <label for="flow-trigger-value">Wert (Minuten / Klasse)</label>
+        <input type="text" id="flow-trigger-value">
+      </div>
+      <label><input type="checkbox" id="flow-enabled" checked> Aktiv</label>
+      <p>
+        <button type="button" id="btn-save-flow" class="btn btn-primary btn-sm">Flow speichern</button>
+        <button type="button" id="btn-run-flow" class="btn btn-sm">Jetzt ausführen</button>
+      </p>
+      <p id="flow-status" class="placeholder" hidden></p>
+    </div>
+
+    <div class="automation-canvas" id="flow-canvas" aria-label="Flow-Kanvas">
+      <p class="placeholder" id="canvas-empty">Wähle links einen Flow oder erstelle einen neuen.</p>
+    </div>
+
+    <div class="automation-step-editor" id="step-editor" hidden>
+      <h3>Schritt bearbeiten</h3>
+      <div class="form-group">
+        <label for="step-type">Typ</label>
+        <select id="step-type">
+          <option value="ai_text">KI-Text generieren</option>
+          <option value="site_check">Website-Prüfung</option>
+          <option value="mail">E-Mail senden</option>
+          <option value="translate_object">Objekt übersetzen</option>
+        </select>
+      </div>
+      <div id="step-params"></div>
+      <p>
+        <button type="button" id="btn-step-save" class="btn btn-primary btn-sm">Übernehmen</button>
+        <button type="button" id="btn-step-delete" class="btn btn-danger btn-sm">Schritt entfernen</button>
+      </p>
+    </div>
+  </div>
+
+  <p><button type="button" id="btn-add-step" class="btn btn-sm">Schritt hinzufügen</button>
+     <span class="placeholder">Schritte werden von links nach rechts ausgeführt und mit „Flow speichern“ gesichert.</span></p>
 </section>
 {{ end }}

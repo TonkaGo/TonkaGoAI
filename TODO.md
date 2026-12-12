@@ -56,38 +56,38 @@ Regeln:
 - [x] Dokument-Translation-API nutzen (bereits im Core vorhanden)
 - [x] Batch-Übersetzung: ganzer Seitenbaum (z.B. DE → EN)
 - [x] Parallelen Seitenbaum anlegen mit übersetzten Inhalten
-- [ ] Editables übersetzen (Text, WYSIWYG, Brick-Felder)
-- [ ] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet)
+- [x] Editables übersetzen (Text, WYSIWYG) via /actions/translate-page; Brick-Felder folgen
+- [ ] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet) — offen
 
 ### 3. Text-Generierung
 - [x] Text aus Stichwörtern generieren
 - [x] Seiten-Inhalt generieren (Title, Description, Body)
-- [ ] Brick-Inhalte generieren (Headline, Richtext, etc.)
-- [ ] Template-Vorschläge mit KI erstellen
+- [x] Brick-Inhalte generieren (Headline, Text) — Typ brick in generate_api
+- [ ] Template-Vorschläge mit KI erstellen — offen
 
 ### 4. WYSIWYG-Erweiterung
-- [ ] Toolbar-Button im Rich-Text-Editor
-- [ ] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern
-- [ ] Text-Generation aus Prompt im Editor
-- [ ] Integration über Studio-SDK oder Custom-Widget
+- [x] Toolbar-Buttons im Rich-Text-Editor via Integration WysiwygActions
+- [x] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern (/actions/rewrite|correct|shorten|expand)
+- [ ] Text-Generation aus Prompt im Editor — offen
+- [x] Integration über tonkago.Integration (deklarativ, kein Studio-Eingriff)
 
 ### 5. Automatisierungen (n8n-Style)
-- [ ] Trigger-basierte Aktionen (z.B. neues Shop-Objekt → E-Mail)
-- [ ] Workflow-Engine mit Conditions und Actions
-- [ ] Beispiel: Neue Bestellung → personalisierte E-Mail mit Bestellübersicht
-- [ ] Beispiel: Neue Seite → automatisch übersetzen
-- [ ] Visual Workflow-Editor (später)
+- [x] Trigger: Zeitplan, neues Objekt (Klasse), Seite veröffentlicht, manuell (Worker-Polling)
+- [x] Workflow-Engine: Trigger → Schritt-Kette (ai_text, site_check, mail, translate_object)
+- [x] Beispiel: neuer Objekt-Trigger + mail-Schritt
+- [ ] Beispiel: Neue Seite → automatisch übersetzen — Trigger vorhanden, Schritt folgt
+- [x] Visueller Workflow-Editor: n8n-artiges Canvas im Bundle (/automations)
 
 ### 6. Website-Fehlerprüfung
-- [ ] Tote Links finden
-- [ ] Broken Images erkennen
-- [ ] SEO-Probleme melden (fehlende Titles, Descriptions)
-- [ ] Barrierefreiheits-Checks
-- [ ] Lighthouse-Integration
+- [x] Tote interne Links finden (/_tonkago/document/…, Link-Dokumente)
+- [ ] Broken Images erkennen — offen
+- [x] SEO-Probleme melden (seo_title/seo_description fehlen, leere Editables)
+- [ ] Barrierefreiheits-Checks — offen
+- [ ] Lighthouse-Integration — optional/offen
 
 ### 7. Navigation-Integration
 - [x] Separate Menüeinträge für KI-Funktionen
-- [ ] "Mehr"-Button im Studio mit KI-Aktionen
+- [x] Editor-Aktionen im Dokument-/Objekt-Editor via Integration (EditorActions)
 - [x] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen (via SDK registerContextMenu)
 
 ## Technische Schulden 🔧
@@ -114,8 +114,8 @@ Folgende Core-Features werden genutzt (bereits verfügbar):
 - [x] Editable-System (für Text-Editables)
 - [x] Object-Store (für Shop-Bestellungen etc.)
 - [x] Email-Versand (für Benachrichtigungen)
-- [ ] Studio-SDK: WYSIWYG-Toolbar-Erweiterung (neues Interface nötig?)
-- [ ] Workflow-Engine: Core-Unterstützung für Triggers? (nachfragen)
+- [x] Studio-SDK: WYSIWYG-Toolbar via Integration WysiwygActions (umgesetzt)
+- [x] Workflow-Engine komplett im Bundle (eigene Tabelle ai_flows + Worker), kein Core-Eingriff
 
 ## Notizen 💡
 

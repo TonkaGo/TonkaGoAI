@@ -1,8 +1,20 @@
 {{ define "content" }}
 <section class="card">
   <h2>Seitenprüfung</h2>
-  <p>Website auf Fehler prüfen: tote Links, fehlende Metadaten und Titel, leere Editables,
-    nicht veröffentlichte Ziele — mit Bericht je Seite und Vorschlag zur Behebung.</p>
-  <p class="placeholder">In Arbeit — Crawler und Prüfregeln folgen.</p>
+  <p>Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen,
+    leere Text-Editables und nicht veröffentlichte Ziele — mit Bericht je Seite.</p>
+  <p>
+    <button type="button" id="btn-run-checks" class="btn btn-primary">Prüfung starten</button>
+    <span id="checks-status" class="placeholder" hidden></span>
+  </p>
+  <div id="checks-result" hidden>
+    <h3>Ergebnis</h3>
+    <p id="checks-summary"></p>
+    <table class="grid-table" id="checks-table">
+      <thead><tr><th>Seite</th><th>Schwere</th><th>Code</th><th>Befund</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="placeholder">Die Prüfung läuft serverseitig über die eigenen Dokumente und Editables; externe Ziele werden nicht gecrawlt.</p>
 </section>
 {{ end }}
