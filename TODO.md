@@ -57,32 +57,32 @@ Regeln:
 - [x] Batch-Übersetzung: ganzer Seitenbaum (z.B. DE → EN)
 - [x] Parallelen Seitenbaum anlegen mit übersetzten Inhalten
 - [x] Editables übersetzen (Text, WYSIWYG) via /actions/translate-page; Brick-Felder folgen
-- [ ] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet) — offen
+- [x] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet) — /translate/status + Tabelle auf der Übersetzungs-Seite
 
 ### 3. Text-Generierung
 - [x] Text aus Stichwörtern generieren
 - [x] Seiten-Inhalt generieren (Title, Description, Body)
 - [x] Brick-Inhalte generieren (Headline, Text) — Typ brick in generate_api
-- [ ] Template-Vorschläge mit KI erstellen — offen
+- [x] Template-Vorschläge mit KI erstellen — Generierungstyp `template` (JSON-Strukturvorschlag, nur beratend)
 
 ### 4. WYSIWYG-Erweiterung
 - [x] Toolbar-Buttons im Rich-Text-Editor via Integration WysiwygActions
 - [x] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern (/actions/rewrite|correct|shorten|expand)
-- [ ] Text-Generation aus Prompt im Editor — offen
+- [x] Text-Generation aus Prompt im Editor — WYSIWYG-Aktion `generate` (/actions/generate)
 - [x] Integration über tonkago.Integration (deklarativ, kein Studio-Eingriff)
 
 ### 5. Automatisierungen (n8n-Style)
 - [x] Trigger: Zeitplan, neues Objekt (Klasse), Seite veröffentlicht, manuell (Worker-Polling)
 - [x] Workflow-Engine: Trigger → Schritt-Kette (ai_text, site_check, mail, translate_object)
 - [x] Beispiel: neuer Objekt-Trigger + mail-Schritt
-- [ ] Beispiel: Neue Seite → automatisch übersetzen — Trigger vorhanden, Schritt folgt
+- [x] Beispiel: Neue Seite → automatisch übersetzen — Trigger `document_published` + Schritt `translate_page`
 - [x] Visueller Workflow-Editor: n8n-artiges Canvas im Bundle (/automations)
 
 ### 6. Website-Fehlerprüfung
 - [x] Tote interne Links finden (/_tonkago/document/…, Link-Dokumente)
-- [ ] Broken Images erkennen — offen
+- [x] Broken Images erkennen — Bild-Editables mit fehlendem/gelöschtem Asset
 - [x] SEO-Probleme melden (seo_title/seo_description fehlen, leere Editables)
-- [ ] Barrierefreiheits-Checks — offen
+- [x] Barrierefreiheits-Checks — fehlender Alt-Text auf Bild-Editables, mehrere H1
 - [ ] Lighthouse-Integration — optional/offen
 
 ### 7. Navigation-Integration
@@ -93,18 +93,18 @@ Regeln:
 ## Technische Schulden 🔧
 
 - [x] Config-Persistenz: Provider-Configs in DB oder File speichern
-- [ ] Secret-Management: API-Keys verschlüsseln
-- [ ] Rate-Limiting: Pro-Provider-Limits einhalten
-- [ ] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
-- [ ] Caching: Übersetzungen und Generierungen cachen
-- [ ] Queue: Langlaufende Tasks in Background-Queue
+- [x] Secret-Management: API-Keys AES-GCM-verschlüsselt (`TONKAGO_AI_SECRET_KEY`, `enc:v1:`)
+- [x] Rate-Limiting: Pro-Provider Token-Bucket (`TONKAGO_AI_RATE_PER_MINUTE`)
+- [x] Error-Handling: Klare Timeout-/Fehlermeldungen, 45s/50s-Grenzen
+- [x] Caching: Übersetzungen in `ai_translation_cache` (SHA-256)
+- [ ] Queue: Langlaufende Tasks in Background-Queue (Worker-Polling für Automations vorhanden)
 
 ## Doku 📚
 
-- [ ] README.md um Feature-Beschreibungen erweitern
-- [ ] docs/providers.md: Provider-Konfiguration erklären
-- [ ] docs/automations.md: Workflow-Engine dokumentieren
-- [ ] docs/wysiwyg.md: Editor-Integration erklären
+- [x] README.md um Feature-Beschreibungen erweitern
+- [x] docs/providers.md: Provider-Konfiguration erklären
+- [x] docs/automations.md: Workflow-Engine dokumentieren
+- [x] docs/wysiwyg.md: Editor-Integration erklären
 
 ## Core/Studio-Integration 🔗
 
