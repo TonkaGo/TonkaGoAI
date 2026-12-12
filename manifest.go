@@ -29,6 +29,7 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "GET", Path: "/admin/plugins/ai/providers"},
 		{Method: "GET", Path: "/admin/plugins/ai/translate"},
 		{Method: "GET", Path: "/admin/plugins/ai/generate"},
+		{Method: "POST", Path: "/admin/plugins/ai/generate"},
 		{Method: "GET", Path: "/admin/plugins/ai/checks"},
 		{Method: "GET", Path: "/admin/plugins/ai/automations"},
 	},

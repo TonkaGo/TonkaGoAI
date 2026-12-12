@@ -27,6 +27,80 @@
     initTranslationPage();
   }
 
+  // Generate page
+  var generateKeywords = document.getElementById("generate-keywords");
+  if (generateKeywords) {
+    initGeneratePage();
+  }
+
+  function initGeneratePage() {
+    var typeSelect = document.getElementById("generate-type");
+    var keywordsInput = document.getElementById("generate-keywords");
+    var languageSelect = document.getElementById("generate-language");
+    var toneSelect = document.getElementById("generate-tone");
+    var generateBtn = document.getElementById("btn-generate");
+    var resultDiv = document.getElementById("generate-result");
+    var resultTitle = document.getElementById("result-title");
+    var resultDescription = document.getElementById("result-description");
+    var resultContent = document.getElementById("result-content");
+    var acceptBtn = document.getElementById("btn-accept");
+    var regenerateBtn = document.getElementById("btn-regenerate");
+
+    function generate() {
+      var keywords = keywordsInput.value.trim();
+      if (!keywords) {
+        showNotice("Bitte Stichwörter eingeben.");
+        return;
+      }
+
+      var type = typeSelect.value;
+      var language = languageSelect.value;
+      var tone = toneSelect.value;
+
+      generateBtn.disabled = true;
+      generateBtn.textContent = "Generiere…";
+
+      // Call the AI generate endpoint (will be implemented in bundle)
+      fetch("/admin/plugins/ai/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: type,
+          keywords: keywords,
+          language: language,
+          tone: tone
+        })
+      })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (data) {
+          resultTitle.textContent = data.title || "";
+          resultDescription.textContent = data.description || "";
+          resultContent.textContent = data.content || "";
+          resultDiv.hidden = false;
+          showNotice("Generierung abgeschlossen.");
+        })
+        .catch(function (err) {
+          showNotice("Fehler bei der Generierung: " + err.message);
+        })
+        .finally(function () {
+          generateBtn.disabled = false;
+          generateBtn.textContent = "Generieren";
+        });
+    }
+
+    generateBtn.addEventListener("click", generate);
+    regenerateBtn.addEventListener("click", generate);
+
+    acceptBtn.addEventListener("click", function () {
+      // For now, just show a notice - actual document creation would need
+      // more integration with the document API
+      showNotice("Übernehmen: Funktion folgt mit der Dokument-API-Integration.");
+    });
+  }
+
   function initTranslationPage() {
     var targetSelect = document.getElementById("translate-target");
     var inheritCheck = document.getElementById("translate-inherit");
