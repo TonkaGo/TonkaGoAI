@@ -369,6 +369,7 @@
           "<td>" + status + "</td>" +
           "<td>" +
             '<button type="button" class="btn btn-sm" data-action="edit" data-index="' + idx + '">Bearbeiten</button> ' +
+            '<button type="button" class="btn btn-sm" data-action="test" data-index="' + idx + '">Test</button> ' +
             '<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-index="' + idx + '">Löschen</button>' +
           "</td>";
         providersTable.appendChild(tr);
@@ -455,6 +456,28 @@
         });
     }
 
+    function testProvider(idx) {
+      if (idx < 0 || idx >= providers.length) return;
+      var p = providers[idx];
+      showNotice("Teste Verbindung zu " + p.name + "…");
+      apiFetch("/admin/plugins/ai/providers/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: p.name })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            showNotice("✓ " + p.name + ": " + (data.message || "Verbindung erfolgreich"));
+          } else {
+            showNotice("✗ " + p.name + ": " + (data.message || "Verbindung fehlgeschlagen"));
+          }
+        })
+        .catch(function (err) {
+          showNotice("Fehler beim Testen: " + err.message);
+        });
+    }
+
     providersTable.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-action]");
       if (!btn) return;
@@ -462,6 +485,8 @@
       var idx = parseInt(btn.getAttribute("data-index"), 10);
       if (action === "edit") {
         openDialog(idx);
+      } else if (action === "test") {
+        testProvider(idx);
       } else if (action === "delete") {
         if (confirm("Anbieter wirklich löschen?")) {
           providers.splice(idx, 1);
