@@ -3,7 +3,6 @@ package tonkagoai
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -14,7 +13,7 @@ import (
 // It is mounted under /admin/plugins/ai/providers and requires the
 // ai.manage permission (enforced by the plugin router middleware).
 type providersAPI struct {
-	store providerStore
+	bundle *aiBundle
 }
 
 // providerStore abstracts reading and writing the provider config
@@ -66,7 +65,12 @@ func toResponse(c provider.Config) providerResponse {
 }
 
 func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
-	cfg, err := a.store.Load(r.Context())
+	store, err := a.bundle.Store()
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	cfg, err := store.Load(r.Context())
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -97,7 +101,12 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cfg := &provider.StoreConfig{Providers: req.Providers}
-	if err := a.store.Save(r.Context(), cfg); err != nil {
+	store, err := a.bundle.Store()
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if err := store.Save(r.Context(), cfg); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -113,49 +122,4 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(v)
-}
-
-// noopProviderStore is a placeholder until the core exposes settings access.
-type noopProviderStore struct{}
-
-func (s *noopProviderStore) Load(ctx context.Context) (*provider.StoreConfig, error) {
-	return &provider.StoreConfig{}, nil
-}
-
-func (s *noopProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) error {
-	return nil
-}
-
-// settingsStore is the subset of the core store that the bundle needs
-// for reading and writing its own settings key. The core store is
-// injected via BindHost; see bundle.go.
-type settingsStore interface {
-	// GetSettingValue returns the raw JSON value for a key, or nil if not set.
-	GetSettingValue(ctx context.Context, key string) (json.RawMessage, error)
-	// UpsertSetting writes a raw JSON value for a key.
-	UpsertSetting(ctx context.Context, key string, value json.RawMessage) error
-}
-
-// coreProviderStore implements providerStore using the core settings table.
-type coreProviderStore struct {
-	store settingsStore
-}
-
-func (s *coreProviderStore) Load(ctx context.Context) (*provider.StoreConfig, error) {
-	raw, err := s.store.GetSettingValue(ctx, provider.StoreKey)
-	if err != nil {
-		return nil, fmt.Errorf("provider store: load: %w", err)
-	}
-	return provider.LoadStoreConfig(raw)
-}
-
-func (s *coreProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) error {
-	raw, err := provider.SaveStoreConfig(cfg)
-	if err != nil {
-		return fmt.Errorf("provider store: save: %w", err)
-	}
-	if err := s.store.UpsertSetting(ctx, provider.StoreKey, raw); err != nil {
-		return fmt.Errorf("provider store: upsert: %w", err)
-	}
-	return nil
 }

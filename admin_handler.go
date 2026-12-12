@@ -19,20 +19,16 @@ var studioModule string
 // section (overview, translation, generation, checks, automations). All
 // data flows through the core admin API called from the browser, so the
 // pages stay stateless.
-func serveAdmin(w http.ResponseWriter, r *http.Request) {
+func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 
 	// Handle API endpoints
 	if strings.HasPrefix(path, "/admin/plugins/ai/providers") {
-		// Provider API - use noop store for now
-		api := &providersAPI{store: &noopProviderStore{}}
-		api.ServeHTTP(w, r)
+		b.providersAPI.ServeHTTP(w, r)
 		return
 	}
 	if path == "/admin/plugins/ai/generate" && r.Method == http.MethodPost {
-		// Generate API
-		bundle := Bundle()
-		bundle.(*aiBundle).generateHandler(w, r)
+		b.generateHandler(w, r)
 		return
 	}
 
