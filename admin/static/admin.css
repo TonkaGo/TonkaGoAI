@@ -240,3 +240,59 @@ dialog h3 {
   border-radius: 6px;
   margin-bottom: 0.5rem;
 }
+
+/* Generate page */
+.generate-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.generate-form textarea {
+  width: 100%;
+  padding: 0.4rem;
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #1a1d24);
+  color: inherit;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.generate-result {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: light-dark(#f9fafb, #1f232b);
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 8px;
+}
+
+.result-content {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.result-field label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+  opacity: 0.8;
+}
+
+.result-text {
+  padding: 0.75rem;
+  background: light-dark(#ffffff, #1a1d24);
+  border: 1px solid light-dark(#e5e7eb, #374151);
+  border-radius: 6px;
+  min-height: 3rem;
+  white-space: pre-wrap;
+}
+
+.result-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

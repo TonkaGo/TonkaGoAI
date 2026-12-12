@@ -21,6 +21,21 @@ var studioModule string
 // pages stay stateless.
 func serveAdmin(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
+
+	// Handle API endpoints
+	if strings.HasPrefix(path, "/admin/plugins/ai/providers") {
+		// Provider API - use noop store for now
+		api := &providersAPI{store: &noopProviderStore{}}
+		api.ServeHTTP(w, r)
+		return
+	}
+	if path == "/admin/plugins/ai/generate" && r.Method == http.MethodPost {
+		// Generate API
+		bundle := Bundle()
+		bundle.(*aiBundle).generateHandler(w, r)
+		return
+	}
+
 	if path == "/admin/plugins/ai/studio-module.js" {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

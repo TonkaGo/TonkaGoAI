@@ -1,8 +1,64 @@
 {{ define "content" }}
 <section class="card">
-  <h2>Seitenbau</h2>
+  <h2>Seitenbau mit KI</h2>
   <p>Seiten und Templates per KI anlegen: Inhalte strukturieren, Bricks setzen, Entwürfe erzeugen.
     Die KI arbeitet ausschließlich über Editables und Bricks — Core, Studio und Plugins bleiben unberührt.</p>
-  <p class="placeholder">In Arbeit — Template-Generierung und Brick-Vorschläge folgen.</p>
+  
+  <div class="generate-form">
+    <div class="form-group">
+      <label for="generate-type">Was soll generiert werden?</label>
+      <select id="generate-type">
+        <option value="page">Seite (Title, Description, Content)</option>
+        <option value="snippet">Snippet (wiederverwendbarer Inhalt)</option>
+        <option value="brick">Brick-Inhalt (Headline, Text, etc.)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="generate-keywords">Stichwörter / Thema *</label>
+      <textarea id="generate-keywords" rows="3" placeholder="z.B. Kaffee, Rösterei, Bochum, Handwerk, Qualität…"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="generate-language">Sprache</label>
+      <select id="generate-language">
+        <option value="de">Deutsch</option>
+        <option value="en">Englisch</option>
+        <option value="fr">Französisch</option>
+        <option value="it">Italienisch</option>
+        <option value="es">Spanisch</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="generate-tone">Ton / Stil</label>
+      <select id="generate-tone">
+        <option value="professional">Professionell</option>
+        <option value="casual">Locker</option>
+        <option value="friendly">Freundlich</option>
+        <option value="formal">Formell</option>
+      </select>
+    </div>
+    <button type="button" id="btn-generate" class="btn btn-primary">Generieren</button>
+  </div>
+
+  <div id="generate-result" class="generate-result" hidden>
+    <h3>Vorschlag</h3>
+    <div class="result-content">
+      <div class="result-field">
+        <label>Titel</label>
+        <div id="result-title" class="result-text"></div>
+      </div>
+      <div class="result-field">
+        <label>Beschreibung</label>
+        <div id="result-description" class="result-text"></div>
+      </div>
+      <div class="result-field">
+        <label>Inhalt</label>
+        <div id="result-content" class="result-text"></div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button type="button" id="btn-accept" class="btn btn-primary">Übernehmen</button>
+      <button type="button" id="btn-regenerate" class="btn">Neu generieren</button>
+    </div>
+  </div>
 </section>
 {{ end }}
