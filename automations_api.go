@@ -27,10 +27,11 @@ const (
 	triggerDocPublished = "document_published"
 	triggerManual       = "manual"
 
-	stepAIText    = "ai_text"
-	stepSiteCheck = "site_check"
-	stepMail      = "mail"
-	stepTranslate = "translate_object"
+	stepAIText        = "ai_text"
+	stepSiteCheck     = "site_check"
+	stepMail          = "mail"
+	stepTranslate     = "translate_object"
+	stepTranslatePage = "translate_page"
 )
 
 type automationStep struct {
@@ -131,7 +132,7 @@ func validateFlow(flow *automationFlow) string {
 	}
 	for _, s := range flow.Steps {
 		switch s.Type {
-		case stepAIText, stepSiteCheck, stepMail, stepTranslate:
+		case stepAIText, stepSiteCheck, stepMail, stepTranslate, stepTranslatePage:
 		default:
 			return "unknown step type: " + s.Type
 		}
@@ -297,6 +298,31 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			}
 		}
 		return fmt.Sprintf("%d Felder übersetzt", changed), nil
+	case stepTranslatePage:
+		var docID int64
+		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
+			return "", fmt.Errorf("document_id fehlt oder ungültig")
+		}
+		doc, err := b.loadDocument(ctx, docID)
+		if err != nil {
+			return "", err
+		}
+		target := step.Params["target_language"]
+		if target == "" {
+			target, err = b.nextLanguage(ctx, doc.Language)
+			if err != nil {
+				return "", err
+			}
+		}
+		editables, err := b.loadEditables(ctx, doc.ID)
+		if err != nil {
+			return "", err
+		}
+		_, changed, err := b.translateEditables(ctx, editables, doc.Language, target)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Seite %s: %d Editables nach %s übersetzt (Entwurf)", doc.Path, changed, target), nil
 	default:
 		return "", fmt.Errorf("unknown step %q", step.Type)
 	}
