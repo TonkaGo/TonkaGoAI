@@ -11,8 +11,7 @@ import (
 
 // generateAPI handles AI-powered content generation.
 type generateAPI struct {
-	registry *provider.Registry
-	client   provider.Client
+	bundle *aiBundle
 }
 
 func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -20,6 +19,13 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
+	registry, err := a.bundle.Registry()
+	if err != nil {
+		http.Error(w, "provider config error", http.StatusInternalServerError)
+		return
+	}
+	client := provider.NewHTTPClient(0)
 
 	var req struct {
 		Type     string `json:"type"`
@@ -38,7 +44,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get provider for generate task
-	cfg, ok := a.registry.ForTask(provider.TaskGenerate)
+	cfg, ok := registry.ForTask(provider.TaskGenerate)
 	if !ok {
 		http.Error(w, "no provider configured for generate task", http.StatusServiceUnavailable)
 		return
@@ -61,7 +67,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := a.client.Complete(r.Context(), cfg, provider.Complete{
+	result, err := client.Complete(r.Context(), cfg, provider.Complete{
 		System:      system,
 		Prompt:      prompt,
 		Temperature: 0.7,
@@ -88,19 +94,6 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // generateHandler is the HTTP handler for the generate endpoint.
 func (b *aiBundle) generateHandler(w http.ResponseWriter, r *http.Request) {
-	// For now, use a placeholder registry and client
-	// In production, these would be injected via BindHost
-	registry, err := provider.NewRegistry([]provider.Config{
-		{Name: "default", Kind: "openai", APIKey: "", Model: "gpt-4"},
-	})
-	if err != nil {
-		http.Error(w, "provider config error", http.StatusInternalServerError)
-		return
-	}
-
-	api := &generateAPI{
-		registry: registry,
-		client:   provider.NewHTTPClient(0),
-	}
+	api := &generateAPI{bundle: b}
 	api.ServeHTTP(w, r)
 }
