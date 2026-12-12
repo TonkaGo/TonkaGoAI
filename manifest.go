@@ -18,6 +18,7 @@ var BundleManifest = tonkago.BundleManifest{
 	Permissions:  []string{"ai.manage"},
 	Navigation: []tonkago.BundleNavigationItem{
 		{Key: "ai", Label: "KI", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
+		{Key: "ai-providers", Label: "Anbieter", Parent: "ai", Route: "/admin/plugins/ai/providers"},
 		{Key: "ai-translate", Label: "Übersetzung", Parent: "ai", Route: "/admin/plugins/ai/translate"},
 		{Key: "ai-generate", Label: "Seitenbau", Parent: "ai", Route: "/admin/plugins/ai/generate"},
 		{Key: "ai-checks", Label: "Seitenprüfung", Parent: "ai", Route: "/admin/plugins/ai/checks"},
@@ -25,6 +26,7 @@ var BundleManifest = tonkago.BundleManifest{
 	},
 	Routes: []tonkago.BundleRoute{
 		{Method: "GET", Path: "/admin/plugins/ai"},
+		{Method: "GET", Path: "/admin/plugins/ai/providers"},
 		{Method: "GET", Path: "/admin/plugins/ai/translate"},
 		{Method: "GET", Path: "/admin/plugins/ai/generate"},
 		{Method: "GET", Path: "/admin/plugins/ai/checks"},

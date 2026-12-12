@@ -26,7 +26,7 @@ type Config struct {
 	Name    string            `json:"name"`
 	Kind    string            `json:"kind"` // openai | anthropic | ollama
 	BaseURL string            `json:"base_url,omitempty"`
-	APIKey  string            `json:"-"`
+	APIKey  string            `json:"api_key,omitempty"`
 	Model   string            `json:"model,omitempty"`
 	Tasks   []string          `json:"tasks,omitempty"`
 	Extra   map[string]string `json:"extra,omitempty"`

@@ -54,6 +54,8 @@ func serveAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	section := "overview"
 	switch {
+	case strings.HasPrefix(path, "/admin/plugins/ai/providers"):
+		section = "providers"
 	case strings.HasPrefix(path, "/admin/plugins/ai/translate"):
 		section = "translate"
 	case strings.HasPrefix(path, "/admin/plugins/ai/generate"):

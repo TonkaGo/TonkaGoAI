@@ -1,0 +1,86 @@
+{{ define "content" }}
+<section class="card">
+  <h2>KI-Anbieter</h2>
+  <p>Konfiguriere die KI-Anbieter, die für die einzelnen Aufgaben genutzt werden sollen. Jeder Anbieter kann einer oder mehreren Aufgaben zugewiesen werden.</p>
+  <div id="providers-container">
+    <table class="provider-table" id="provider-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Typ</th>
+          <th>Modell</th>
+          <th>Aufgaben</th>
+          <th>Priorität</th>
+          <th>Status</th>
+          <th>Aktionen</th>
+        </tr>
+      </thead>
+      <tbody id="provider-tbody">
+        <tr><td colspan="7" class="placeholder">Lade Anbieter…</td></tr>
+      </tbody>
+    </table>
+    <div class="provider-actions">
+      <button type="button" id="btn-add-provider" class="btn">Anbieter hinzufügen</button>
+      <button type="button" id="btn-save-providers" class="btn btn-primary">Speichern</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="provider-dialog">
+  <form method="dialog" id="provider-form">
+    <h3 id="dialog-title">Anbieter bearbeiten</h3>
+    <input type="hidden" id="provider-index" value="">
+    <div class="form-group">
+      <label for="provider-name">Name *</label>
+      <input type="text" id="provider-name" required placeholder="z.B. OpenAI, Colibri lokal">
+    </div>
+    <div class="form-group">
+      <label for="provider-kind">Typ *</label>
+      <select id="provider-kind" required>
+        <option value="openai">OpenAI-kompatibel</option>
+        <option value="anthropic">Anthropic</option>
+        <option value="ollama">Lokal (Ollama/Colibri)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="provider-baseurl">Base URL</label>
+      <input type="url" id="provider-baseurl" placeholder="https://api.openai.com (leer = Standard)">
+    </div>
+    <div class="form-group">
+      <label for="provider-apikey">API-Key</label>
+      <input type="password" id="provider-apikey" placeholder="sk-... (leer lassen zum Beibehalten)">
+      <small id="apikey-hint" hidden>Ein Key ist bereits gesetzt.</small>
+    </div>
+    <div class="form-group">
+      <label for="provider-model">Modell</label>
+      <input type="text" id="provider-model" placeholder="z.B. gpt-4, claude-sonnet-4-20250514, colibri">
+    </div>
+    <div class="form-group">
+      <label>Aufgaben</label>
+      <div id="provider-tasks" class="checkbox-group">
+        <label><input type="checkbox" value="translate"> Übersetzung</label>
+        <label><input type="checkbox" value="generate"> Generierung</label>
+        <label><input type="checkbox" value="check"> Prüfung</label>
+        <label><input type="checkbox" value="automate"> Automatisierung</label>
+        <label><input type="checkbox" value="rewrite"> Umschreiben</label>
+        <label><input type="checkbox" value="default"> Standard</label>
+      </div>
+      <small>Keine Auswahl = alle Aufgaben</small>
+    </div>
+    <div class="form-group">
+      <label for="provider-priority">Priorität</label>
+      <input type="number" id="provider-priority" value="0" min="0" max="100">
+    </div>
+    <div class="form-group">
+      <label>
+        <input type="checkbox" id="provider-disabled">
+        Deaktiviert
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="btn-cancel-provider">Abbrechen</button>
+      <button type="submit" class="btn-primary">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+{{ end }}

@@ -10,7 +10,184 @@
     if (!notice) return;
     notice.textContent = message;
     notice.hidden = false;
+    setTimeout(function () { notice.hidden = true; }, 5000);
   }
 
   window.tonkagoAI = { showNotice: showNotice };
+
+  // Provider configuration page
+  var providersTable = document.getElementById("provider-tbody");
+  if (providersTable) {
+    initProvidersPage();
+  }
+
+  function initProvidersPage() {
+    var providers = [];
+    var dialog = document.getElementById("provider-dialog");
+    var form = document.getElementById("provider-form");
+    var dialogTitle = document.getElementById("dialog-title");
+    var indexInput = document.getElementById("provider-index");
+    var nameInput = document.getElementById("provider-name");
+    var kindInput = document.getElementById("provider-kind");
+    var baseURLInput = document.getElementById("provider-baseurl");
+    var apiKeyInput = document.getElementById("provider-apikey");
+    var apikeyHint = document.getElementById("apikey-hint");
+    var modelInput = document.getElementById("provider-model");
+    var tasksDiv = document.getElementById("provider-tasks");
+    var priorityInput = document.getElementById("provider-priority");
+    var disabledInput = document.getElementById("provider-disabled");
+
+    function loadProviders() {
+      fetch("/admin/plugins/ai/providers")
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          providers = data || [];
+          renderTable();
+        })
+        .catch(function (err) {
+          showNotice("Fehler beim Laden der Anbieter: " + err.message);
+        });
+    }
+
+    function renderTable() {
+      providersTable.innerHTML = "";
+      if (providers.length === 0) {
+        providersTable.innerHTML = '<tr><td colspan="7" class="placeholder">Keine Anbieter konfiguriert. Klicke auf "Anbieter hinzufügen".</td></tr>';
+        return;
+      }
+      providers.forEach(function (p, idx) {
+        var tr = document.createElement("tr");
+        var tasks = (p.tasks || []).join(", ") || "alle";
+        var status = p.disabled ? "Deaktiviert" : "Aktiv";
+        tr.innerHTML =
+          "<td>" + escapeHtml(p.name) + "</td>" +
+          "<td>" + escapeHtml(p.kind) + "</td>" +
+          "<td>" + escapeHtml(p.model || "-") + "</td>" +
+          "<td>" + escapeHtml(tasks) + "</td>" +
+          "<td>" + p.priority + "</td>" +
+          "<td>" + status + "</td>" +
+          "<td>" +
+            '<button type="button" class="btn btn-sm" data-action="edit" data-index="' + idx + '">Bearbeiten</button> ' +
+            '<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-index="' + idx + '">Löschen</button>' +
+          "</td>";
+        providersTable.appendChild(tr);
+      });
+    }
+
+    function openDialog(idx) {
+      form.reset();
+      if (idx >= 0 && idx < providers.length) {
+        var p = providers[idx];
+        dialogTitle.textContent = "Anbieter bearbeiten";
+        indexInput.value = idx;
+        nameInput.value = p.name || "";
+        kindInput.value = p.kind || "openai";
+        baseURLInput.value = p.base_url || "";
+        modelInput.value = p.model || "";
+        priorityInput.value = p.priority || 0;
+        disabledInput.checked = p.disabled || false;
+        apikeyHint.hidden = !p.has_api_key;
+        apiKeyInput.value = "";
+        // Set tasks
+        var checkboxes = tasksDiv.querySelectorAll("input[type=checkbox]");
+        checkboxes.forEach(function (cb) {
+          cb.checked = (p.tasks || []).indexOf(cb.value) >= 0;
+        });
+      } else {
+        dialogTitle.textContent = "Anbieter hinzufügen";
+        indexInput.value = "-1";
+        apikeyHint.hidden = true;
+      }
+      dialog.showModal();
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var idx = parseInt(indexInput.value, 10);
+      var tasks = [];
+      tasksDiv.querySelectorAll("input[type=checkbox]:checked").forEach(function (cb) {
+        tasks.push(cb.value);
+      });
+      var provider = {
+        name: nameInput.value.trim(),
+        kind: kindInput.value,
+        base_url: baseURLInput.value.trim(),
+        model: modelInput.value.trim(),
+        tasks: tasks,
+        priority: parseInt(priorityInput.value, 10) || 0,
+        disabled: disabledInput.checked
+      };
+      // Only send API key if user entered one
+      var apiKey = apiKeyInput.value.trim();
+      if (apiKey) {
+        provider.api_key = apiKey;
+      } else if (idx >= 0 && providers[idx].has_api_key) {
+        // Keep existing key - send empty to indicate no change
+        provider.api_key = "";
+      }
+      if (idx >= 0) {
+        providers[idx] = provider;
+      } else {
+        providers.push(provider);
+      }
+      saveProviders();
+      dialog.close();
+    });
+
+    function saveProviders() {
+      fetch("/admin/plugins/ai/providers", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providers: providers })
+      })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (data) {
+          providers = data || [];
+          renderTable();
+          showNotice("Anbieter gespeichert.");
+        })
+        .catch(function (err) {
+          showNotice("Fehler beim Speichern: " + err.message);
+        });
+    }
+
+    providersTable.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      var action = btn.getAttribute("data-action");
+      var idx = parseInt(btn.getAttribute("data-index"), 10);
+      if (action === "edit") {
+        openDialog(idx);
+      } else if (action === "delete") {
+        if (confirm("Anbieter wirklich löschen?")) {
+          providers.splice(idx, 1);
+          saveProviders();
+        }
+      }
+    });
+
+    document.getElementById("btn-add-provider").addEventListener("click", function () {
+      openDialog(-1);
+    });
+
+    document.getElementById("btn-cancel-provider").addEventListener("click", function () {
+      dialog.close();
+    });
+
+    document.getElementById("btn-save-providers").addEventListener("click", function () {
+      saveProviders();
+    });
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      var div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    loadProviders();
+  }
 })();

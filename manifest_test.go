@@ -15,7 +15,7 @@ func TestBundleImplementsContract(t *testing.T) {
 	if bundle.Manifest().Key != "ai" {
 		t.Fatalf("key = %q", bundle.Manifest().Key)
 	}
-	if len(bundle.Manifest().Navigation) != 5 {
+	if len(bundle.Manifest().Navigation) != 6 {
 		t.Fatalf("navigation = %+v", bundle.Manifest().Navigation)
 	}
 }
