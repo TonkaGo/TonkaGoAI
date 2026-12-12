@@ -46,9 +46,9 @@ Regeln:
 ## Geplante Features 🚧
 
 ### 1. Provider-Konfiguration UI
-- [ ] Admin-Seite zum Konfigurieren von Providern
-- [ ] Task-Zuweisung pro Provider (translate, generate, check, automate, rewrite)
-- [ ] Prioritäten und Deaktivierung
+- [x] Admin-Seite zum Konfigurieren von Providern
+- [x] Task-Zuweisung pro Provider (translate, generate, check, automate, rewrite)
+- [x] Prioritäten und Deaktivierung
 - [ ] API-Keys sicher speichern (Environment oder verschlüsselte DB)
 - [ ] Verbindungstest pro Provider
 
