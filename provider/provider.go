@@ -135,5 +135,5 @@ type Complete struct {
 
 // Client performs one completion for a provider config.
 type Client interface {
-	Complete(ctx context.Context, request Complete) (string, error)
+	Complete(ctx context.Context, config Config, request Complete) (string, error)
 }
