@@ -2,9 +2,13 @@ package tonkagoai
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -26,17 +30,31 @@ const (
 	triggerNewObject    = "new_object"
 	triggerDocPublished = "document_published"
 	triggerManual       = "manual"
+	triggerWebhook      = "webhook"
 
 	stepAIText        = "ai_text"
 	stepSiteCheck     = "site_check"
 	stepMail          = "mail"
 	stepTranslate     = "translate_object"
 	stepTranslatePage = "translate_page"
+	stepCreateObject  = "create_object"
+	stepUpdateObject  = "update_object"
+	stepPublishObject = "publish_object"
+	stepDeleteObject  = "delete_object"
+	stepHTTPRequest   = "http_request"
+	stepLog           = "log"
+	stepCreateDoc     = "create_document"
+	stepUpdateDoc     = "update_document"
+	stepPublishDoc    = "publish_document"
+	stepDeleteDoc     = "delete_document"
 )
 
 type automationStep struct {
 	Type   string            `json:"type"`
 	Params map[string]string `json:"params,omitempty"`
+	// ContinueOnError keeps the flow running when this step fails
+	// (n8n "always output data" behaviour for single nodes).
+	ContinueOnError bool `json:"continue_on_error,omitempty"`
 }
 
 type automationFlow struct {
@@ -111,12 +129,32 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// forbiddenAutomationTokens lists substrings that must never appear
+// in a step type or parameter key: automations may not touch user
+// accounts, login data, passwords or roles — connecting the bundle
+// to the identity surface is strictly forbidden, no matter how a
+// step is named.
+var forbiddenAutomationTokens = []string{
+	"user", "password", "passwd", "pwd", "credential", "login",
+	"role", "permission", "auth", "session", "token_", "api_key", "apikey", "secret",
+}
+
+func automationForbidden(s string) bool {
+	lower := strings.ToLower(s)
+	for _, token := range forbiddenAutomationTokens {
+		if strings.Contains(lower, token) {
+			return true
+		}
+	}
+	return false
+}
+
 func validateFlow(flow *automationFlow) string {
 	if strings.TrimSpace(flow.Name) == "" {
 		return "name is required"
 	}
 	switch flow.TriggerType {
-	case triggerSchedule, triggerNewObject, triggerDocPublished, triggerManual:
+	case triggerSchedule, triggerNewObject, triggerDocPublished, triggerManual, triggerWebhook:
 	default:
 		return "unknown trigger: " + flow.TriggerType
 	}
@@ -127,12 +165,35 @@ func validateFlow(flow *automationFlow) string {
 			}
 		}
 	}
+	if flow.TriggerType == triggerWebhook {
+		token, _ := flow.TriggerData["webhook_token"].(string)
+		if len(token) < minWebhookTokenLength {
+			return "webhook trigger needs a webhook_token with at least 32 characters"
+		}
+		for _, r := range token {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+				return "webhook_token may only contain letters, digits, '-' and '_'"
+			}
+		}
+	}
 	if len(flow.Steps) == 0 || len(flow.Steps) > 12 {
 		return "flow needs 1..12 steps"
 	}
 	for _, s := range flow.Steps {
+		if automationForbidden(s.Type) {
+			return "step type touches protected areas (users/passwords/roles are forbidden in automations): " + s.Type
+		}
+		for key := range s.Params {
+			if automationForbidden(key) {
+				return "step parameter touches protected areas (users/passwords/roles are forbidden in automations): " + key
+			}
+		}
+	}
+	for _, s := range flow.Steps {
 		switch s.Type {
-		case stepAIText, stepSiteCheck, stepMail, stepTranslate, stepTranslatePage:
+		case stepAIText, stepSiteCheck, stepMail, stepTranslate, stepTranslatePage,
+			stepCreateObject, stepUpdateObject, stepPublishObject, stepDeleteObject,
+			stepHTTPRequest, stepLog, stepCreateDoc, stepUpdateDoc, stepPublishDoc, stepDeleteDoc:
 		default:
 			return "unknown step type: " + s.Type
 		}
@@ -197,6 +258,109 @@ func (b *aiBundle) saveFlow(ctx context.Context, flow *automationFlow) (int64, e
 	return id, err
 }
 
+// minWebhookTokenLength is the shortest accepted webhook token.
+// Shorter tokens are refused both here and at flow creation
+// (validateFlow), so a webhook flow can never be triggered with a
+// guessable secret.
+const minWebhookTokenLength = 32
+
+// serveWebhook executes a flow whose trigger is a webhook. It is
+// mounted as a public route (POST /b/ai/webhook/{token}) outside the
+// admin session: the token in the path must match
+// trigger_data.webhook_token of an enabled webhook flow (>= 32
+// characters, constant-time compare). The request body is handed to
+// the flow as the {{payload}} variable for {{key}} substitutions in
+// step params (see executeFlowPayload).
+func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	token := ""
+	if idx := strings.LastIndex(r.URL.Path, "/webhook/"); idx >= 0 {
+		token = r.URL.Path[idx+len("/webhook/"):]
+	}
+	token = strings.Trim(token, "/")
+	if len(token) < minWebhookTokenLength || len(token) > 128 {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if _, err := b.Store(); err != nil {
+		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		return
+	}
+	var payload []byte
+	if r.Body != nil {
+		payload, _ = io.ReadAll(io.LimitReader(r.Body, 256*1024))
+	}
+	flows, err := b.listFlows(r.Context())
+	if err != nil {
+		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		return
+	}
+	for i := range flows {
+		flow := &flows[i]
+		if !flow.Enabled || flow.TriggerType != triggerWebhook {
+			continue
+		}
+		want, _ := flow.TriggerData["webhook_token"].(string)
+		if want == "" {
+			continue
+		}
+		if subtle.ConstantTimeCompare([]byte(want), []byte(token)) != 1 {
+			continue
+		}
+		msg := b.executeFlowPayload(r.Context(), flow, string(payload))
+		writeJSON(w, http.StatusOK, map[string]string{"flow": flow.Name, "message": msg})
+		return
+	}
+	http.Error(w, "not found", http.StatusNotFound)
+}
+
+// executeFlowPayload runs a flow with {{key}} substitution from the
+// webhook JSON payload (flat keys only).
+func (b *aiBundle) executeFlowPayload(ctx context.Context, flow *automationFlow, payload string) string {
+	var data map[string]any
+	_ = json.Unmarshal([]byte(payload), &data)
+	substitute := func(step automationStep) automationStep {
+		out := step
+		out.Params = make(map[string]string, len(step.Params))
+		for k, v := range step.Params {
+			out.Params[k] = v
+			for key, value := range data {
+				out.Params[k] = strings.ReplaceAll(out.Params[k], "{{"+key+"}}", fmt.Sprint(value))
+			}
+			out.Params[k] = strings.ReplaceAll(out.Params[k], "{{payload}}", payload)
+		}
+		return out
+	}
+	var notes []string
+	status := "ok"
+	for _, step := range flow.Steps {
+		note, err := b.executeStep(ctx, substitute(step))
+		if err != nil {
+			status = "error"
+			notes = append(notes, step.Type+": "+err.Error())
+			if !step.ContinueOnError {
+				break
+			}
+			continue
+		}
+		if note != "" {
+			notes = append(notes, step.Type+": "+note)
+		}
+	}
+	message := strings.Join(notes, " · ")
+	if len(message) > 500 {
+		message = message[:500]
+	}
+	now := time.Now()
+	_, _ = b.pool.Exec(ctx, `
+		UPDATE ai_flows SET last_run_at=$1, last_status=$2, last_message=$3, updated_at=now()
+		WHERE id=$4`, now, status, message, flow.ID)
+	return message
+}
+
 // executeFlow runs the steps of one flow and records the outcome.
 func (b *aiBundle) executeFlow(ctx context.Context, flow *automationFlow) string {
 	var notes []string
@@ -206,7 +370,10 @@ func (b *aiBundle) executeFlow(ctx context.Context, flow *automationFlow) string
 		if err != nil {
 			status = "error"
 			notes = append(notes, step.Type+": "+err.Error())
-			break
+			if !step.ContinueOnError {
+				break
+			}
+			continue
 		}
 		if note != "" {
 			notes = append(notes, step.Type+": "+note)
@@ -237,6 +404,17 @@ func nextScheduleRun(flow *automationFlow, from time.Time) *time.Time {
 }
 
 func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string, error) {
+	// Defense in depth: even a legacy flow row that predates the
+	// creation-time blocklist must never execute a step touching
+	// users, login data, passwords or roles.
+	if automationForbidden(step.Type) {
+		return "", fmt.Errorf("step touches protected areas (users/passwords/roles are forbidden): %s", step.Type)
+	}
+	for key := range step.Params {
+		if automationForbidden(key) {
+			return "", fmt.Errorf("step parameter touches protected areas (users/passwords/roles are forbidden): %s", key)
+		}
+	}
 	switch step.Type {
 	case stepAIText:
 		prompt := step.Params["prompt"]
@@ -323,9 +501,236 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			return "", err
 		}
 		return fmt.Sprintf("Seite %s: %d Editables nach %s übersetzt (Entwurf)", doc.Path, changed, target), nil
+	case stepCreateObject:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		classKey := step.Params["class_key"]
+		key := step.Params["key"]
+		if classKey == "" || key == "" {
+			return "", fmt.Errorf("class_key und key fehlen")
+		}
+		var data map[string]any
+		if raw := step.Params["data_json"]; raw != "" {
+			if err := json.Unmarshal([]byte(raw), &data); err != nil {
+				return "", fmt.Errorf("data_json ungültig: %w", err)
+			}
+		}
+		if data == nil {
+			data = map[string]any{}
+		}
+		var parentID *int64
+		if v := step.Params["parent_id"]; v != "" {
+			var pid int64
+			if _, err := fmt.Sscan(v, &pid); err == nil && pid > 0 {
+				parentID = &pid
+			}
+		}
+		created, err := b.host.CreateObject(ctx, systemAccess(), bundle.NewObject{
+			ParentID: parentID, Key: key, ClassKey: classKey, Data: data,
+			Published: step.Params["published"] == "true",
+		})
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Objekt %s angelegt (ID %d, %s)", created.Key, created.ID, created.Path), nil
+	case stepUpdateObject:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var objectID int64
+		if _, err := fmt.Sscan(step.Params["object_id"], &objectID); err != nil || objectID <= 0 {
+			return "", fmt.Errorf("object_id fehlt oder ungültig")
+		}
+		var data map[string]any
+		if raw := step.Params["data_json"]; raw != "" {
+			if err := json.Unmarshal([]byte(raw), &data); err != nil {
+				return "", fmt.Errorf("data_json ungültig: %w", err)
+			}
+		}
+		if data == nil {
+			data = map[string]any{}
+		}
+		if step.Params["merge"] == "true" {
+			obj, err := b.host.GetObject(ctx, systemAccess(), objectID)
+			if err != nil || obj == nil {
+				return "", fmt.Errorf("Objekt %d nicht gefunden", objectID)
+			}
+			for k, v := range data {
+				obj.Data[k] = v
+			}
+			data = obj.Data
+		}
+		if err := b.host.UpdateObject(ctx, systemAccess(), objectID, data); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Objekt %d aktualisiert", objectID), nil
+	case stepPublishObject:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var objectID int64
+		if _, err := fmt.Sscan(step.Params["object_id"], &objectID); err != nil || objectID <= 0 {
+			return "", fmt.Errorf("object_id fehlt oder ungültig")
+		}
+		if step.Params["published"] == "false" {
+			if err := b.host.UnpublishObject(ctx, systemAccess(), objectID); err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("Objekt %d zurückgezogen", objectID), nil
+		}
+		if err := b.host.PublishObject(ctx, systemAccess(), objectID); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Objekt %d veröffentlicht", objectID), nil
+	case stepDeleteObject:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var objectID int64
+		if _, err := fmt.Sscan(step.Params["object_id"], &objectID); err != nil || objectID <= 0 {
+			return "", fmt.Errorf("object_id fehlt oder ungültig")
+		}
+		if err := b.host.DeleteObject(ctx, systemAccess(), objectID); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Objekt %d in den Papierkorb verschoben", objectID), nil
+	case stepCreateDoc:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		key := step.Params["key"]
+		if key == "" {
+			return "", fmt.Errorf("key fehlt")
+		}
+		docType := step.Params["type"]
+		if docType == "" {
+			docType = "page"
+		}
+		var parentID *int64
+		if v := step.Params["parent_id"]; v != "" {
+			var pid int64
+			if _, err := fmt.Sscan(v, &pid); err == nil && pid > 0 {
+				parentID = &pid
+			}
+		}
+		created, err := b.host.CreateDocument(ctx, systemAccess(), bundle.NewDocument{
+			ParentID: parentID, Key: key, Type: docType,
+			Template: step.Params["template"], Language: step.Params["language"],
+			SeoTitle: step.Params["seo_title"], NavName: step.Params["nav_name"],
+		})
+		if err != nil {
+			return "", err
+		}
+		// Optional: fill editables + publish in the same step.
+		if raw := step.Params["editables_json"]; raw != "" {
+			editables, err := parseEditableParams(raw)
+			if err != nil {
+				return "", err
+			}
+			if step.Params["published"] == "true" {
+				if err := b.host.PublishDocument(ctx, systemAccess(), created.ID, editables); err != nil {
+					return "", err
+				}
+				return fmt.Sprintf("Seite %s angelegt + veröffentlicht (ID %d)", created.Path, created.ID), nil
+			}
+			if err := b.host.SaveDocumentEditables(ctx, systemAccess(), created.ID, editables); err != nil {
+				return "", err
+			}
+		}
+		return fmt.Sprintf("Seite %s angelegt (ID %d)", created.Path, created.ID), nil
+	case stepUpdateDoc:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var docID int64
+		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
+			return "", fmt.Errorf("document_id fehlt oder ungültig")
+		}
+		if raw := step.Params["editables_json"]; raw != "" {
+			editables, err := parseEditableParams(raw)
+			if err != nil {
+				return "", err
+			}
+			if step.Params["published"] == "true" {
+				if err := b.host.PublishDocument(ctx, systemAccess(), docID, editables); err != nil {
+					return "", err
+				}
+				return fmt.Sprintf("Seite %d gespeichert + veröffentlicht", docID), nil
+			}
+			if err := b.host.SaveDocumentEditables(ctx, systemAccess(), docID, editables); err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("Seite %d gespeichert (Entwurf)", docID), nil
+		}
+		if err := b.host.UpdateDocumentSettings(ctx, systemAccess(), docID, step.Params["seo_title"], step.Params["nav_name"]); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Seite %d Einstellungen aktualisiert", docID), nil
+	case stepPublishDoc:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var docID int64
+		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
+			return "", fmt.Errorf("document_id fehlt oder ungültig")
+		}
+		if step.Params["published"] == "false" {
+			if err := b.host.UnpublishDocument(ctx, systemAccess(), docID); err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("Seite %d zurückgezogen", docID), nil
+		}
+		// Publish with the current working draft (empty editables =
+		// keep stored draft for pages; the host validates).
+		if err := b.host.PublishDocument(ctx, systemAccess(), docID, nil); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Seite %d veröffentlicht", docID), nil
+	case stepDeleteDoc:
+		if b.host == nil {
+			return "", fmt.Errorf("Core-Host nicht verfügbar")
+		}
+		var docID int64
+		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
+			return "", fmt.Errorf("document_id fehlt oder ungültig")
+		}
+		if err := b.host.DeleteDocument(ctx, systemAccess(), docID); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Seite %d in den Papierkorb verschoben", docID), nil
+	case stepHTTPRequest:
+		return b.executeHTTPRequest(ctx, step)
+	case stepLog:
+		return step.Params["message"], nil
 	default:
 		return "", fmt.Errorf("unknown step %q", step.Type)
 	}
+}
+
+// parseEditableParams decodes editables_json: a JSON array of
+// {name, type, data} objects as used by the document API.
+func parseEditableParams(raw string) ([]bundle.Editable, error) {
+	var parsed []struct {
+		Name string         `json:"name"`
+		Type string         `json:"type"`
+		Data map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		return nil, fmt.Errorf("editables_json ungültig: %w", err)
+	}
+	out := make([]bundle.Editable, 0, len(parsed))
+	for _, e := range parsed {
+		if e.Name == "" {
+			continue
+		}
+		data := e.Data
+		if data == nil {
+			data = map[string]any{}
+		}
+		out = append(out, bundle.Editable{Name: e.Name, Type: e.Type, Data: data})
+	}
+	return out, nil
 }
 
 func truncate(s string, n int) string {
@@ -344,6 +749,95 @@ func splitRecipients(s string) []string {
 		}
 	}
 	return out
+}
+
+// executeHTTPRequest performs one outbound HTTP call (n8n-style HTTP
+// Request node). Loopback/private targets are refused unless the
+// step explicitly allows them (allow_private=true) — automations
+// must not become an SSRF pivot into the CMS infrastructure.
+func (b *aiBundle) executeHTTPRequest(ctx context.Context, step automationStep) (string, error) {
+	url := step.Params["url"]
+	if url == "" {
+		return "", fmt.Errorf("url fehlt")
+	}
+	method := strings.ToUpper(step.Params["method"])
+	if method == "" {
+		method = http.MethodGet
+	}
+	var body io.Reader
+	if payload := step.Params["body"]; payload != "" {
+		body = strings.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, body)
+	if err != nil {
+		return "", err
+	}
+	for key, value := range step.Params {
+		if strings.HasPrefix(key, "header_") && value != "" {
+			req.Header.Set(strings.TrimPrefix(key, "header_"), value)
+		}
+	}
+	allowPrivate := step.Params["allow_private"] == "true"
+	client := &http.Client{
+		Timeout: 20 * time.Second,
+		Transport: &http.Transport{
+			DialContext: (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+			Proxy:       nil,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			if !allowPrivate && isBlockedHost(req.URL.Hostname()) {
+				return fmt.Errorf("redirect to blocked host %q", req.URL.Hostname())
+			}
+			return nil
+		},
+	}
+	if !allowPrivate {
+		if err := validatePublicURL(url); err != nil {
+			return "", err
+		}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	payload, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	note := fmt.Sprintf("%s %s -> %d (%d Bytes)", method, url, resp.StatusCode, len(payload))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return note, fmt.Errorf("HTTP-Status %d", resp.StatusCode)
+	}
+	return note, nil
+}
+
+func isBlockedHost(host string) bool {
+	host = strings.ToLower(strings.TrimSpace(host))
+	if host == "localhost" || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
+	}
+	return false
+}
+
+func validatePublicURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return fmt.Errorf("nur http/https erlaubt")
+	}
+	if parsed.Host == "" {
+		return fmt.Errorf("url ohne Host")
+	}
+	if isBlockedHost(parsed.Hostname()) {
+		return fmt.Errorf("Ziel %q ist nicht öffentlich (allow_private setzen)", parsed.Hostname())
+	}
+	return nil
 }
 
 // --- Worker: polling trigger -----------------------------------------

@@ -21,6 +21,7 @@ var (
 	_ bundle.HostAware            = (*aiBundle)(nil)
 	_ bundle.MigrationProvider    = (*aiBundle)(nil)
 	_ bundle.WorkerProvider       = (*aiBundle)(nil)
+	_ bundle.PublicRouteProvider  = (*aiBundle)(nil)
 	_ tonkago.IntegrationProvider = (*aiBundle)(nil)
 )
 
@@ -60,6 +61,18 @@ func (b *aiBundle) BindHost(h bundle.Host) {
 // trigger poller (schedule / new object / published document).
 func (b *aiBundle) Workers() []bundle.Worker {
 	return []bundle.Worker{&automationWorker{bundle: b}}
+}
+
+// PublicRoutes exposes the automation webhook outside the admin
+// session (mounted at /b/ai/... by the host). It is the ONLY public
+// route of this bundle: POST only, and the token in the path must be
+// at least 32 characters and match a flow's webhook_token — flows
+// can never be triggered anonymously without that secret, and the
+// bundle admin itself stays behind session + CSRF + ai.manage.
+func (b *aiBundle) PublicRoutes() []bundle.PublicRoute {
+	return []bundle.PublicRoute{
+		{Method: http.MethodPost, Path: "/webhook/{token}", Handler: http.HandlerFunc(b.serveWebhook)},
+	}
 }
 
 // Store lazily builds the pgx pool and provider store from the
