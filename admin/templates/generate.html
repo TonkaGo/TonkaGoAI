@@ -36,6 +36,16 @@
         <option value="formal">Formell</option>
       </select>
     </div>
+    <div class="form-group">
+      <label for="generate-parent">Übergeordneter Ordner (Pfad)</label>
+      <input type="text" id="generate-parent" placeholder="z.B. / oder /produkte" />
+      <small>Leer lassen für Wurzel. Der Ordner wird angelegt, falls er fehlt.</small>
+    </div>
+    <div class="form-group">
+      <label for="generate-key">Dokumentschlüssel</label>
+      <input type="text" id="generate-key" placeholder="z.B. kaffee-bochum" />
+      <small>Eindeutiger Schlüssel im Ordner (Buchstaben, Zahlen, Bindestrich).</small>
+    </div>
     <button type="button" id="btn-generate" class="btn btn-primary">Generieren</button>
   </div>
 

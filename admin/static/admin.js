@@ -123,10 +123,116 @@
     regenerateBtn.addEventListener("click", generate);
 
     acceptBtn.addEventListener("click", function () {
-      // For now, just show a notice - actual document creation would need
-      // more integration with the document API
-      showNotice("Übernehmen: Funktion folgt mit der Dokument-API-Integration.");
+      var parentPath = document.getElementById("generate-parent").value.trim();
+      var docKey = document.getElementById("generate-key").value.trim();
+      if (!docKey) {
+        showNotice("Bitte einen Dokumentschlüssel eingeben.");
+        return;
+      }
+      createDocument(parentPath, docKey);
     });
+
+    function createDocument(parentPath, docKey) {
+      var type = typeSelect.value;
+      var language = languageSelect.value;
+      var title = resultTitle.textContent;
+      var description = resultDescription.textContent;
+      var content = resultContent.textContent;
+
+      // Step 1: Ensure parent folder exists (or use root)
+      var parentPromise;
+      if (!parentPath || parentPath === "/") {
+        parentPromise = Promise.resolve(null);
+      } else {
+        parentPromise = ensureFolder(parentPath);
+      }
+
+      parentPromise
+        .then(function (parentId) {
+          // Step 2: Create the document
+          return apiFetch("/admin/api/v1/documents", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              parent_id: parentId,
+              key: docKey,
+              type: type === "page" ? "page" : "snippet",
+              language: language
+            })
+          });
+        })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (doc) {
+          // Step 3: Save editables (title, description, content)
+          var editables = [
+            { name: "title", type: "text", data: JSON.stringify({ text: title }) },
+            { name: "description", type: "text", data: JSON.stringify({ text: description }) },
+            { name: "content", type: "wysiwyg", data: JSON.stringify({ text: content }) }
+          ];
+          return apiFetch("/admin/api/v1/documents/" + doc.id + "/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ editables: editables })
+          });
+        })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function () {
+          showNotice("Dokument erfolgreich erstellt.");
+          // Optionally redirect to the document
+          // window.location.href = "/admin/documents/" + doc.id;
+        })
+        .catch(function (err) {
+          showNotice("Fehler beim Erstellen: " + err.message);
+        });
+    }
+
+    function ensureFolder(path) {
+      // Normalize path: remove leading/trailing slashes, split into segments
+      var segments = path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+      if (segments.length === 0) return Promise.resolve(null);
+
+      var parentId = null;
+      var chain = Promise.resolve();
+
+      segments.forEach(function (segment) {
+        chain = chain.then(function () {
+          var url = "/admin/api/v1/documents";
+          if (parentId) url += "?parent_id=" + parentId;
+          return apiFetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              parent_id: parentId,
+              key: segment,
+              type: "folder"
+            })
+          }).then(function (r) {
+            if (r.status === 409) {
+              // Folder already exists: fetch it
+              return apiFetch("/admin/api/v1/documents/grid?q=" + encodeURIComponent(segment) + "&type=folder&per_page=1")
+                .then(function (r2) { return r2.json(); })
+                .then(function (data) {
+                  var items = data.items || [];
+                  if (items.length === 0) throw new Error("Ordner nicht gefunden: " + segment);
+                  return items[0].id;
+                });
+            }
+            if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+            return r.json();
+          }).then(function (result) {
+            parentId = typeof result === "number" ? result : result.id;
+          });
+        });
+      });
+
+      return chain.then(function () { return parentId; });
+    }
   }
 
   function initTranslationPage() {
