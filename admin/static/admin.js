@@ -15,6 +15,34 @@
 
   window.tonkagoAI = { showNotice: showNotice };
 
+  // CSRF token cache (fetched once from /auth/me, reused for all writes)
+  var csrfToken = null;
+
+  function getCSRFToken() {
+    if (csrfToken) return Promise.resolve(csrfToken);
+    return fetch("/admin/api/v1/auth/me")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        csrfToken = data.csrf_token || "";
+        return csrfToken;
+      })
+      .catch(function () {
+        csrfToken = "";
+        return "";
+      });
+  }
+
+  function apiFetch(url, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    return getCSRFToken().then(function (token) {
+      if (token && options.method && options.method !== "GET") {
+        options.headers["X-CSRF-Token"] = token;
+      }
+      return fetch(url, options);
+    });
+  }
+
   // Provider configuration page
   var providersTable = document.getElementById("provider-tbody");
   if (providersTable) {
@@ -61,7 +89,7 @@
       generateBtn.textContent = "Generiere…";
 
       // Call the AI generate endpoint (will be implemented in bundle)
-      fetch("/admin/plugins/ai/generate", {
+      apiFetch("/admin/plugins/ai/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -112,7 +140,7 @@
     var resultsList = document.getElementById("results-list");
 
     // Load available languages
-    fetch("/admin/languages")
+    apiFetch("/admin/api/v1/languages")
       .then(function (r) { return r.json(); })
       .then(function (languages) {
         if (!Array.isArray(languages)) return;
@@ -128,7 +156,7 @@
       });
 
     // Load documents (simple list for now - could be enhanced with search)
-    fetch("/admin/documents?limit=100")
+    apiFetch("/admin/api/v1/documents/grid?per_page=100")
       .then(function (r) { return r.json(); })
       .then(function (data) {
         var docs = data.items || data;
@@ -163,7 +191,7 @@
       progressFill.style.width = "0%";
       progressText.textContent = "Erstelle Übersetzung…";
 
-      fetch("/admin/documents/" + sourceId + "/translations/create", {
+      apiFetch("/admin/api/v1/documents/" + sourceId + "/translations/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language: targetLang, inherit: inherit })
@@ -302,7 +330,7 @@
     });
 
     function saveProviders() {
-      fetch("/admin/plugins/ai/providers", {
+      apiFetch("/admin/plugins/ai/providers", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ providers: providers })
