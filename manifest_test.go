@@ -15,8 +15,8 @@ func TestBundleImplementsContract(t *testing.T) {
 	if bundle.Manifest().Key != "ai" {
 		t.Fatalf("key = %q", bundle.Manifest().Key)
 	}
-	if len(bundle.Manifest().Navigation) != 6 {
-		t.Fatalf("navigation = %+v", bundle.Manifest().Navigation)
+	if len(bundle.Manifest().Navigation) != 1 || bundle.Manifest().Navigation[0].Key != "ai" {
+		t.Fatalf("navigation = %+v, want the single KI entry", bundle.Manifest().Navigation)
 	}
 }
 
@@ -68,8 +68,13 @@ func TestIntegrationDeclaration(t *testing.T) {
 	if err := integration.Validate(); err != nil {
 		t.Fatalf("integration invalid: %v", err)
 	}
-	if len(integration.Tabs) != 5 || len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
-		t.Fatalf("tabs=%d menus=%d wysiwyg=%d", len(integration.Tabs), len(integration.ContextMenus), len(integration.WysiwygActions))
+	// One "KI" entry under Einstellungen; the sections live as tabs
+	// inside the bundle page.
+	if len(integration.Tabs) != 1 || len(integration.Nav) != 1 || len(BundleManifest.Navigation) != 1 {
+		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want exactly one KI entry each", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
+	}
+	if len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
+		t.Fatalf("menus=%d wysiwyg=%d", len(integration.ContextMenus), len(integration.WysiwygActions))
 	}
 	js := tonkago.StudioModuleJS(BundleManifest.Key, integration)
 	if !strings.Contains(js, "translate-page") || !strings.Contains(js, "/actions/rewrite") {
