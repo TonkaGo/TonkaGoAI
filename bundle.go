@@ -68,6 +68,11 @@ func (b *aiBundle) Workers() []bundle.Worker {
 func (b *aiBundle) Store() (providerStore, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.ensureStoreLocked()
+}
+
+// ensureStoreLocked builds pool/store when b.mu is already held.
+func (b *aiBundle) ensureStoreLocked() (providerStore, error) {
 	if b.store != nil {
 		return b.store, nil
 	}
@@ -91,7 +96,7 @@ func (b *aiBundle) Registry() (*provider.Registry, error) {
 	if b.registry != nil {
 		return b.registry, nil
 	}
-	store, err := b.Store()
+	store, err := b.ensureStoreLocked()
 	if err != nil {
 		return nil, err
 	}

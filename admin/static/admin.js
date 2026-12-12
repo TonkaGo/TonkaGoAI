@@ -379,7 +379,7 @@
     var disabledInput = document.getElementById("provider-disabled");
 
     function loadProviders() {
-      fetch("/admin/plugins/ai/providers")
+      fetch("/admin/plugins/ai/providers/api")
         .then(function (r) { return r.json(); })
         .then(function (data) {
           providers = data || [];
@@ -477,7 +477,7 @@
     });
 
     function saveProviders() {
-      apiFetch("/admin/plugins/ai/providers", {
+      apiFetch("/admin/plugins/ai/providers/api", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ providers: providers })
