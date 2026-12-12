@@ -53,9 +53,9 @@ Regeln:
 - [ ] Verbindungstest pro Provider
 
 ### 2. Auto-Übersetzung von Seiten
-- [ ] Dokument-Translation-API nutzen (bereits im Core vorhanden)
-- [ ] Batch-Übersetzung: ganzer Seitenbaum (z.B. DE → EN)
-- [ ] Parallelen Seitenbaum anlegen mit übersetzten Inhalten
+- [x] Dokument-Translation-API nutzen (bereits im Core vorhanden)
+- [x] Batch-Übersetzung: ganzer Seitenbaum (z.B. DE → EN)
+- [x] Parallelen Seitenbaum anlegen mit übersetzten Inhalten
 - [ ] Editables übersetzen (Text, WYSIWYG, Brick-Felder)
 - [ ] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet)
 
