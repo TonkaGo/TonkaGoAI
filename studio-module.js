@@ -33,4 +33,32 @@ export function init(sdk) {
     key: "ai-admin", label: "KI", icon: "auto_awesome",
     module: "ai-admin", replacesPlugin: "ai", sidebar: true,
   });
+
+  // Context menu entries for documents, assets and objects
+  sdk.registerContextMenu({
+    kind: "document",
+    label: "Mit KI übersetzen",
+    action: (node) => {
+      // Open the translate page with the document pre-selected
+      window.location.href = "/admin/plugins/ai/translate?doc=" + node.id;
+    },
+  });
+
+  sdk.registerContextMenu({
+    kind: "document",
+    label: "Mit KI generieren",
+    action: (node) => {
+      // Open the generate page
+      window.location.href = "/admin/plugins/ai/generate";
+    },
+  });
+
+  sdk.registerContextMenu({
+    kind: "object",
+    label: "KI-Aktionen",
+    action: (node) => {
+      // For now, just open the AI admin page
+      window.location.href = "/admin/plugins/ai";
+    },
+  });
 }
