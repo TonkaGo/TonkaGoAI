@@ -2,6 +2,8 @@ package tonkagoai
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -79,8 +81,16 @@ func writeActionMessage(w http.ResponseWriter, message string) {
 }
 
 // complete runs one provider completion for a task with the bundle's
-// provider client; it fails fast when nothing is configured.
+// provider client; it fails fast when nothing is configured. For the
+// translate task, exact-text results are cached (source+target lang
+// are part of the prompt for editables; object translations pass the
+// plain text) — cache misses fall through to the provider.
 func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, maxTokens int) (string, error) {
+	if task == provider.TaskTranslate {
+		if cached, ok := b.cachedTranslation(ctx, prompt); ok {
+			return cached, nil
+		}
+	}
 	registry, err := b.Registry()
 	if err != nil {
 		return "", fmt.Errorf("Anbieter-Konfiguration nicht lesbar: %v", err)
@@ -91,9 +101,46 @@ func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, ma
 	}
 	ctx, cancel := context.WithTimeout(ctx, actionsAssistantTimeout)
 	defer cancel()
-	return provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
+	result, err := provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
 		System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens,
 	})
+	if err != nil {
+		return "", err
+	}
+	if task == provider.TaskTranslate {
+		b.storeTranslation(ctx, prompt, result)
+	}
+	return result, nil
+}
+
+func translationCacheKey(prompt string) string {
+	sum := sha256.Sum256([]byte(prompt))
+	return hex.EncodeToString(sum[:])
+}
+
+func (b *aiBundle) cachedTranslation(ctx context.Context, prompt string) (string, bool) {
+	if b.pool == nil {
+		return "", false
+	}
+	var translated string
+	err := b.pool.QueryRow(ctx,
+		`SELECT translated FROM ai_translation_cache WHERE hash = $1`,
+		translationCacheKey(prompt)).Scan(&translated)
+	if err != nil {
+		return "", false
+	}
+	return translated, true
+}
+
+func (b *aiBundle) storeTranslation(ctx context.Context, prompt, translated string) {
+	if b.pool == nil {
+		return
+	}
+	_, _ = b.pool.Exec(ctx, `
+		INSERT INTO ai_translation_cache (hash, source_text, source_lang, target_lang, translated)
+		VALUES ($1, $2, '', '', $3)
+		ON CONFLICT (hash) DO UPDATE SET translated = EXCLUDED.translated`,
+		translationCacheKey(prompt), prompt, translated)
 }
 
 func actionError(w http.ResponseWriter, err error) {

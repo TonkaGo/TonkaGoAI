@@ -3,6 +3,8 @@ package tonkagoai
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"os"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/jackc/pgx/v5"
@@ -20,7 +22,13 @@ func NewPGXProviderStore(pool *pgxpool.Pool) providerStore {
 	return &pgxProviderStore{pool: pool}
 }
 
-// Load returns the stored provider configuration (empty when unset).
+// secretKey builds the AES key from TONKAGO_AI_SECRET_KEY (nil when unset).
+func secretKey() ([]byte, error) {
+	return provider.SecretKey(os.Getenv(provider.SecretEnvVar()))
+}
+
+// Load returns the stored provider configuration (empty when unset);
+// encrypted API keys are decrypted in memory.
 func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, error) {
 	var raw []byte
 	err := s.pool.QueryRow(ctx,
@@ -31,12 +39,37 @@ func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, err
 		}
 		return nil, fmt.Errorf("load ai provider config: %w", err)
 	}
-	return provider.LoadStoreConfig(raw)
+	cfg, err := provider.LoadStoreConfig(raw)
+	if err != nil {
+		return nil, err
+	}
+	key, err := secretKey()
+	if err != nil {
+		return nil, err
+	}
+	if len(key) == 0 {
+		slog.Warn("ai bundle: provider API keys are stored in plaintext; set TONKAGO_AI_SECRET_KEY to encrypt them at rest")
+	}
+	if err := provider.DecryptStoreConfig(key, cfg); err != nil {
+		return nil, fmt.Errorf("decrypt ai provider config: %w", err)
+	}
+	return cfg, nil
 }
 
-// Save replaces the stored provider configuration.
+// Save replaces the stored provider configuration; API keys are
+// encrypted at rest when TONKAGO_AI_SECRET_KEY is set.
 func (s *pgxProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) error {
-	raw, err := provider.SaveStoreConfig(cfg)
+	key, err := secretKey()
+	if err != nil {
+		return err
+	}
+	// Work on a copy so callers keep their plaintext keys.
+	toStore := *cfg
+	toStore.Providers = append([]provider.Config(nil), cfg.Providers...)
+	if err := provider.EncryptStoreConfig(key, &toStore); err != nil {
+		return fmt.Errorf("encrypt ai provider config: %w", err)
+	}
+	raw, err := provider.SaveStoreConfig(&toStore)
 	if err != nil {
 		return fmt.Errorf("encode ai provider config: %w", err)
 	}
