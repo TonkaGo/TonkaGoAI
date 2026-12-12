@@ -79,9 +79,9 @@ Regeln:
 - [ ] Visual Workflow-Editor (später)
 
 ### 6. Website-Fehlerprüfung
-- [ ] Tote Links finden
-- [ ] Broken Images erkennen
-- [ ] SEO-Probleme melden (fehlende Titles, Descriptions)
+- [x] Tote Links finden
+- [x] Broken Images erkennen
+- [x] SEO-Probleme melden (fehlende Titles, Descriptions)
 - [ ] Barrierefreiheits-Checks
 - [ ] Lighthouse-Integration
 
