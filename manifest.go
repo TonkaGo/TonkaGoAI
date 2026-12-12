@@ -1,8 +1,6 @@
 package tonkagoai
 
 import (
-	"net/http"
-
 	"github.com/tonkago/tonkago"
 )
 
@@ -32,23 +30,4 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "GET", Path: "/admin/plugins/ai/checks"},
 		{Method: "GET", Path: "/admin/plugins/ai/automations"},
 	},
-}
-
-// Bundle implements the public TonkaGo bundle contract.
-var _ tonkago.Bundle = aiBundle{}
-
-type aiBundle struct{}
-
-func (aiBundle) Manifest() tonkago.BundleManifest {
-	return BundleManifest
-}
-
-func (aiBundle) AdminHandler() http.Handler {
-	return http.HandlerFunc(serveAdmin)
-}
-
-// Bundle returns the TonkaGoAI bundle for registration with
-// tonkago.WithBundle.
-func Bundle() tonkago.Bundle {
-	return aiBundle{}
 }
