@@ -278,6 +278,46 @@
         showNotice("Fehler beim Laden der Dokumente: " + err.message);
       });
 
+    // Translation status (coverage per language group)
+    var statusBtn = document.getElementById("btn-status");
+    var statusSummary = document.getElementById("status-summary");
+    var statusTable = document.getElementById("status-table");
+    if (statusBtn) {
+      statusBtn.addEventListener("click", function () {
+        statusBtn.disabled = true;
+        statusSummary.textContent = "Lade Status…";
+        apiFetch("/admin/plugins/ai/translate/status")
+          .then(function (r) {
+            if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+            return r.json();
+          })
+          .then(function (report) {
+            var tbody = statusTable.querySelector("tbody");
+            tbody.innerHTML = "";
+            var missingCount = 0;
+            var staleCount = 0;
+            (report.groups || []).forEach(function (g) {
+              missingCount += (g.missing || []).length;
+              if (g.out_of_sync) staleCount++;
+              var tr = document.createElement("tr");
+              var state = g.out_of_sync ? "veraltet" : ((g.missing || []).length ? "unvollständig" : "aktuell");
+              [g.source_path || "—", (g.present || []).join(", "), (g.missing || []).join(", ") || "—", state].forEach(function (cell) {
+                var td = document.createElement("td");
+                td.textContent = cell;
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            });
+            statusTable.hidden = false;
+            statusSummary.textContent = (report.groups || []).length + " Gruppen, " + missingCount + " fehlende Sprachen, " + staleCount + " veraltet.";
+          })
+          .catch(function (err) {
+            statusSummary.textContent = "Fehler: " + err.message;
+          })
+          .finally(function () { statusBtn.disabled = false; });
+      });
+    }
+
     translateBtn.addEventListener("click", function () {
       var sourceId = translateSource.value;
       var targetLang = targetSelect.value;
