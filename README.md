@@ -1,55 +1,82 @@
 # TonkaGoAI
 
-KI-Bundle für TonkaGo — eigenständiges Git-Repo wie TonkaGoShop und
-TonkaGoNewsletter. Das Bundle wird als kompiliertes Go-Modul in das
-Projekt-Binary (Skeleton, `cmd/tonkago`) eingebaut und über
-`tonkago.WithBundle(...)` registriert (kompiliertes Bundle, kein
+KI-Bundle für TonkaGo — eigenständiges, privates Git-Repo wie
+TonkaGoShop und TonkaGoNewsletter. Das Bundle wird als kompiliertes
+Go-Modul in das Projekt-Binary (Skeleton, `cmd/tonkago`) eingebaut und
+über `tonkago.WithBundle(...)` registriert (kompiliertes Bundle, kein
 dynamisches Laden).
 
 **Grundsatz:** Das Bundle passt Core, Studio und andere Plugins **nie
 direkt** an. Alle Fähigkeiten laufen über die dokumentierten
-Erweiterungspunkte (Admin-API, Hooks, Editables, Bricks, Worker),
-damit TonkaGo updatebar bleibt.
+Erweiterungspunkte (Bundle-SDK `bundle.Host`, Admin-API, Editables,
+Bricks, Worker), damit TonkaGo updatebar bleibt. Die Studio-Einbindung
+erfolgt deklarativ über `tonkago.Integration` — der Host generiert das
+Studio-Modul aus der Deklaration des Bundles.
 
-## Fähigkeiten (Vision)
+## Fähigkeiten
 
-1. **Auto-Übersetzung** — Ganze Seiten, Snippets oder einzelne
-   Editables automatisch in die installierten Sprachen übersetzen.
-   Ergebnisse landen als Entwurf/Sprachversion, nie ungeprüft live.
-2. **Seitenbau mit KI** — Seiten und Templates per KI anlegen
-   (Inhalte, Struktur, Bricks). Ausschließlich über Editables und
-   Bricks; keine direkten Eingriffe in Core/Studio/Plugins.
-3. **Website-Prüfung** — Seiten auf Fehler prüfen (tote Links,
-   fehlende Metadaten, leere Editables, Broken Pages) mit Bericht
-   und Behebungsvorschlägen.
-4. **Automatisierungen (n8n-Stil)** — Wiederkehrende Abläufe als
-   Trigger → Schritte → Aktion, ausgeführt über die
-   Erweiterungspunkte des Bundles.
-5. **WYSIWYG-KI** — Texte in der Dokumentvorschau markieren und per KI
-   umschreiben, kürzen, umformulieren oder übersetzen.
+1. **Auto-Übersetzung** — Ganze Seiten und Objekte per Rechtsklick im
+   Studio („Seite/Objekt mit KI übersetzen") oder über die
+   Übersetzungs-Seite. Editables (Text, WYSIWYG) werden übersetzt,
+   Ergebnisse bleiben **Entwürfe** und werden nie automatisch
+   veröffentlicht. Eine Status-Seite zeigt, welche Sprachen je
+   Sprachgruppe fehlen oder veraltet sind.
+2. **Seitenbau mit KI** — Seiten, Snippets, Brick-Inhalte und
+   Template-Vorschläge (Seitenstruktur als JSON-Vorschlag) per KI
+   generieren. Ausschließlich über Editables und Bricks; Templates
+   werden nie als Dateien geschrieben.
+3. **Website-Prüfung** — Eigener Crawler über die Dokumentstruktur:
+   tote interne Links, fehlende SEO-Titel/-Beschreibungen, leere
+   Text-Editables, kaputte Bild-Referenzen, fehlende Alt-Texte,
+   mehrere H1. Bericht mit Schweregrad und Code.
+4. **Automatisierungen (n8n-Stil)** — Flows als Trigger → Schritt-Kette.
+   Trigger: Zeitplan, neues Objekt (Klasse), Seite veröffentlicht,
+   manuell. Schritte: `ai_text`, `site_check`, `mail`,
+   `translate_object`, `translate_page`. Visueller Canvas-Editor im
+   Bundle; Ausführung per Worker-Polling, Status/Letzte Ausführung im
+   Studio sichtbar.
+5. **WYSIWYG-KI** — Toolbar-Aktionen im Rich-Text-Editor: Umschreiben,
+   Korrigieren, Kürzen, Erweitern und Text aus Prompt generieren.
+   Der Host sanitisiert die Antworten serverseitig.
 
-## Stand
+Über die deklarative Integration erscheinen im Studio außerdem
+KI-Einträge im Rechtsklick-Menü der Bäume (`Seite mit KI prüfen`,
+`Objekt mit KI übersetzen`, …) und in den Editor-Fußleisten.
 
-- **Grundgerüst:** Manifest (`manifest.go`), Admin-Handler
-  (`admin_handler.go`) mit den Sektionen Übersicht, Übersetzung,
-  Seitenbau, Seitenprüfung und Automatisierungen unter
-  `/admin/plugins/ai`, natives Studio-Modul
-  (`studio-module.js`) mit SectionSubnav-Untertabs, statische Assets
-  unter `admin/static/`. Die Sektionen sind noch Platzhalter.
-- **Recht:** `ai.manage` (Administratoren haben es automatisch).
-- **Anbieter-Client** (`provider/`): Konfigurierte Anbieter
-  (Basis-URL, API-Key nur serverseitig, Modell) mit
-  OpenAI-kompatiblem Chat-Client (`provider/client.go`), Unit-Tests
-  und Live-Test (`scripts/coli-live-test.sh`). Ohne Anbieter startet
-  keine KI-Aktion.
+## Anbieter
+
+Mehrere Provider (OpenAI-kompatibel, Anthropic, lokal/Ollama/Colibri)
+mit Aufgaben-Routing (`translate`, `generate`, `check`, `automate`,
+`rewrite`, `default`), Prioritäten und Deaktivierung:
+
+- Konfiguration in der eigenen Tabelle `ai_providers` (JSONB).
+- API-Keys werden verschlüsselt gespeichert, wenn
+  `TONKAGO_AI_SECRET_KEY` gesetzt ist (AES-GCM, `enc:v1:`-Präfix);
+  ohne Schlüssel bleibt der Klartext mit Warn-Log.
+- Pro-Provider-Rate-Limit (`TONKAGO_AI_RATE_PER_MINUTE`, Default 60,
+  0 = aus) und Übersetzungs-Cache (`ai_translation_cache`).
+
+Details: [docs/providers.md](docs/providers.md).
+
+## Studio-Einbindung
+
+`Integration()` (`integration.go`) deklariert Tabs, Navigation,
+Kontextmenüs, Editor-Aktionen und WYSIWYG-Aktionen. Die Endpunkte
+(`/admin/plugins/ai/actions/*`) laufen hinter der Plugin-Guard
+(Session, CSRF, Manifest-Recht `ai.manage`). Objekte werden über
+`bundle.Host` gelesen/geschrieben (Systemzugriff), Dokumente nur
+lesend über den Pool — Schreibwege laufen über die Core-API.
+
+Details: [docs/wysiwyg.md](docs/wysiwyg.md),
+[docs/automations.md](docs/automations.md).
 
 ## Entwicklung
 
 ```bash
-# Abhängigkeiten (Core lokal via replace => ../tonkago)
+export PATH="$HOME/.local/go/bin:$HOME/go/bin:$PATH"
 go mod tidy
-
-# Tests
+gofmt -l .
+go vet ./...
 go test ./...
 ```
 
@@ -61,42 +88,21 @@ import tonkagoai "github.com/TonkaGo/TonkaGoAI"
 app := tonkago.Run(os.Args[1:], os.Stdout, tonkago.WithBundle(tonkagoai.Bundle()))
 ```
 
-## Verfügbare Core-Schnittstellen (ermittelt, für den Ausbau)
-
-Das Bundle arbeitet ausschließlich über diese bestehenden Punkte —
-keine Core-/Studio-Änderung nötig:
+## Verfügbare Core-Schnittstellen (genutzt)
 
 - **Bundle-SDK** (`github.com/tonkago/tonkago/bundle`): `HostAware`
   (BindHost), rechte-gescopete Objekt-Verwaltung (`ListObjects`,
   `GetObject`, `CreateObject`, `UpdateObject`, `PublishObject`,
   `EnsureFolder`, `Classes`), `Can` (Rechte), `SendMail`,
-  `WorkerProvider` (Hintergrund-Worker), `PublicRouteProvider`
-  (`/b/ai/...`), `MigrationProvider` (eigene goose-Migrationen),
-  `TranslationProvider` (UI-Kataloge), `BrickProvider` (eigene Bricks im Binary).
+  `WorkerProvider`, `MigrationProvider`, `IntegrationProvider`.
 - **Core-Admin-API** (same-origin aus den Bundle-Seiten, CSRF aus
-  `/auth/me`): Dokumente (`GET/POST /documents`,
-  `GET /documents/{id}` inkl. Editables, `PUT /documents/{id}/draft`
-  für den AutoSave-Entwurf, `POST .../save`, `.../publish`,
-  `.../restore`), Übersetzungsverlinkung
-  (`GET .../translations`, `POST .../translations/create`,
-  `POST .../translations/{targetId}`), Vorschau
-  (`GET .../preview`), Bricks (`GET /documents/bricks`,
-  `POST .../brick-preview`), Suche (`/search/quick`), Jobs.
-- **Wiederverwendbare Template-Funcs:** `tonkago.TemplateFuncs()`
-  (dict, slice, contains).
+  `/auth/me`): Dokumente, Übersetzungsverlinkung, Vorschau, Bricks,
+  Suche, Jobs.
+- **Deklarative Integration** (`tonkago.Integration`): Tabs/Nav im
+  Erweiterungen-Menü, Baum-Kontextmenüs, Editor-Aktionen,
+  WYSIWYG-Toolbar — generiert vom Host, kein Studio-Eingriff nötig.
 
-## Roadmap
+## Recht
 
-1. Anbieter-Anbindung (`TONKAGO_AI_*`, Provider-Interface, Key nur
-   serverseitig, keine Secrets im Client).
-2. Übersetzungs-Pipeline: Editables eines Dokuments übersetzen,
-   als Entwurf/Sprachversion schreiben, Vorschau-Diff im Studio.
-3. Seitenprüfung: interner Crawler über die Dokumentstruktur,
-   Link-/Metadaten-Checks, Bericht im Admin-Bereich.
-4. Seitenbau: Template-/Seitenentwürfe per KI über Editables und
-   Bricks; Vorschau vor dem Speichern.
-5. Automatisierungen: Flow-Definition (JSON), Trigger (Zeitplan via
-   Jobs, Ereignis via Hooks), Ausführung als Worker mit Protokoll.
-6. WYSIWYG-Erweiterung: Kontextmenü in der Dokumentvorschau
-   (markierter Text → umschreiben/kürzen/übersetzen), Ergebnis als
-   Entwurf-Änderung des Editables.
+`ai.manage` (Administratoren haben es automatisch). Ohne Recht oder
+ohne konfigurierten Anbieter startet keine KI-Aktion.
