@@ -93,9 +93,9 @@ Regeln:
 ## Technische Schulden 🔧
 
 - [x] Config-Persistenz: Provider-Configs in DB oder File speichern
-- [ ] Secret-Management: API-Keys verschlüsseln
-- [ ] Rate-Limiting: Pro-Provider-Limits einhalten
-- [ ] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
+- [x] Secret-Management: API-Keys verschlüsseln
+- [x] Rate-Limiting: Pro-Provider-Limits einhalten
+- [x] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
 - [ ] Caching: Übersetzungen und Generierungen cachen
 - [ ] Queue: Langlaufende Tasks in Background-Queue
 
