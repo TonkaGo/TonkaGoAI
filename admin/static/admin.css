@@ -63,3 +63,137 @@ main {
   background: light-dark(#fff4e0, #3a2f18);
   border: 1px solid light-dark(#e8c98a, #6b5626);
 }
+
+/* Provider configuration page */
+.provider-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.provider-table th,
+.provider-table td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid light-dark(#dcdfe5, #31363f);
+}
+
+.provider-table th {
+  font-weight: 600;
+  background: light-dark(#f4f5f7, #1a1d24);
+}
+
+.provider-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #252a33);
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn:hover {
+  background: light-dark(#f0f1f3, #2a3039);
+}
+
+.btn-primary {
+  background: light-dark(#2563eb, #3b82f6);
+  border-color: light-dark(#2563eb, #3b82f6);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: light-dark(#1d4ed8, #2563eb);
+}
+
+.btn-danger {
+  background: light-dark(#dc2626, #ef4444);
+  border-color: light-dark(#dc2626, #ef4444);
+  color: white;
+}
+
+.btn-danger:hover {
+  background: light-dark(#b91c1c, #dc2626);
+}
+
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+dialog {
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 10px;
+  padding: 1.5rem;
+  max-width: 500px;
+  width: 90%;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+dialog h3 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.form-group input[type="text"],
+.form-group input[type="url"],
+.form-group input[type="password"],
+.form-group input[type="number"],
+.form-group select {
+  width: 100%;
+  padding: 0.4rem;
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #1a1d24);
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.form-group small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: normal;
+  font-size: 0.85rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
