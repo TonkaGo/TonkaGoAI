@@ -330,3 +330,28 @@ dialog h3 {
 .flow-arrow { color: light-dark(#64748b, #94a3b8); font-weight: 700; }
 .automation-step-editor { border: 1px solid light-dark(#e5e7eb, #374151); border-radius: 8px; padding: 1rem; }
 }
+/* Settings tab bar (all AI functions in one bundle, shop/newsletter pattern) */
+.ai-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid light-dark(#dcdfe5, #31363f);
+}
+.ai-tab {
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px 8px 0 0;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+.ai-tab:hover { opacity: 1; background: light-dark(#eef0f4, #252a33); }
+.ai-tab.is-active {
+  opacity: 1;
+  font-weight: 600;
+  background: light-dark(#ffffff, #1f232b);
+  border: 1px solid light-dark(#dcdfe5, #31363f);
+  border-bottom-color: transparent;
+  margin-bottom: -1px;
+}

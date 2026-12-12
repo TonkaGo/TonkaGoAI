@@ -24,14 +24,15 @@ type providerStore interface {
 	Save(ctx context.Context, cfg *provider.StoreConfig) error
 }
 
-// ServeHTTP dispatches to the individual handlers.
+// ServeHTTP dispatches to the individual handlers (full paths):
+// GET/PUT …/providers/api, POST …/providers/test.
 func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
-	case r.Method == http.MethodGet && r.URL.Path == "/":
+	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.list(w, r)
-	case r.Method == http.MethodPut && r.URL.Path == "/":
+	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.replace(w, r)
-	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/test"):
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/test"):
 		a.test(w, r)
 	default:
 		http.Error(w, "not found", http.StatusNotFound)

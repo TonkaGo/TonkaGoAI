@@ -11,6 +11,16 @@ import (
 	aiadmin "github.com/TonkaGo/TonkaGoAI/admin"
 )
 
+// aiTab is one entry of the in-bundle settings tab bar (shop/newsletter
+// pattern: all AI functions live under one bundle page with tabs).
+type aiTab struct {
+	Key    string
+	Label  string
+	Icon   string
+	Route  string
+	Active bool
+}
+
 // serveAdmin serves the plugin pages under /admin/plugins/ai: the shared
 // static assets, one HTML page per workspace section (overview,
 // translation, generation, checks, automations) and the /actions/*
@@ -21,8 +31,9 @@ import (
 func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 
-	// Handle API endpoints
-	if strings.HasPrefix(path, "/admin/plugins/ai/providers") {
+	// Handle API endpoints (page route /providers itself is exact-match
+	// below; the API lives under /providers/api and /providers/test).
+	if strings.HasPrefix(path, "/admin/plugins/ai/providers/") {
 		b.providersAPI.ServeHTTP(w, r)
 		return
 	}
@@ -90,7 +101,18 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var output bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&output, "layout.html", map[string]any{"Version": BundleManifest.Version}); err != nil {
+	if err := tmpl.ExecuteTemplate(&output, "layout.html", map[string]any{
+		"Version": BundleManifest.Version,
+		"Section": section,
+		"Tabs": []aiTab{
+			{Key: "overview", Label: "Übersicht", Icon: "grid_view", Route: "/admin/plugins/ai"},
+			{Key: "providers", Label: "Anbieter", Icon: "settings", Route: "/admin/plugins/ai/providers"},
+			{Key: "translate", Label: "Übersetzung", Icon: "translate", Route: "/admin/plugins/ai/translate"},
+			{Key: "generate", Label: "Seitenbau", Icon: "auto_awesome", Route: "/admin/plugins/ai/generate"},
+			{Key: "checks", Label: "Seitenprüfung", Icon: "fact_check", Route: "/admin/plugins/ai/checks"},
+			{Key: "automations", Label: "Automatisierungen", Icon: "bolt", Route: "/admin/plugins/ai/automations"},
+		},
+	}); err != nil {
 		http.Error(w, "failed to render AI page", http.StatusInternalServerError)
 		return
 	}

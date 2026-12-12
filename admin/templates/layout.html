@@ -11,6 +11,9 @@
     <h1>KI</h1>
     <span class="version">Bundle {{ .Version }}</span>
   </header>
+  <nav class="ai-tabs" aria-label="KI-Bereiche">
+    {{ range .Tabs }}<a class="ai-tab{{ if eq $.Section .Key }} is-active{{ end }}" href="{{ .Route }}">{{ .Label }}</a>{{ end }}
+  </nav>
   <div id="notice" class="notice" hidden></div>
   <main>{{ template "content" . }}</main>
   <script src="/admin/plugins/ai/static/admin.js"></script>

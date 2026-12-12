@@ -68,7 +68,7 @@ func TestIntegrationDeclaration(t *testing.T) {
 	if err := integration.Validate(); err != nil {
 		t.Fatalf("integration invalid: %v", err)
 	}
-	if len(integration.Tabs) != 5 || len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 4 {
+	if len(integration.Tabs) != 5 || len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
 		t.Fatalf("tabs=%d menus=%d wysiwyg=%d", len(integration.Tabs), len(integration.ContextMenus), len(integration.WysiwygActions))
 	}
 	js := tonkago.StudioModuleJS(BundleManifest.Key, integration)
