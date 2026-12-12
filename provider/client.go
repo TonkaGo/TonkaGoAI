@@ -45,6 +45,9 @@ func NewHTTPClient(timeout time.Duration) *HTTPClient {
 // the provider so the studio can show "Modell antwortet nicht"
 // instead of spinning.
 func (c *HTTPClient) Complete(ctx context.Context, config Config, request Complete) (string, error) {
+	if err := WaitForProvider(ctx, config.Name); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(ctx, PerCallTimeout)
 	defer cancel()
 	text, err := c.complete(ctx, config, request)
