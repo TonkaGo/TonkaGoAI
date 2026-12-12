@@ -296,3 +296,37 @@ dialog h3 {
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+/* Automations studio (n8n-style canvas inside the bundle) */
+.automation-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr 280px;
+  gap: 1rem;
+  align-items: start;
+}
+.automation-flows ul { list-style: none; padding: 0; margin: 0 0 1rem; }
+.automation-flows li { margin-bottom: 0.35rem; }
+.automation-canvas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px dashed light-dark(#cbd5e1, #475569);
+  border-radius: 8px;
+  min-height: 8rem;
+  background: light-dark(#f8fafc, #111827);
+}
+.flow-node {
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid light-dark(#94a3b8, #64748b);
+  background: light-dark(#ffffff, #1f2937);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.flow-trigger { background: light-dark(#e0e7ff, #312e81); font-weight: 600; }
+.flow-node-selected { outline: 2px solid light-dark(#2563eb, #60a5fa); }
+.flow-arrow { color: light-dark(#64748b, #94a3b8); font-weight: 700; }
+.automation-step-editor { border: 1px solid light-dark(#e5e7eb, #374151); border-radius: 8px; padding: 1rem; }
+}

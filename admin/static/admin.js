@@ -516,4 +516,316 @@
 
     loadProviders();
   }
+
+  // Checks page
+  var runChecksBtn = document.getElementById("btn-run-checks");
+  if (runChecksBtn) {
+    initChecksPage();
+  }
+
+  // Automations page (n8n-style studio inside the bundle)
+  var flowList = document.getElementById("flow-list");
+  if (flowList) {
+    initAutomationsPage();
+  }
+
+  function initChecksPage() {
+    var status = document.getElementById("checks-status");
+    var result = document.getElementById("checks-result");
+    var summary = document.getElementById("checks-summary");
+    var tbody = document.querySelector("#checks-table tbody");
+
+    function run() {
+      runChecksBtn.disabled = true;
+      status.hidden = false;
+      status.textContent = "Prüfung läuft…";
+      result.hidden = true;
+      apiFetch("/admin/plugins/ai/checks/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (report) {
+          tbody.innerHTML = "";
+          (report.findings || []).forEach(function (f) {
+            var tr = document.createElement("tr");
+            [f.path, f.severity, f.code, f.message].forEach(function (cell) {
+              var td = document.createElement("td");
+              td.textContent = cell || "";
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+          summary.textContent = report.scanned + " Seiten geprüft, " + (report.findings || []).length + " Befunde (" +
+            report.started_at + " → " + report.finished_at + ").";
+          result.hidden = false;
+          status.textContent = "Fertig.";
+        })
+        .catch(function (err) {
+          status.textContent = "Fehler: " + err.message;
+        })
+        .finally(function () {
+          runChecksBtn.disabled = false;
+        });
+    }
+    runChecksBtn.addEventListener("click", run);
+  }
+
+  function initAutomationsPage() {
+    var listEl = document.getElementById("flow-list");
+    var canvas = document.getElementById("flow-canvas");
+    var nameInput = document.getElementById("flow-name");
+    var triggerSelect = document.getElementById("flow-trigger");
+    var triggerExtra = document.getElementById("flow-trigger-extra");
+    var triggerValue = document.getElementById("flow-trigger-value");
+    var enabledInput = document.getElementById("flow-enabled");
+    var statusEl = document.getElementById("flow-status");
+    var editor = document.getElementById("step-editor");
+    var stepType = document.getElementById("step-type");
+    var stepParams = document.getElementById("step-params");
+
+    var flows = [];
+    var current = null;
+    var selectedStep = -1;
+
+    var stepLabels = {
+      ai_text: "KI-Text generieren",
+      site_check: "Website-Prüfung",
+      mail: "E-Mail senden",
+      translate_object: "Objekt übersetzen",
+    };
+    var triggerLabels = {
+      manual: "Manuell",
+      schedule: "Zeitplan",
+      new_object: "Neues Objekt",
+      document_published: "Seite veröffentlicht",
+    };
+    var paramDefs = {
+      ai_text: [{ key: "prompt", label: "Prompt", area: true }],
+      site_check: [],
+      mail: [
+        { key: "document_id", label: "E-Mail-Dokument-ID" },
+        { key: "recipients", label: "Empfänger (kommagetrennt)" },
+        { key: "subject", label: "Betreff (optional)" },
+      ],
+      translate_object: [{ key: "object_id", label: "Objekt-ID" }],
+    };
+
+    function showStatus(text) {
+      statusEl.hidden = false;
+      statusEl.textContent = text;
+    }
+
+    function loadFlows() {
+      return apiFetch("/admin/plugins/ai/automations/list")
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          flows = Array.isArray(data) ? data : [];
+          renderList();
+        })
+        .catch(function (err) { showStatus("Fehler beim Laden: " + err.message); });
+    }
+
+    function renderList() {
+      listEl.innerHTML = "";
+      flows.forEach(function (flow) {
+        var li = document.createElement("li");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-sm" + (current && current.id === flow.id ? " btn-primary" : "");
+        btn.textContent = flow.name + (flow.enabled ? "" : " (aus)");
+        btn.addEventListener("click", function () { selectFlow(flow); });
+        li.appendChild(btn);
+        listEl.appendChild(li);
+      });
+    }
+
+    function selectFlow(flow) {
+      current = JSON.parse(JSON.stringify(flow));
+      selectedStep = -1;
+      nameInput.value = current.name || "";
+      triggerSelect.value = current.trigger_type || "manual";
+      enabledInput.checked = current.enabled !== false;
+      var extra = "";
+      if (current.trigger_data) {
+        extra = current.trigger_data.every_minutes || current.trigger_data.class_key || "";
+      }
+      triggerValue.value = extra;
+      syncTriggerExtra();
+      renderList();
+      renderCanvas();
+      editor.hidden = true;
+    }
+
+    function syncTriggerExtra() {
+      var t = triggerSelect.value;
+      triggerExtra.hidden = !(t === "schedule" || t === "new_object");
+      triggerValue.placeholder = t === "schedule" ? "Minuten (z. B. 60)" : "Klassen-Key (z. B. shop_order)";
+    }
+    triggerSelect.addEventListener("change", syncTriggerExtra);
+
+    function renderCanvas() {
+      canvas.innerHTML = "";
+      var empty = document.getElementById("canvas-empty");
+      if (!current) {
+        canvas.appendChild(empty);
+        return;
+      }
+      var triggerNode = document.createElement("div");
+      triggerNode.className = "flow-node flow-trigger";
+      triggerNode.textContent = "Trigger: " + (triggerLabels[current.trigger_type] || current.trigger_type);
+      canvas.appendChild(triggerNode);
+      (current.steps || []).forEach(function (step, idx) {
+        var arrow = document.createElement("div");
+        arrow.className = "flow-arrow";
+        arrow.textContent = "→";
+        canvas.appendChild(arrow);
+        var node = document.createElement("button");
+        node.type = "button";
+        node.className = "flow-node" + (idx === selectedStep ? " flow-node-selected" : "");
+        node.textContent = (stepLabels[step.type] || step.type) + (step.params && step.params.prompt ? ": " + String(step.params.prompt).slice(0, 40) : "");
+        node.addEventListener("click", function () { openStepEditor(idx); });
+        canvas.appendChild(node);
+      });
+      var tail = document.createElement("div");
+      tail.className = "flow-arrow";
+      tail.textContent = "→ Ende";
+      canvas.appendChild(tail);
+    }
+
+    function openStepEditor(idx) {
+      selectedStep = idx;
+      var step = current.steps[idx];
+      stepType.value = step.type;
+      renderStepParams(step);
+      editor.hidden = false;
+      renderCanvas();
+    }
+
+    function renderStepParams(step) {
+      stepParams.innerHTML = "";
+      (paramDefs[step.type] || []).forEach(function (def) {
+        var group = document.createElement("div");
+        group.className = "form-group";
+        var label = document.createElement("label");
+        label.textContent = def.label;
+        var input;
+        if (def.area) {
+          input = document.createElement("textarea");
+          input.rows = 3;
+        } else {
+          input = document.createElement("input");
+          input.type = "text";
+        }
+        input.dataset.param = def.key;
+        input.value = (step.params && step.params[def.key]) || "";
+        group.appendChild(label);
+        group.appendChild(input);
+        stepParams.appendChild(group);
+      });
+    }
+    stepType.addEventListener("change", function () {
+      renderStepParams({ type: stepType.value, params: {} });
+    });
+
+    document.getElementById("btn-step-save").addEventListener("click", function () {
+      if (!current || selectedStep < 0) return;
+      var params = {};
+      stepParams.querySelectorAll("[data-param]").forEach(function (input) {
+        params[input.dataset.param] = input.value.trim();
+      });
+      current.steps[selectedStep] = { type: stepType.value, params: params };
+      editor.hidden = true;
+      selectedStep = -1;
+      renderCanvas();
+    });
+
+    document.getElementById("btn-step-delete").addEventListener("click", function () {
+      if (!current || selectedStep < 0) return;
+      current.steps.splice(selectedStep, 1);
+      editor.hidden = true;
+      selectedStep = -1;
+      renderCanvas();
+    });
+
+    document.getElementById("btn-add-step").addEventListener("click", function () {
+      if (!current) { showStatus("Erst einen Flow wählen oder neu erstellen."); return; }
+      current.steps = current.steps || [];
+      current.steps.push({ type: "ai_text", params: { prompt: "" } });
+      openStepEditor(current.steps.length - 1);
+    });
+
+    document.getElementById("btn-new-flow").addEventListener("click", function () {
+      current = { name: "", enabled: true, trigger_type: "manual", trigger_data: {}, steps: [] };
+      selectedStep = -1;
+      nameInput.value = "";
+      triggerSelect.value = "manual";
+      triggerValue.value = "";
+      enabledInput.checked = true;
+      syncTriggerExtra();
+      editor.hidden = true;
+      renderCanvas();
+    });
+
+    function collectFlow() {
+      var triggerData = {};
+      var t = triggerSelect.value;
+      if (t === "schedule") {
+        triggerData.every_minutes = parseInt(triggerValue.value, 10) || 60;
+      } else if (t === "new_object") {
+        triggerData.class_key = triggerValue.value.trim();
+      }
+      return {
+        id: current && current.id ? current.id : 0,
+        name: nameInput.value.trim(),
+        enabled: enabledInput.checked,
+        trigger_type: t,
+        trigger_data: triggerData,
+        steps: current ? current.steps || [] : [],
+      };
+    }
+
+    document.getElementById("btn-save-flow").addEventListener("click", function () {
+      if (!current) { showStatus("Erst einen Flow wählen oder neu erstellen."); return; }
+      var flow = collectFlow();
+      if (!flow.name) { showStatus("Bitte einen Namen geben."); return; }
+      apiFetch("/admin/plugins/ai/automations/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(flow),
+      })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (saved) {
+          showStatus("Flow gespeichert: " + saved.name);
+          return loadFlows().then(function () {
+            var found = flows.find(function (f) { return f.id === saved.id; });
+            if (found) selectFlow(found);
+          });
+        })
+        .catch(function (err) { showStatus("Fehler beim Speichern: " + err.message); });
+    });
+
+    document.getElementById("btn-run-flow").addEventListener("click", function () {
+      if (!current || !current.id) { showStatus("Erst speichern, dann ausführen."); return; }
+      apiFetch("/admin/plugins/ai/automations/" + current.id + "/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          return r.json();
+        })
+        .then(function (data) {
+          showStatus(data.message || "Ausgeführt.");
+          loadFlows();
+        })
+        .catch(function (err) { showStatus("Fehler: " + err.message); });
+    });
+
+    loadFlows();
+  }
 })();
