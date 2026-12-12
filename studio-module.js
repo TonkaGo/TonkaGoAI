@@ -5,7 +5,7 @@ export function init(sdk) {
   const sections = [
     { key: "overview", label: "Übersicht", icon: "auto_awesome", route: "/admin/plugins/ai" },
     { key: "translate", label: "Übersetzung", icon: "translate", route: "/admin/plugins/ai/translate" },
-    { key: "generate", label: "Seitenbau", icon: "spark", route: "/admin/plugins/ai/generate" },
+    { key: "generate", label: "Seitenbau", icon: "auto_awesome", route: "/admin/plugins/ai/generate" },
     { key: "checks", label: "Seitenprüfung", icon: "fact_check", route: "/admin/plugins/ai/checks" },
     { key: "automations", label: "Automatisierungen", icon: "bolt", route: "/admin/plugins/ai/automations" },
   ];
