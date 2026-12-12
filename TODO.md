@@ -1,5 +1,32 @@
 # TonkaGoAI - Nächste Schritte
 
+## ⚠️ Anti-Endlosschleifen-Regeln (verbindlich für alle Agenten)
+
+Am 2026-12-12 geriet die TonkaGoAI-Sitzung in eine Endlosschleife: Turn 15 =
+3008 Tool-Aufrufe, Turn 17 = 624 Aufrufe (535 verschiedene `wsl bash -c "grep/sed ..."`-Befehle
+zur Signatur-Verifikation im TonkaGo-Core), ohne sichtbaren Fortschritt.
+Ursachen: (1) Signaturen einzeln per Shell-`grep` statt einmalig per grep/view-Tool
+gesucht, (2) leere Treffer (`grep` Exit 1) wurden endlos umformuliert statt die Suche
+aufzugeben, (3) riesiger Sammelauftrag (alle 7 Punkte + Test + Commit + PC-Standby)
+ohne Zwischenstopp, (4) bei Turn 12 zusätzlich `powershell`/`read_powershell`/`stop_powershell`
+im Kreis, weil Befehle nicht terminierten.
+
+Regeln:
+
+1. **2-Versuche-Regel:** Gleichen Befehl maximal 2× ausführen. Beim zweiten Fehlschlag
+   Methode wechseln oder kurz melden – nie denselben Befehl weiter umformulieren.
+2. **Keine Shell-grep-Ketten:** Core-Signaturen mit dem grep-/view-Tool suchen
+   (UNC-Pfad `\\wsl.localhost\Ubuntu\var\www\tonkago\...`), nicht per
+   `wsl bash -c "grep ... | grep -v ..."`. Pro Fragestellung eine Suche, Ergebnis notieren.
+3. **Keine Wiederholungen:** Dieselbe Datei nicht zweimal mit gleichem `view_range`
+   lesen; grosse Dateien gezielt suchen statt seitenweise zu lesen.
+4. **Hängende Befehle:** PowerShell-Befehl >30 s ohne Ausgabe → einmal
+   `stop_powershell`, danach anderer Weg. Max. 3× `read_powershell` pro Befehl, dann abbrechen.
+5. **Kleine Scheiben:** Pro Arbeitsauftrag genau ein TODO-Punkt, danach Ergebnis melden
+   und auf Freigabe warten. Keine Sammelaufträge über mehrere Punkte.
+6. **PC-Standby:** Nur ausführen, wenn explizit in diesem Auftrag verlangt UND
+   alle Tests grün UND committed. Im Zweifel nicht standby.
+
 ## Bereits umgesetzt ✅
 
 ### Provider-System
