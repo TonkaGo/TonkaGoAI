@@ -66,36 +66,36 @@ Regeln:
 - [ ] Template-Vorschläge mit KI erstellen
 
 ### 4. WYSIWYG-Erweiterung
-- [x] Toolbar-Button im Rich-Text-Editor
-- [x] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern
-- [x] Text-Generation aus Prompt im Editor
+- [ ] Toolbar-Button im Rich-Text-Editor
+- [ ] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern
+- [ ] Text-Generation aus Prompt im Editor
 - [ ] Integration über Studio-SDK oder Custom-Widget
 
 ### 5. Automatisierungen (n8n-Style)
-- [x] Trigger-basierte Aktionen (z.B. neues Shop-Objekt → E-Mail)
-- [x] Workflow-Engine mit Conditions und Actions
-- [x] Beispiel: Neue Bestellung → personalisierte E-Mail mit Bestellübersicht
+- [ ] Trigger-basierte Aktionen (z.B. neues Shop-Objekt → E-Mail)
+- [ ] Workflow-Engine mit Conditions und Actions
+- [ ] Beispiel: Neue Bestellung → personalisierte E-Mail mit Bestellübersicht
 - [ ] Beispiel: Neue Seite → automatisch übersetzen
 - [ ] Visual Workflow-Editor (später)
 
 ### 6. Website-Fehlerprüfung
-- [x] Tote Links finden
-- [x] Broken Images erkennen
-- [x] SEO-Probleme melden (fehlende Titles, Descriptions)
+- [ ] Tote Links finden
+- [ ] Broken Images erkennen
+- [ ] SEO-Probleme melden (fehlende Titles, Descriptions)
 - [ ] Barrierefreiheits-Checks
 - [ ] Lighthouse-Integration
 
 ### 7. Navigation-Integration
-- [x] Separate Menüeinträge für KI-Funktionen
-- [x] "Mehr"-Button im Studio mit KI-Aktionen
-- [x] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen
+- [ ] Separate Menüeinträge für KI-Funktionen
+- [ ] "Mehr"-Button im Studio mit KI-Aktionen
+- [ ] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen
 
 ## Technische Schulden 🔧
 
 - [x] Config-Persistenz: Provider-Configs in DB oder File speichern
-- [x] Secret-Management: API-Keys verschlüsseln
-- [x] Rate-Limiting: Pro-Provider-Limits einhalten
-- [x] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
+- [ ] Secret-Management: API-Keys verschlüsseln
+- [ ] Rate-Limiting: Pro-Provider-Limits einhalten
+- [ ] Error-Handling: Robuste Fehlerbehandlung bei API-Fehlern
 - [ ] Caching: Übersetzungen und Generierungen cachen
 - [ ] Queue: Langlaufende Tasks in Background-Queue
 
@@ -114,7 +114,7 @@ Folgende Core-Features werden genutzt (bereits verfügbar):
 - [x] Editable-System (für Text-Editables)
 - [x] Object-Store (für Shop-Bestellungen etc.)
 - [x] Email-Versand (für Benachrichtigungen)
-- [x] Studio-SDK: WYSIWYG-Toolbar-Erweiterung (neues Interface nötig?)
+- [ ] Studio-SDK: WYSIWYG-Toolbar-Erweiterung (neues Interface nötig?)
 - [ ] Workflow-Engine: Core-Unterstützung für Triggers? (nachfragen)
 
 ## Notizen 💡
