@@ -53,6 +53,7 @@ func (b *aiBundle) Integration() tonkago.Integration {
 			{Key: "correct", Label: "Korrigieren", Icon: "spellcheck", ActionEndpoint: "/actions/correct"},
 			{Key: "shorten", Label: "Kürzen", Icon: "compress", ActionEndpoint: "/actions/shorten"},
 			{Key: "expand", Label: "Erweitern", Icon: "expand", ActionEndpoint: "/actions/expand"},
+			{Key: "generate", Label: "Text generieren", Icon: "auto_fix_high", ActionEndpoint: "/actions/generate"},
 		},
 	}
 }
