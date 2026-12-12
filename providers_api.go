@@ -31,6 +31,8 @@ func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.list(w, r)
 	case r.Method == http.MethodPut && r.URL.Path == "/":
 		a.replace(w, r)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/test"):
+		a.test(w, r)
 	default:
 		http.Error(w, "not found", http.StatusNotFound)
 	}
@@ -122,4 +124,63 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(v)
+}
+
+// testRequest is the POST body for connection testing.
+type testRequest struct {
+	Name string `json:"name"`
+}
+
+// testResponse is the JSON response for connection testing.
+type testResponse struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message,omitempty"`
+}
+
+// test verifies that a provider can be reached and responds.
+func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
+	var req testRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	store, err := a.bundle.Store()
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	cfg, err := store.Load(r.Context())
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	// Find the provider by name.
+	var target *provider.Config
+	for i := range cfg.Providers {
+		if cfg.Providers[i].Name == req.Name {
+			target = &cfg.Providers[i]
+			break
+		}
+	}
+	if target == nil {
+		writeJSON(w, http.StatusNotFound, testResponse{OK: false, Message: "provider not found"})
+		return
+	}
+
+	// Try to complete a minimal request.
+	client := provider.NewHTTPClient(0)
+	_, err = client.Complete(r.Context(), *target, provider.Complete{
+		System:    "You are a test assistant.",
+		Prompt:    "Reply with exactly: OK",
+		Temperature: 0,
+		MaxTokens:  10,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Connection successful"})
 }
