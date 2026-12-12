@@ -20,7 +20,9 @@ func (b *aiBundle) Integration() tonkago.Integration {
 			{Kind: "ai", Title: "KI", Route: "/", Icon: "auto_awesome"},
 		},
 		Nav: []tonkago.NavSpec{
-			{Key: "ai", Label: "KI", Icon: "auto_awesome", Module: "ai", Parent: "extensions", Sidebar: true},
+			// ReplacesPlugin hides the manifest's identical "KI"
+			// entry so the menu shows exactly one KI item.
+			{Key: "ai", Label: "KI", Icon: "auto_awesome", Module: "ai", Parent: "extensions", Sidebar: true, ReplacesPlugin: "ai"},
 		},
 		ContextMenus: []tonkago.ElementActionSpec{
 			// One action per kind: keys must be unique across both groups.
