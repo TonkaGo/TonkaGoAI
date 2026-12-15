@@ -43,6 +43,20 @@
     });
   }
 
+  // Extracts the human message from the core error envelope
+  // ({error:{code,message,fields}}) or a flat {message} body; plain
+  // text responses (bundle http.Error) pass through unchanged.
+  function envelopeError(text) {
+    try {
+      var j = JSON.parse(text);
+      var m = j && j.error && typeof j.error.message === "string" ? j.error.message : "";
+      if (!m && j && typeof j.message === "string") m = j.message;
+      if (!m && j && typeof j.error === "string") m = j.error;
+      if (m) return m;
+    } catch (ignore) { /* not JSON: use raw text */ }
+    return text;
+  }
+
   // Provider configuration page
   var providersTable = document.getElementById("provider-tbody");
   if (providersTable) {
@@ -100,7 +114,7 @@
         })
       })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (data) {
@@ -162,7 +176,7 @@
           });
         })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (doc) {
@@ -179,7 +193,7 @@
           });
         })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function () {
@@ -223,7 +237,7 @@
                   return items[0].id;
                 });
             }
-            if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+            if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
             return r.json();
           }).then(function (result) {
             parentId = typeof result === "number" ? result : result.id;
@@ -288,7 +302,7 @@
         statusSummary.textContent = "Lade Status…";
         apiFetch("/admin/plugins/ai/translate/status")
           .then(function (r) {
-            if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+            if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
             return r.json();
           })
           .then(function (report) {
@@ -343,7 +357,7 @@
         body: JSON.stringify({ language: targetLang, inherit: inherit })
       })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (doc) {
@@ -483,7 +497,7 @@
         body: JSON.stringify({ providers: providers })
       })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (data) {
@@ -582,7 +596,7 @@
       result.hidden = true;
       apiFetch("/admin/plugins/ai/checks/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (report) {
@@ -907,7 +921,7 @@
         body: JSON.stringify(flow),
       })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (saved) {
@@ -928,7 +942,7 @@
         body: "{}",
       })
         .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
           return r.json();
         })
         .then(function (data) {
