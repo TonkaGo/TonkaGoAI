@@ -170,7 +170,7 @@
             body: JSON.stringify({
               parent_id: parentId,
               key: docKey,
-              type: type === "page" ? "page" : "snippet",
+              type: type === "document" ? "document" : "snippet",
               language: language
             })
           });

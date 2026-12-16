@@ -605,7 +605,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		}
 		docType := step.Params["type"]
 		if docType == "" {
-			docType = "page"
+			docType = "document"
 		}
 		var parentID *int64
 		if v := step.Params["parent_id"]; v != "" {
