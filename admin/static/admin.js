@@ -407,7 +407,7 @@
     function renderTable() {
       providersTable.innerHTML = "";
       if (providers.length === 0) {
-        providersTable.innerHTML = '<tr><td colspan="7" class="placeholder">Keine Anbieter konfiguriert. Klicke auf "Anbieter hinzufügen".</td></tr>';
+        providersTable.innerHTML = '<tr><td colspan="7" class="hint">Keine Anbieter konfiguriert. Klicke auf "Anbieter hinzufügen".</td></tr>';
         return;
       }
       providers.forEach(function (p, idx) {
@@ -422,9 +422,9 @@
           "<td>" + p.priority + "</td>" +
           "<td>" + status + "</td>" +
           "<td>" +
-            '<button type="button" class="btn btn-sm" data-action="edit" data-index="' + idx + '">Bearbeiten</button> ' +
-            '<button type="button" class="btn btn-sm" data-action="test" data-index="' + idx + '">Test</button> ' +
-            '<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-index="' + idx + '">Löschen</button>' +
+            '<button type="button" class="is-small" data-action="edit" data-index="' + idx + '">Bearbeiten</button> ' +
+            '<button type="button" class="is-small" data-action="test" data-index="' + idx + '">Test</button> ' +
+            '<button type="button" class="is-small danger" data-action="delete" data-index="' + idx + '">Löschen</button>' +
           "</td>";
         providersTable.appendChild(tr);
       });
@@ -750,7 +750,7 @@
         var li = document.createElement("li");
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "btn btn-sm" + (current && current.id === flow.id ? " btn-primary" : "");
+        btn.className = "is-small" + (current && current.id === flow.id ? " primary" : "");
         btn.textContent = flow.name + (flow.enabled ? "" : " (aus)");
         btn.addEventListener("click", function () { selectFlow(flow); });
         li.appendChild(btn);
@@ -829,7 +829,7 @@
       stepParams.innerHTML = "";
       (paramDefs[step.type] || []).forEach(function (def) {
         var group = document.createElement("div");
-        group.className = "form-group";
+        group.className = "studio-field";
         var label = document.createElement("label");
         label.textContent = def.label;
         var input;

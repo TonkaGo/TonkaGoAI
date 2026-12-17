@@ -1,11 +1,11 @@
 {{ define "content" }}
-<section class="card">
-  <h2>Seitenbau mit KI</h2>
-  <p>Seiten und Templates per KI anlegen: Inhalte strukturieren, Bricks setzen, Entwürfe erzeugen.
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>Seitenbau mit KI</h2></header>
+  <p class="hint">Seiten und Templates per KI anlegen: Inhalte strukturieren, Bricks setzen, Entwürfe erzeugen.
     Die KI arbeitet ausschließlich über Editables und Bricks — Core, Studio und Plugins bleiben unberührt.</p>
-  
-  <div class="generate-form">
-    <div class="form-group">
+
+  <div class="generate-form plugin-stack">
+    <div class="studio-field">
       <label for="generate-type">Was soll generiert werden?</label>
       <select id="generate-type">
         <option value="document">Dokument (Title, Description, Content)</option>
@@ -14,62 +14,64 @@
         <option value="template">Template-Vorschlag (Seitenstruktur)</option>
       </select>
     </div>
-    <div class="form-group">
+    <div class="studio-field">
       <label for="generate-keywords">Stichwörter / Thema *</label>
       <textarea id="generate-keywords" rows="3" placeholder="z.B. Kaffee, Rösterei, Bochum, Handwerk, Qualität…"></textarea>
     </div>
-    <div class="form-group">
-      <label for="generate-language">Sprache</label>
-      <select id="generate-language">
-        <option value="de">Deutsch</option>
-        <option value="en">Englisch</option>
-        <option value="fr">Französisch</option>
-        <option value="it">Italienisch</option>
-        <option value="es">Spanisch</option>
-      </select>
+    <div class="studio-card-fields">
+      <div class="studio-field">
+        <label for="generate-language">Sprache</label>
+        <select id="generate-language">
+          <option value="de">Deutsch</option>
+          <option value="en">Englisch</option>
+          <option value="fr">Französisch</option>
+          <option value="it">Italienisch</option>
+          <option value="es">Spanisch</option>
+        </select>
+      </div>
+      <div class="studio-field">
+        <label for="generate-tone">Ton / Stil</label>
+        <select id="generate-tone">
+          <option value="professional">Professionell</option>
+          <option value="casual">Locker</option>
+          <option value="friendly">Freundlich</option>
+          <option value="formal">Formell</option>
+        </select>
+      </div>
+      <div class="studio-field">
+        <label for="generate-parent">Übergeordneter Ordner (Pfad)</label>
+        <input type="text" id="generate-parent" placeholder="z.B. / oder /produkte" />
+        <small>Leer lassen für Wurzel. Der Ordner wird angelegt, falls er fehlt.</small>
+      </div>
+      <div class="studio-field">
+        <label for="generate-key">Dokumentschlüssel</label>
+        <input type="text" id="generate-key" placeholder="z.B. kaffee-bochum" />
+        <small>Eindeutiger Schlüssel im Ordner (Buchstaben, Zahlen, Bindestrich).</small>
+      </div>
     </div>
-    <div class="form-group">
-      <label for="generate-tone">Ton / Stil</label>
-      <select id="generate-tone">
-        <option value="professional">Professionell</option>
-        <option value="casual">Locker</option>
-        <option value="friendly">Freundlich</option>
-        <option value="formal">Formell</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="generate-parent">Übergeordneter Ordner (Pfad)</label>
-      <input type="text" id="generate-parent" placeholder="z.B. / oder /produkte" />
-      <small>Leer lassen für Wurzel. Der Ordner wird angelegt, falls er fehlt.</small>
-    </div>
-    <div class="form-group">
-      <label for="generate-key">Dokumentschlüssel</label>
-      <input type="text" id="generate-key" placeholder="z.B. kaffee-bochum" />
-      <small>Eindeutiger Schlüssel im Ordner (Buchstaben, Zahlen, Bindestrich).</small>
-    </div>
-    <button type="button" id="btn-generate" class="btn btn-primary">Generieren</button>
+    <div class="plugin-actions"><button type="button" id="btn-generate" class="primary">Generieren</button></div>
   </div>
+</section>
 
-  <div id="generate-result" class="generate-result" hidden>
-    <h3>Vorschlag</h3>
-    <div class="result-content">
-      <div class="result-field">
-        <label>Titel</label>
-        <div id="result-title" class="result-text"></div>
-      </div>
-      <div class="result-field">
-        <label>Beschreibung</label>
-        <div id="result-description" class="result-text"></div>
-      </div>
-      <div class="result-field">
-        <label>Inhalt</label>
-        <div id="result-content" class="result-text"></div>
-      </div>
+<section id="generate-result" class="studio-card generate-result" hidden>
+  <header><span class="material-symbol" aria-hidden="true">draft</span><h2>Vorschlag</h2></header>
+  <div class="result-content">
+    <div class="studio-field result-field">
+      <label>Titel</label>
+      <div id="result-title" class="result-text"></div>
     </div>
-    <div class="result-actions">
-      <button type="button" id="btn-accept" class="btn btn-primary">Übernehmen</button>
-      <button type="button" id="btn-regenerate" class="btn">Neu generieren</button>
+    <div class="studio-field result-field">
+      <label>Beschreibung</label>
+      <div id="result-description" class="result-text"></div>
     </div>
+    <div class="studio-field result-field">
+      <label>Inhalt</label>
+      <div id="result-content" class="result-text"></div>
+    </div>
+  </div>
+  <div class="plugin-actions result-actions">
+    <button type="button" id="btn-accept" class="primary">Übernehmen</button>
+    <button type="button" id="btn-regenerate">Neu generieren</button>
   </div>
 </section>
 {{ end }}

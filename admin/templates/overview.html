@@ -1,6 +1,6 @@
 {{ define "content" }}
-<section class="card">
-  <h2>KI-Bereiche</h2>
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">grid_view</span><h2>KI-Bereiche</h2></header>
   <p>Alle KI-Funktionen leben in diesem Bundle unter Einstellungen — wähle oben einen Bereich oder hier:</p>
   <ul class="steps">
     <li><a href="/admin/plugins/ai/providers"><strong>Anbieter:</strong></a> KI-Anbieter konfigurieren und Aufgaben zuweisen (Übersetzung, Generierung, Prüfung, Automatisierung, Umschreiben).</li>
@@ -11,9 +11,9 @@
     <li><strong>WYSIWYG-KI:</strong> Texte in der Dokumentvorschau markieren und umschreiben, kürzen, umformulieren oder übersetzen lassen.</li>
   </ul>
 </section>
-<section class="card">
-  <h2>Voraussetzungen</h2>
-  <ul>
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">checklist</span><h2>Voraussetzungen</h2></header>
+  <ul class="steps">
     <li>Ein KI-Anbieter ist konfiguriert (<a href="/admin/plugins/ai/providers">Anbieter verwalten</a>); ohne Anbieter startet keine KI-Aktion.</li>
     <li>Recht <code>ai.manage</code> (Administratoren haben es automatisch).</li>
     <li>KI-Aktionen erzeugen Entwürfe; Veröffentlichen bleibt immer eine bewusste Redaktionsentscheidung.</li>
