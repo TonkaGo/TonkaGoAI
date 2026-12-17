@@ -1,22 +1,22 @@
 {{ define "content" }}
-<section class="card">
-  <h2>Automatisierungen</h2>
-  <p>Wiederkehrende Abläufe im n8n-Stil: ein Trigger links, danach die Schritt-Kette.
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">bolt</span><h2>Automatisierungen</h2></header>
+  <p class="hint">Wiederkehrende Abläufe im n8n-Stil: ein Trigger links, danach die Schritt-Kette.
     Wähle einen Schritt, um seine Parameter zu bearbeiten.</p>
-  <p class="placeholder">Sicherheit: Nur Benutzer mit Admin-Rechten oder der Rolle <code>ai.manage</code> können Flows anlegen, ändern und ausführen.
+  <p class="hint">Sicherheit: Nur Benutzer mit Admin-Rechten oder der Rolle <code>ai.manage</code> können Flows anlegen, ändern und ausführen.
     Benutzerkonten, Login-Daten, Passwörter und Rollen können per Automatisierung <strong>grundsätzlich nicht</strong> verändert werden (strikt verboten).
     Webhook: <code>POST /b/ai/webhook/{token}</code> mit mindestens 32 Zeichen langem Token.</p>
 
   <div class="automation-layout">
-    <div class="automation-flows">
+    <div class="automation-flows plugin-stack">
       <h3>Flows</h3>
       <ul id="flow-list"></ul>
-      <p><button type="button" id="btn-new-flow" class="btn btn-sm">Neuer Flow</button></p>
-      <div class="form-group">
+      <div class="plugin-actions"><button type="button" id="btn-new-flow" class="is-small">Neuer Flow</button></div>
+      <div class="studio-field">
         <label for="flow-name">Name</label>
         <input type="text" id="flow-name">
       </div>
-      <div class="form-group">
+      <div class="studio-field">
         <label for="flow-trigger">Trigger</label>
         <select id="flow-trigger">
           <option value="manual">Manuell</option>
@@ -26,25 +26,25 @@
           <option value="webhook">Webhook (POST mit Token)</option>
         </select>
       </div>
-      <div class="form-group" id="flow-trigger-extra" hidden>
+      <div class="studio-field" id="flow-trigger-extra" hidden>
         <label for="flow-trigger-value">Wert (Minuten / Klasse)</label>
         <input type="text" id="flow-trigger-value">
       </div>
-      <label><input type="checkbox" id="flow-enabled" checked> Aktiv</label>
-      <p>
-        <button type="button" id="btn-save-flow" class="btn btn-primary btn-sm">Flow speichern</button>
-        <button type="button" id="btn-run-flow" class="btn btn-sm">Jetzt ausführen</button>
-      </p>
-      <p id="flow-status" class="placeholder" hidden></p>
+      <label class="checkbox"><input type="checkbox" id="flow-enabled" checked> Aktiv</label>
+      <div class="plugin-actions">
+        <button type="button" id="btn-save-flow" class="primary is-small">Flow speichern</button>
+        <button type="button" id="btn-run-flow" class="is-small">Jetzt ausführen</button>
+      </div>
+      <p id="flow-status" class="hint" hidden></p>
     </div>
 
     <div class="automation-canvas" id="flow-canvas" aria-label="Flow-Kanvas">
-      <p class="placeholder" id="canvas-empty">Wähle links einen Flow oder erstelle einen neuen.</p>
+      <p class="hint" id="canvas-empty">Wähle links einen Flow oder erstelle einen neuen.</p>
     </div>
 
-    <div class="automation-step-editor" id="step-editor" hidden>
+    <div class="automation-step-editor plugin-stack" id="step-editor" hidden>
       <h3>Schritt bearbeiten</h3>
-      <div class="form-group">
+      <div class="studio-field">
         <label for="step-type">Typ</label>
         <select id="step-type">
           <option value="ai_text">KI-Text generieren</option>
@@ -64,16 +64,16 @@
           <option value="log">Notiz / Log</option>
         </select>
       </div>
-      <div id="step-params"></div>
-      <label><input type="checkbox" id="step-continue"> Bei Fehler weitermachen</label>
-      <p>
-        <button type="button" id="btn-step-save" class="btn btn-primary btn-sm">Übernehmen</button>
-        <button type="button" id="btn-step-delete" class="btn btn-danger btn-sm">Schritt entfernen</button>
-      </p>
+      <div id="step-params" class="plugin-stack"></div>
+      <label class="checkbox"><input type="checkbox" id="step-continue"> Bei Fehler weitermachen</label>
+      <div class="plugin-actions">
+        <button type="button" id="btn-step-save" class="primary is-small">Übernehmen</button>
+        <button type="button" id="btn-step-delete" class="danger is-small">Schritt entfernen</button>
+      </div>
     </div>
   </div>
 
-  <p><button type="button" id="btn-add-step" class="btn btn-sm">Schritt hinzufügen</button>
-     <span class="placeholder">Schritte werden von links nach rechts ausgeführt und mit „Flow speichern“ gesichert.</span></p>
+  <div class="plugin-actions"><button type="button" id="btn-add-step" class="is-small">Schritt hinzufügen</button>
+     <span class="hint">Schritte werden von links nach rechts ausgeführt und mit „Flow speichern“ gesichert.</span></div>
 </section>
 {{ end }}
