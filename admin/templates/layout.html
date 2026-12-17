@@ -4,18 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TonkaGoAI</title>
+  <link rel="stylesheet" href="/admin/plugin-ui.css">
   <link rel="stylesheet" href="/admin/plugins/ai/static/admin.css">
 </head>
-<body>
-  <header class="page-header">
-    <h1>KI</h1>
-    <span class="version">Bundle {{ .Version }}</span>
+<body class="plugin-page">
+  <header class="page-head">
+    <span class="page-head-icon"><span class="material-symbol" aria-hidden="true">auto_awesome</span></span>
+    <div class="page-head-titles">
+      <h1 class="page-head-title">KI</h1>
+      <span class="page-head-meta">Bundle {{ .Version }}</span>
+    </div>
+    <nav class="document-subnav document-subnav-labels-all" aria-label="KI-Bereiche">
+      {{ range .Tabs }}<a class="document-subnav-item{{ if eq $.Section .Key }} document-subnav-item-active{{ end }}" href="{{ .Route }}"{{ if eq $.Section .Key }} aria-current="page"{{ end }}><span class="material-symbol" aria-hidden="true">{{ .Icon }}</span><span class="document-subnav-label">{{ .Label }}</span></a>{{ end }}
+    </nav>
   </header>
-  <nav class="ai-tabs" aria-label="KI-Bereiche">
-    {{ range .Tabs }}<a class="ai-tab{{ if eq $.Section .Key }} is-active{{ end }}" href="{{ .Route }}">{{ .Label }}</a>{{ end }}
-  </nav>
-  <div id="notice" class="notice" hidden></div>
-  <main>{{ template "content" . }}</main>
+  <div id="notice" class="plugin-notice is-info" role="status" hidden></div>
+  <main class="plugin-body"><div class="studio-page">{{ template "content" . }}</div></main>
   <script src="/admin/plugins/ai/static/admin.js"></script>
 </body>
 </html>
