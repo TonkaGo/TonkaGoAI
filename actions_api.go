@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/jackc/pgx/v5"
 	"github.com/tonkago/tonkago/bundle"
 )
 
@@ -21,9 +20,9 @@ import (
 // (Integration() in integration.go): the /actions/* endpoints behind
 // the plugin guard (session, CSRF and the ai.manage permission are
 // checked by the host before any handler runs). Object access goes
-// through bundle.Host; documents are read through the bundle pool
-// (read-only) and translated via generated drafts, never published
-// automatically.
+// through bundle.Host with the access of the requesting studio user
+// (host.AccessFromRequest): documents, editables and languages too,
+// and translated via generated drafts, never published automatically.
 const actionsAssistantTimeout = 55 * time.Second
 
 type elementRequest struct {
@@ -119,11 +118,11 @@ func translationCacheKey(prompt string) string {
 }
 
 func (b *aiBundle) cachedTranslation(ctx context.Context, prompt string) (string, bool) {
-	if b.pool == nil {
+	if b.db == nil {
 		return "", false
 	}
 	var translated string
-	err := b.pool.QueryRow(ctx,
+	err := b.db.QueryRow(ctx,
 		`SELECT translated FROM ai_translation_cache WHERE hash = $1`,
 		translationCacheKey(prompt)).Scan(&translated)
 	if err != nil {
@@ -133,10 +132,10 @@ func (b *aiBundle) cachedTranslation(ctx context.Context, prompt string) (string
 }
 
 func (b *aiBundle) storeTranslation(ctx context.Context, prompt, translated string) {
-	if b.pool == nil {
+	if b.db == nil {
 		return
 	}
-	_, _ = b.pool.Exec(ctx, `
+	_, _ = b.db.Exec(ctx, `
 		INSERT INTO ai_translation_cache (hash, source_text, source_lang, target_lang, translated)
 		VALUES ($1, $2, '', '', $3)
 		ON CONFLICT (hash) DO UPDATE SET translated = EXCLUDED.translated`,
@@ -256,7 +255,7 @@ func textToHTML(s string) string {
 	return out.String()
 }
 
-// --- Document helpers (read-only via bundle pool) -------------------
+// --- Document helpers (read via bundle.Host) -----------------------
 
 type aiDocument struct {
 	ID        int64
@@ -269,24 +268,18 @@ type aiDocument struct {
 	ParentID  *int64
 }
 
-func (b *aiBundle) loadDocument(ctx context.Context, id int64) (*aiDocument, error) {
-	if _, err := b.Store(); err != nil {
-		return nil, err
+func (b *aiBundle) loadDocument(ctx context.Context, access bundle.Access, id int64) (*aiDocument, error) {
+	if b.host == nil {
+		return nil, errNoHost
 	}
-	var doc aiDocument
-	err := b.pool.QueryRow(ctx, `
-		SELECT id, key, path, type, COALESCE(template,''), COALESCE(language,''),
-		       published, parent_id
-		FROM documents WHERE id = $1`, id).Scan(
-		&doc.ID, &doc.Key, &doc.Path, &doc.Type, &doc.Template, &doc.Language,
-		&doc.Published, &doc.ParentID)
-	if err == pgx.ErrNoRows {
+	doc, err := b.host.GetDocument(ctx, access, id)
+	if err != nil || doc == nil {
 		return nil, fmt.Errorf("Dokument nicht gefunden.")
 	}
-	if err != nil {
-		return nil, fmt.Errorf("Dokument laden: %w", err)
-	}
-	return &doc, nil
+	return &aiDocument{
+		ID: doc.ID, Key: doc.Key, Path: doc.Path, Type: doc.Type, Template: doc.Template,
+		Language: doc.Language, Published: doc.Published, ParentID: doc.ParentID,
+	}, nil
 }
 
 type aiEditable struct {
@@ -295,22 +288,23 @@ type aiEditable struct {
 	Data json.RawMessage
 }
 
-func (b *aiBundle) loadEditables(ctx context.Context, documentID int64) ([]aiEditable, error) {
-	rows, err := b.pool.Query(ctx, `
-		SELECT name, type, data FROM document_editables WHERE document_id = $1 ORDER BY name`, documentID)
+func (b *aiBundle) loadEditables(ctx context.Context, access bundle.Access, documentID int64) ([]aiEditable, error) {
+	if b.host == nil {
+		return nil, errNoHost
+	}
+	editables, err := b.host.DocumentEditables(ctx, access, documentID)
 	if err != nil {
 		return nil, fmt.Errorf("Editables laden: %w", err)
 	}
-	defer rows.Close()
-	var out []aiEditable
-	for rows.Next() {
-		var e aiEditable
-		if err := rows.Scan(&e.Name, &e.Type, &e.Data); err != nil {
+	out := make([]aiEditable, 0, len(editables))
+	for _, editable := range editables {
+		raw, err := json.Marshal(editable.Data)
+		if err != nil {
 			return nil, fmt.Errorf("Editables laden: %w", err)
 		}
-		out = append(out, e)
+		out = append(out, aiEditable{Name: editable.Name, Type: editable.Type, Data: raw})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // --- Page translation -------------------------------------------------
@@ -325,11 +319,12 @@ func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := b.Store(); err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Datenbank nicht verfügbar.")
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return
 	}
-	doc, err := b.loadDocument(r.Context(), req.ID)
+	doc, err := b.loadDocument(r.Context(), access, req.ID)
 	if err != nil {
 		writeActionError(w, http.StatusNotFound, err.Error())
 		return
@@ -339,7 +334,7 @@ func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
 		writeActionError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	editables, err := b.loadEditables(r.Context(), doc.ID)
+	editables, err := b.loadEditables(r.Context(), access, doc.ID)
 	if err != nil {
 		actionError(w, err)
 		return
@@ -394,18 +389,16 @@ func (b *aiBundle) translateEditables(ctx context.Context, editables []aiEditabl
 
 // nextLanguage picks the first installed language different from from.
 func (b *aiBundle) nextLanguage(ctx context.Context, from string) (string, error) {
-	rows, err := b.pool.Query(ctx, `SELECT code FROM languages ORDER BY is_default DESC, code`)
+	if b.host == nil {
+		return "", errNoHost
+	}
+	languages, err := b.host.Languages(ctx)
 	if err != nil {
 		return "", fmt.Errorf("Sprachen laden: %w", err)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var code string
-		if err := rows.Scan(&code); err != nil {
-			return "", fmt.Errorf("Sprachen laden: %w", err)
-		}
-		if code != from {
-			return code, nil
+	for _, language := range languages {
+		if language.Code != from {
+			return language.Code, nil
 		}
 	}
 	return "", fmt.Errorf("Keine weitere Sprache installiert.")
@@ -421,16 +414,17 @@ func (b *aiBundle) checkPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := b.Store(); err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Datenbank nicht verfügbar.")
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return
 	}
-	doc, err := b.loadDocument(r.Context(), req.ID)
+	doc, err := b.loadDocument(r.Context(), access, req.ID)
 	if err != nil {
 		writeActionError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	editables, err := b.loadEditables(r.Context(), doc.ID)
+	editables, err := b.loadEditables(r.Context(), access, doc.ID)
 	if err != nil {
 		actionError(w, err)
 		return
@@ -485,10 +479,6 @@ func (b *aiBundle) checkTexts(ctx context.Context, editables []aiEditable) (stri
 
 // --- Object actions (via bundle.Host) ---------------------------------
 
-func systemAccess() bundle.Access {
-	return bundle.Access{UserID: 0, IsAdmin: true, GlobalPermissions: map[string]bool{"ai.manage": true}}
-}
-
 // translateObject translates the string fields of one object into the
 // next installed language and stores them back as draft values (the
 // published snapshot stays untouched until an editor publishes).
@@ -497,11 +487,12 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if b.host == nil {
-		writeActionError(w, http.StatusServiceUnavailable, "Core-Host nicht verfügbar.")
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return
 	}
-	obj, err := b.host.GetObject(r.Context(), systemAccess(), req.ID)
+	obj, err := b.host.GetObject(r.Context(), access, req.ID)
 	if err != nil || obj == nil {
 		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
 		return
@@ -515,7 +506,7 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 		writeActionMessage(w, fmt.Sprintf("Objekt %s: keine übersetzbaren Textfelder gefunden.", obj.Path))
 		return
 	}
-	if err := b.host.UpdateObject(r.Context(), systemAccess(), obj.ID, obj.Data); err != nil {
+	if err := b.host.UpdateObject(r.Context(), access, obj.ID, obj.Data); err != nil {
 		actionError(w, fmt.Errorf("Objekt speichern: %w", err))
 		return
 	}
@@ -565,11 +556,12 @@ func (b *aiBundle) checkObject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if b.host == nil {
-		writeActionError(w, http.StatusServiceUnavailable, "Core-Host nicht verfügbar.")
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return
 	}
-	obj, err := b.host.GetObject(r.Context(), systemAccess(), req.ID)
+	obj, err := b.host.GetObject(r.Context(), access, req.ID)
 	if err != nil || obj == nil {
 		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
 		return

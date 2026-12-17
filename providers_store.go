@@ -8,17 +8,17 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tonkago/tonkago/bundle"
 )
 
 // pgxProviderStore persists the provider configuration in the bundle's
 // own ai_providers table (single JSONB row under provider.StoreKey).
 type pgxProviderStore struct {
-	pool *pgxpool.Pool
+	pool bundle.DB
 }
 
 // NewPGXProviderStore builds the store from an existing pool.
-func NewPGXProviderStore(pool *pgxpool.Pool) providerStore {
+func NewPGXProviderStore(pool bundle.DB) providerStore {
 	return &pgxProviderStore{pool: pool}
 }
 

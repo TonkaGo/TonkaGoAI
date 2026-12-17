@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/jackc/pgx/v5"
 	"github.com/tonkago/tonkago/bundle"
 	"github.com/tonkago/tonkago/site"
 )
@@ -68,6 +67,9 @@ type automationFlow struct {
 	LastStatus  string           `json:"last_status,omitempty"`
 	LastMessage string           `json:"last_message,omitempty"`
 	NextRunAt   *time.Time       `json:"next_run_at,omitempty"`
+	// OwnerID is the studio user whose rights the flow runs with (set
+	// from the saving user, never from the request body).
+	OwnerID int64 `json:"owner_id,omitempty"`
 }
 
 type flowRun struct {
@@ -103,6 +105,12 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, msg, http.StatusBadRequest)
 			return
 		}
+		access, err := b.requestAccess(r)
+		if err != nil || access.UserID() == 0 {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		flow.OwnerID = access.UserID()
 		id, err := b.saveFlow(r.Context(), &flow)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -122,7 +130,13 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "flow not found", http.StatusNotFound)
 			return
 		}
-		msg := b.executeFlow(r.Context(), flow)
+		// A manual run executes with the rights of the clicking user.
+		access, err := b.requestAccess(r)
+		if err != nil {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		msg := b.runFlow(r.Context(), flow, access)
 		writeJSON(w, http.StatusOK, map[string]string{"message": "Flow „" + flow.Name + "“ ausgeführt: " + msg})
 	default:
 		http.Error(w, "not found", http.StatusNotFound)
@@ -202,8 +216,8 @@ func validateFlow(flow *automationFlow) string {
 }
 
 func (b *aiBundle) listFlows(ctx context.Context) ([]automationFlow, error) {
-	rows, err := b.pool.Query(ctx, `
-		SELECT id, name, enabled, trigger_type, trigger_data, steps, last_run_at, last_status, last_message, next_run_at
+	rows, err := b.db.Query(ctx, `
+		SELECT id, name, enabled, trigger_type, trigger_data, steps, last_run_at, last_status, last_message, next_run_at, COALESCE(owner_user_id, 0)
 		FROM ai_flows ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -213,7 +227,7 @@ func (b *aiBundle) listFlows(ctx context.Context) ([]automationFlow, error) {
 	for rows.Next() {
 		var f automationFlow
 		var triggerRaw, stepsRaw []byte
-		if err := rows.Scan(&f.ID, &f.Name, &f.Enabled, &f.TriggerType, &triggerRaw, &stepsRaw, &f.LastRunAt, &f.LastStatus, &f.LastMessage, &f.NextRunAt); err != nil {
+		if err := rows.Scan(&f.ID, &f.Name, &f.Enabled, &f.TriggerType, &triggerRaw, &stepsRaw, &f.LastRunAt, &f.LastStatus, &f.LastMessage, &f.NextRunAt, &f.OwnerID); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal(triggerRaw, &f.TriggerData)
@@ -229,10 +243,10 @@ func (b *aiBundle) listFlows(ctx context.Context) ([]automationFlow, error) {
 func (b *aiBundle) getFlow(ctx context.Context, id int64) (*automationFlow, error) {
 	var f automationFlow
 	var triggerRaw, stepsRaw []byte
-	err := b.pool.QueryRow(ctx, `
-		SELECT id, name, enabled, trigger_type, trigger_data, steps, last_run_at, last_status, last_message, next_run_at
+	err := b.db.QueryRow(ctx, `
+		SELECT id, name, enabled, trigger_type, trigger_data, steps, last_run_at, last_status, last_message, next_run_at, COALESCE(owner_user_id, 0)
 		FROM ai_flows WHERE id = $1`, id).Scan(
-		&f.ID, &f.Name, &f.Enabled, &f.TriggerType, &triggerRaw, &stepsRaw, &f.LastRunAt, &f.LastStatus, &f.LastMessage, &f.NextRunAt)
+		&f.ID, &f.Name, &f.Enabled, &f.TriggerType, &triggerRaw, &stepsRaw, &f.LastRunAt, &f.LastStatus, &f.LastMessage, &f.NextRunAt, &f.OwnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -245,16 +259,16 @@ func (b *aiBundle) saveFlow(ctx context.Context, flow *automationFlow) (int64, e
 	triggerRaw, _ := json.Marshal(flow.TriggerData)
 	stepsRaw, _ := json.Marshal(flow.Steps)
 	if flow.ID > 0 {
-		_, err := b.pool.Exec(ctx, `
-			UPDATE ai_flows SET name=$1, enabled=$2, trigger_type=$3, trigger_data=$4, steps=$5, updated_at=now()
-			WHERE id=$6`, flow.Name, flow.Enabled, flow.TriggerType, triggerRaw, stepsRaw, flow.ID)
+		_, err := b.db.Exec(ctx, `
+			UPDATE ai_flows SET name=$1, enabled=$2, trigger_type=$3, trigger_data=$4, steps=$5, owner_user_id=$6, updated_at=now()
+			WHERE id=$7`, flow.Name, flow.Enabled, flow.TriggerType, triggerRaw, stepsRaw, flow.OwnerID, flow.ID)
 		return flow.ID, err
 	}
 	var id int64
-	err := b.pool.QueryRow(ctx, `
-		INSERT INTO ai_flows (name, enabled, trigger_type, trigger_data, steps)
-		VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-		flow.Name, flow.Enabled, flow.TriggerType, triggerRaw, stepsRaw).Scan(&id)
+	err := b.db.QueryRow(ctx, `
+		INSERT INTO ai_flows (name, enabled, trigger_type, trigger_data, steps, owner_user_id)
+		VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+		flow.Name, flow.Enabled, flow.TriggerType, triggerRaw, stepsRaw, flow.OwnerID).Scan(&id)
 	return id, err
 }
 
@@ -320,6 +334,10 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 // executeFlowPayload runs a flow with {{key}} substitution from the
 // webhook JSON payload (flat keys only).
 func (b *aiBundle) executeFlowPayload(ctx context.Context, flow *automationFlow, payload string) string {
+	access, err := b.flowAccess(ctx, flow)
+	if err != nil {
+		return b.recordFlowError(ctx, flow, err)
+	}
 	var data map[string]any
 	_ = json.Unmarshal([]byte(payload), &data)
 	substitute := func(step automationStep) automationStep {
@@ -337,7 +355,7 @@ func (b *aiBundle) executeFlowPayload(ctx context.Context, flow *automationFlow,
 	var notes []string
 	status := "ok"
 	for _, step := range flow.Steps {
-		note, err := b.executeStep(ctx, substitute(step))
+		note, err := b.executeStep(ctx, access, substitute(step))
 		if err != nil {
 			status = "error"
 			notes = append(notes, step.Type+": "+err.Error())
@@ -355,18 +373,57 @@ func (b *aiBundle) executeFlowPayload(ctx context.Context, flow *automationFlow,
 		message = message[:500]
 	}
 	now := time.Now()
-	_, _ = b.pool.Exec(ctx, `
+	_, _ = b.db.Exec(ctx, `
 		UPDATE ai_flows SET last_run_at=$1, last_status=$2, last_message=$3, updated_at=now()
 		WHERE id=$4`, now, status, message, flow.ID)
 	return message
 }
 
-// executeFlow runs the steps of one flow and records the outcome.
+// flowAccess resolves the rights a triggered flow runs with: those of
+// its owner, re-read on every run (a revoked role or a disabled user
+// stops the flow). The owner must still hold ai.manage.
+func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle.Access, error) {
+	if b.host == nil {
+		return bundle.Access{}, errNoHost
+	}
+	if flow.OwnerID <= 0 {
+		return bundle.Access{}, fmt.Errorf("Flow hat keinen Besitzer – bitte einmal neu speichern")
+	}
+	access, err := b.host.UserAccess(ctx, flow.OwnerID)
+	if err != nil {
+		return bundle.Access{}, fmt.Errorf("Besitzer des Flows ist nicht mehr aktiv")
+	}
+	if !access.Has("ai.manage") {
+		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht ai.manage nicht mehr")
+	}
+	return access, nil
+}
+
+// recordFlowError stores a run that could not start.
+func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, err error) string {
+	message := err.Error()
+	next := nextScheduleRun(flow, time.Now())
+	_, _ = b.db.Exec(ctx, `
+		UPDATE ai_flows SET last_run_at=now(), last_status='error', last_message=$1, next_run_at=$2, updated_at=now()
+		WHERE id=$3`, message, next, flow.ID)
+	return message
+}
+
+// executeFlow runs a triggered flow with the rights of its owner.
 func (b *aiBundle) executeFlow(ctx context.Context, flow *automationFlow) string {
+	access, err := b.flowAccess(ctx, flow)
+	if err != nil {
+		return b.recordFlowError(ctx, flow, err)
+	}
+	return b.runFlow(ctx, flow, access)
+}
+
+// runFlow runs the steps of one flow and records the outcome.
+func (b *aiBundle) runFlow(ctx context.Context, flow *automationFlow, access bundle.Access) string {
 	var notes []string
 	status := "ok"
 	for _, step := range flow.Steps {
-		note, err := b.executeStep(ctx, step)
+		note, err := b.executeStep(ctx, access, step)
 		if err != nil {
 			status = "error"
 			notes = append(notes, step.Type+": "+err.Error())
@@ -385,7 +442,7 @@ func (b *aiBundle) executeFlow(ctx context.Context, flow *automationFlow) string
 	}
 	now := time.Now()
 	next := nextScheduleRun(flow, now)
-	_, _ = b.pool.Exec(ctx, `
+	_, _ = b.db.Exec(ctx, `
 		UPDATE ai_flows SET last_run_at=$1, last_status=$2, last_message=$3, next_run_at=$4, updated_at=now()
 		WHERE id=$5`, now, status, message, next, flow.ID)
 	return message
@@ -403,7 +460,7 @@ func nextScheduleRun(flow *automationFlow, from time.Time) *time.Time {
 	return &next
 }
 
-func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string, error) {
+func (b *aiBundle) executeStep(ctx context.Context, access bundle.Access, step automationStep) (string, error) {
 	// Defense in depth: even a legacy flow row that predates the
 	// creation-time blocklist must never execute a step touching
 	// users, login data, passwords or roles.
@@ -429,7 +486,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		}
 		return truncate(text, 200), nil
 	case stepSiteCheck:
-		report, err := b.runSiteChecks(ctx)
+		report, err := b.runSiteChecks(ctx, access)
 		if err != nil {
 			return "", err
 		}
@@ -462,7 +519,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		if b.host == nil {
 			return "", fmt.Errorf("Core-Host nicht verfügbar")
 		}
-		obj, err := b.host.GetObject(ctx, systemAccess(), objectID)
+		obj, err := b.host.GetObject(ctx, access, objectID)
 		if err != nil || obj == nil {
 			return "", fmt.Errorf("Objekt %d nicht gefunden", objectID)
 		}
@@ -471,7 +528,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			return "", err
 		}
 		if changed > 0 {
-			if err := b.host.UpdateObject(ctx, systemAccess(), obj.ID, obj.Data); err != nil {
+			if err := b.host.UpdateObject(ctx, access, obj.ID, obj.Data); err != nil {
 				return "", err
 			}
 		}
@@ -481,7 +538,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
 			return "", fmt.Errorf("document_id fehlt oder ungültig")
 		}
-		doc, err := b.loadDocument(ctx, docID)
+		doc, err := b.loadDocument(ctx, access, docID)
 		if err != nil {
 			return "", err
 		}
@@ -492,7 +549,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 				return "", err
 			}
 		}
-		editables, err := b.loadEditables(ctx, doc.ID)
+		editables, err := b.loadEditables(ctx, access, doc.ID)
 		if err != nil {
 			return "", err
 		}
@@ -526,7 +583,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 				parentID = &pid
 			}
 		}
-		created, err := b.host.CreateObject(ctx, systemAccess(), bundle.NewObject{
+		created, err := b.host.CreateObject(ctx, access, bundle.NewObject{
 			ParentID: parentID, Key: key, ClassKey: classKey, Data: data,
 			Published: step.Params["published"] == "true",
 		})
@@ -552,7 +609,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			data = map[string]any{}
 		}
 		if step.Params["merge"] == "true" {
-			obj, err := b.host.GetObject(ctx, systemAccess(), objectID)
+			obj, err := b.host.GetObject(ctx, access, objectID)
 			if err != nil || obj == nil {
 				return "", fmt.Errorf("Objekt %d nicht gefunden", objectID)
 			}
@@ -561,7 +618,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			}
 			data = obj.Data
 		}
-		if err := b.host.UpdateObject(ctx, systemAccess(), objectID, data); err != nil {
+		if err := b.host.UpdateObject(ctx, access, objectID, data); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Objekt %d aktualisiert", objectID), nil
@@ -574,12 +631,12 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			return "", fmt.Errorf("object_id fehlt oder ungültig")
 		}
 		if step.Params["published"] == "false" {
-			if err := b.host.UnpublishObject(ctx, systemAccess(), objectID); err != nil {
+			if err := b.host.UnpublishObject(ctx, access, objectID); err != nil {
 				return "", err
 			}
 			return fmt.Sprintf("Objekt %d zurückgezogen", objectID), nil
 		}
-		if err := b.host.PublishObject(ctx, systemAccess(), objectID); err != nil {
+		if err := b.host.PublishObject(ctx, access, objectID); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Objekt %d veröffentlicht", objectID), nil
@@ -591,7 +648,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		if _, err := fmt.Sscan(step.Params["object_id"], &objectID); err != nil || objectID <= 0 {
 			return "", fmt.Errorf("object_id fehlt oder ungültig")
 		}
-		if err := b.host.DeleteObject(ctx, systemAccess(), objectID); err != nil {
+		if err := b.host.DeleteObject(ctx, access, objectID); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Objekt %d in den Papierkorb verschoben", objectID), nil
@@ -614,7 +671,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 				parentID = &pid
 			}
 		}
-		created, err := b.host.CreateDocument(ctx, systemAccess(), bundle.NewDocument{
+		created, err := b.host.CreateDocument(ctx, access, bundle.NewDocument{
 			ParentID: parentID, Key: key, Type: docType,
 			Template: step.Params["template"], Language: step.Params["language"],
 			SeoTitle: step.Params["seo_title"], NavName: step.Params["nav_name"],
@@ -629,12 +686,12 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 				return "", err
 			}
 			if step.Params["published"] == "true" {
-				if err := b.host.PublishDocument(ctx, systemAccess(), created.ID, editables); err != nil {
+				if err := b.host.PublishDocument(ctx, access, created.ID, editables); err != nil {
 					return "", err
 				}
 				return fmt.Sprintf("Seite %s angelegt + veröffentlicht (ID %d)", created.Path, created.ID), nil
 			}
-			if err := b.host.SaveDocumentEditables(ctx, systemAccess(), created.ID, editables); err != nil {
+			if err := b.host.SaveDocumentEditables(ctx, access, created.ID, editables); err != nil {
 				return "", err
 			}
 		}
@@ -653,17 +710,17 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 				return "", err
 			}
 			if step.Params["published"] == "true" {
-				if err := b.host.PublishDocument(ctx, systemAccess(), docID, editables); err != nil {
+				if err := b.host.PublishDocument(ctx, access, docID, editables); err != nil {
 					return "", err
 				}
 				return fmt.Sprintf("Seite %d gespeichert + veröffentlicht", docID), nil
 			}
-			if err := b.host.SaveDocumentEditables(ctx, systemAccess(), docID, editables); err != nil {
+			if err := b.host.SaveDocumentEditables(ctx, access, docID, editables); err != nil {
 				return "", err
 			}
 			return fmt.Sprintf("Seite %d gespeichert (Entwurf)", docID), nil
 		}
-		if err := b.host.UpdateDocumentSettings(ctx, systemAccess(), docID, step.Params["seo_title"], step.Params["nav_name"]); err != nil {
+		if err := b.host.UpdateDocumentSettings(ctx, access, docID, step.Params["seo_title"], step.Params["nav_name"]); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Seite %d Einstellungen aktualisiert", docID), nil
@@ -676,14 +733,14 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 			return "", fmt.Errorf("document_id fehlt oder ungültig")
 		}
 		if step.Params["published"] == "false" {
-			if err := b.host.UnpublishDocument(ctx, systemAccess(), docID); err != nil {
+			if err := b.host.UnpublishDocument(ctx, access, docID); err != nil {
 				return "", err
 			}
 			return fmt.Sprintf("Seite %d zurückgezogen", docID), nil
 		}
 		// Publish with the current working draft (empty editables =
 		// keep stored draft for pages; the host validates).
-		if err := b.host.PublishDocument(ctx, systemAccess(), docID, nil); err != nil {
+		if err := b.host.PublishDocument(ctx, access, docID, nil); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Seite %d veröffentlicht", docID), nil
@@ -695,7 +752,7 @@ func (b *aiBundle) executeStep(ctx context.Context, step automationStep) (string
 		if _, err := fmt.Sscan(step.Params["document_id"], &docID); err != nil || docID <= 0 {
 			return "", fmt.Errorf("document_id fehlt oder ungültig")
 		}
-		if err := b.host.DeleteDocument(ctx, systemAccess(), docID); err != nil {
+		if err := b.host.DeleteDocument(ctx, access, docID); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Seite %d in den Papierkorb verschoben", docID), nil
@@ -897,42 +954,41 @@ func (w *automationWorker) poll(ctx context.Context) {
 }
 
 // pollNewObjectTrigger fires when a new object of the configured class
-// appeared since the last run.
+// appeared since the last run (visible to the flow owner).
 func (b *aiBundle) pollNewObjectTrigger(ctx context.Context, flow *automationFlow) {
 	classKey, _ := flow.TriggerData["class_key"].(string)
 	if classKey == "" {
 		return
 	}
+	access, err := b.flowAccess(ctx, flow)
+	if err != nil {
+		return
+	}
 	since := time.Time{}
 	if flow.LastRunAt != nil {
 		since = *flow.LastRunAt
 	}
-	var count int
-	err := b.pool.QueryRow(ctx, `
-		SELECT count(*) FROM objects o JOIN classes c ON c.id = o.class_id
-		WHERE c.key = $1 AND o.created_at > $2`,
-		classKey, since).Scan(&count)
-	if err != nil || count == 0 {
+	page, err := b.host.ListObjects(ctx, access, bundle.ObjectFilter{ClassKey: classKey, CreatedSince: since, PerPage: 1})
+	if err != nil || page.Total == 0 {
 		return
 	}
-	b.executeFlow(ctx, flow)
+	b.runFlow(ctx, flow, access)
 }
 
 // pollDocPublishedTrigger fires when a document was published recently.
 func (b *aiBundle) pollDocPublishedTrigger(ctx context.Context, flow *automationFlow) {
+	access, err := b.flowAccess(ctx, flow)
+	if err != nil {
+		return
+	}
 	since := time.Time{}
 	if flow.LastRunAt != nil {
 		since = *flow.LastRunAt
 	}
-	var count int
-	err := b.pool.QueryRow(ctx, `
-		SELECT count(*) FROM documents WHERE published = true AND updated_at > $1`,
-		since).Scan(&count)
-	if err != nil || count == 0 {
+	published := true
+	page, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{Published: &published, UpdatedSince: since, PerPage: 1})
+	if err != nil || page.Total == 0 {
 		return
 	}
-	b.executeFlow(ctx, flow)
+	b.runFlow(ctx, flow, access)
 }
-
-var _ = bundle.RightView
-var _ = pgx.ErrNoRows
