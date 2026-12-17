@@ -49,6 +49,8 @@ func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
 		b.textAction(w, r, rest)
 	case "generate":
 		b.generateTextAction(w, r)
+	case "build-page":
+		b.buildPage(w, r)
 	default:
 		http.NotFound(w, r)
 	}
