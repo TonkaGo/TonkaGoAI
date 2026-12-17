@@ -18,11 +18,16 @@ var BundleManifest = tonkago.BundleManifest{
 	// declarative Integration() (integration.go) — tabs, nav, tree
 	// context menus, editor and WYSIWYG actions stay in this bundle.
 	Permissions: []string{"ai.manage"},
-	// One navigation entry only: the bundle page carries its own
-	// section tabs (Übersicht, Anbieter, Übersetzung, Seitenbau,
-	// Seitenprüfung, Automatisierungen) like Shop/Newsletter.
+	// The parent entry "ai" is the studio menu group "KI" (its overview
+	// page first); every section page hangs below it. The bundle page
+	// keeps its own section tabs as well.
 	Navigation: []tonkago.BundleNavigationItem{
 		{Key: "ai", Label: "KI", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
+		{Key: "ai-providers", Label: "Anbieter", Icon: "hub", Parent: "ai", Route: "/admin/plugins/ai/providers"},
+		{Key: "ai-translate", Label: "Übersetzung", Icon: "translate", Parent: "ai", Route: "/admin/plugins/ai/translate"},
+		{Key: "ai-generate", Label: "Seitenbau", Icon: "web", Parent: "ai", Route: "/admin/plugins/ai/generate"},
+		{Key: "ai-checks", Label: "Seitenprüfung", Icon: "fact_check", Parent: "ai", Route: "/admin/plugins/ai/checks"},
+		{Key: "ai-automations", Label: "Automatisierungen", Icon: "bolt", Parent: "ai", Route: "/admin/plugins/ai/automations"},
 	},
 	Routes: []tonkago.BundleRoute{
 		{Method: "GET", Path: "/admin/plugins/ai"},
