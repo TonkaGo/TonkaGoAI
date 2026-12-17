@@ -1,13 +1,13 @@
 {{ define "content" }}
-<section class="card">
-  <h2>Seitenprüfung</h2>
-  <p>Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen,
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>Seitenprüfung</h2></header>
+  <p class="hint">Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen,
     leere Text-Editables und nicht veröffentlichte Ziele — mit Bericht je Seite.</p>
-  <p>
-    <button type="button" id="btn-run-checks" class="btn btn-primary">Prüfung starten</button>
-    <span id="checks-status" class="placeholder" hidden></span>
-  </p>
-  <div id="checks-result" hidden>
+  <div class="plugin-actions">
+    <button type="button" id="btn-run-checks" class="primary">Prüfung starten</button>
+    <span id="checks-status" class="hint" hidden></span>
+  </div>
+  <div id="checks-result" class="plugin-stack" hidden>
     <h3>Ergebnis</h3>
     <p id="checks-summary"></p>
     <table class="grid-table" id="checks-table">
@@ -15,6 +15,6 @@
       <tbody></tbody>
     </table>
   </div>
-  <p class="placeholder">Die Prüfung läuft serverseitig über die eigenen Dokumente und Editables; externe Ziele werden nicht gecrawlt.</p>
+  <p class="hint">Die Prüfung läuft serverseitig über die eigenen Dokumente und Editables; externe Ziele werden nicht gecrawlt.</p>
 </section>
 {{ end }}
