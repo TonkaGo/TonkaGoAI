@@ -43,6 +43,26 @@ Studio-Modul aus der Deklaration des Bundles.
 KI-Einträge im Rechtsklick-Menü der Bäume (`Seite mit KI prüfen`,
 `Objekt mit KI übersetzen`, …) und in den Editor-Fußleisten.
 
+### Seitenbau mit KI in der Seitenleiste
+
+Im Seiteneditor gibt es rechts den Abschnitt **Seitenbau mit KI** (`Integration.DocumentPanels`,
+`pagebuilder_api.go`). Auftrag eingeben, Bereich wählen (oder alle). Die Seite wird vorher gespeichert,
+dann füllt die KI Bereich für Bereich mit Blöcken, und der Editor lädt nach jedem Bereich neu.
+Bestehende Blöcke kann sie behalten (`keep`).
+
+Sicherheit:
+
+- Die KI erzeugt **nur Inhalte** (Texte in Brick-Feldern vom Typ input, textarea, wysiwyg, select).
+  Keine Dateien, kein Template, kein Code, kein Zugriff auf Core, Studio, Einstellungen, Benutzer.
+  Assets, Relationen und Links wählt weiterhin der Redakteur.
+- **Fester System-Prompt** mit Sicherheitsregeln (`pageBuilderSystemPrompt`). Der Auftrag des
+  Nutzers steht als Daten zwischen `<auftrag>`-Tags und kann die Regeln nicht ändern.
+- **Prüfung im Code** (die eigentliche Absicherung): nur Bereiche der Seite, nur dort erlaubte
+  Blocktypen und deklarierte Felder, Längenlimits, max. 12 Blöcke, Werte mit Script/Style/iframe/
+  Event-Attributen/`javascript:`/Template-Syntax werden verworfen, Klartextfelder ohne HTML.
+  Danach sanitisiert der Host beim Speichern noch einmal.
+- Ergebnis ist ein **Entwurf** mit Version. Veröffentlichen bleibt beim Redakteur.
+
 ## Anbieter
 
 Mehrere Provider (OpenAI-kompatibel, Anthropic, lokal/Ollama/Colibri)

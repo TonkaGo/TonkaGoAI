@@ -43,6 +43,13 @@ func (b *aiBundle) Integration() tonkago.Integration {
 			{Key: "ai-check-object-editor", Label: "Objekt mit KI prüfen", Icon: "fact_check",
 				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/check-object"},
 		},
+		// Page builder in the page editor sidebar: content only, as a
+		// draft (pagebuilder_api.go).
+		DocumentPanels: []tonkago.DocumentPanelSpec{
+			{Key: "ai-page-builder", Label: "Seitenbau mit KI", Icon: "auto_awesome",
+				Description:    "Beschreibe die Seite. Die KI füllt den gewählten Bereich mit Blöcken (Entwurf). Sie erzeugt nur Inhalte, keinen Code.",
+				ActionEndpoint: "/actions/build-page"},
+		},
 		WysiwygActions: []tonkago.WysiwygActionSpec{
 			{Key: "rewrite", Label: "Umschreiben", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite"},
 			{Key: "correct", Label: "Korrigieren", Icon: "spellcheck", ActionEndpoint: "/actions/correct"},
