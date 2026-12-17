@@ -2,15 +2,14 @@ package tonkagoai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
-	"os"
 	"sync"
 
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tonkago/tonkago"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -30,7 +29,7 @@ type aiBundle struct {
 	generateAPI  *generateAPI
 
 	mu       sync.Mutex
-	pool     *pgxpool.Pool
+	db       bundle.DB
 	store    providerStore
 	registry *provider.Registry
 	host     bundle.Host
@@ -45,7 +44,8 @@ func (b *aiBundle) AdminHandler() http.Handler {
 }
 
 // Migrations exposes the bundle migrations (goose format). The core
-// applies them after its own set, sharing the version space.
+// applies them after its own set with the bundle's own version table
+// (goose_bundle_ai).
 func (b *aiBundle) Migrations() fs.FS {
 	return migrations.FS
 }
@@ -75,31 +75,44 @@ func (b *aiBundle) PublicRoutes() []bundle.PublicRoute {
 	}
 }
 
-// Store lazily builds the pgx pool and provider store from the
-// TONKAGO_DATABASE_URL environment variable. The pool is shared with
-// the generate API and future automation workers.
+// Store lazily builds the provider store on the database handle the
+// host hands out for the bundle's own tables (ai_*). Core data
+// (documents, objects, languages, assets) is never read from the
+// database directly: it goes through bundle.Host, rights-scoped.
 func (b *aiBundle) Store() (providerStore, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.ensureStoreLocked()
 }
 
-// ensureStoreLocked builds pool/store when b.mu is already held.
+// ensureStoreLocked builds the store when b.mu is already held.
 func (b *aiBundle) ensureStoreLocked() (providerStore, error) {
 	if b.store != nil {
 		return b.store, nil
 	}
-	url := os.Getenv("TONKAGO_DATABASE_URL")
-	if url == "" {
-		return nil, fmt.Errorf("ai bundle: TONKAGO_DATABASE_URL not set")
+	if b.host == nil {
+		return nil, errNoHost
 	}
-	pool, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		return nil, fmt.Errorf("ai bundle: connect database: %w", err)
+	db := b.host.DB()
+	if db == nil {
+		return nil, fmt.Errorf("ai bundle: database not available")
 	}
-	b.pool = pool
-	b.store = NewPGXProviderStore(pool)
+	b.db = db
+	b.store = NewPGXProviderStore(db)
 	return b.store, nil
+}
+
+// errNoHost is returned before the core bound its host.
+var errNoHost = errors.New("Core-Host nicht verfügbar.")
+
+// requestAccess is the access of the studio user of an admin request:
+// every user-triggered action runs with exactly the rights the studio
+// grants that user (path workspaces, class whitelist).
+func (b *aiBundle) requestAccess(r *http.Request) (bundle.Access, error) {
+	if b.host == nil {
+		return bundle.Access{}, errNoHost
+	}
+	return b.host.AccessFromRequest(r)
 }
 
 // Registry lazily builds the provider registry from the stored config.

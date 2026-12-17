@@ -1,6 +1,7 @@
 package tonkagoai
 
 import (
+	"github.com/tonkago/tonkago/bundle"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -55,10 +56,10 @@ func TestValidateFlowWebhookToken(t *testing.T) {
 
 func TestExecuteStepRefusesProtectedAreas(t *testing.T) {
 	b := &aiBundle{}
-	if _, err := b.executeStep(t.Context(), automationStep{Type: "delete_user", Params: map[string]string{}}); err == nil {
+	if _, err := b.executeStep(t.Context(), bundle.Access{}, automationStep{Type: "delete_user", Params: map[string]string{}}); err == nil {
 		t.Fatal("executeStep accepted a user step")
 	}
-	if _, err := b.executeStep(t.Context(), automationStep{Type: stepLog, Params: map[string]string{"password": "x"}}); err == nil {
+	if _, err := b.executeStep(t.Context(), bundle.Access{}, automationStep{Type: stepLog, Params: map[string]string{"password": "x"}}); err == nil {
 		t.Fatal("executeStep accepted a password parameter")
 	}
 }

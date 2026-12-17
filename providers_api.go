@@ -173,10 +173,10 @@ func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
 	// Try to complete a minimal request.
 	client := provider.NewHTTPClient(0)
 	_, err = client.Complete(r.Context(), *target, provider.Complete{
-		System:    "You are a test assistant.",
-		Prompt:    "Reply with exactly: OK",
+		System:      "You are a test assistant.",
+		Prompt:      "Reply with exactly: OK",
 		Temperature: 0,
-		MaxTokens:  10,
+		MaxTokens:   10,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/tonkago/tonkago/bundle"
 )
 
 // Site checks (section 6 of the roadmap): a bundle-side crawler over
@@ -40,11 +40,12 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if _, err := b.Store(); err != nil {
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
+	access, err := b.requestAccess(r)
+	if err != nil {
+		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	report, err := b.runSiteChecks(r.Context())
+	report, err := b.runSiteChecks(r.Context(), access)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -52,132 +53,106 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, report)
 }
 
-func (b *aiBundle) runSiteChecks(ctx context.Context) (*checkReport, error) {
+func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*checkReport, error) {
+	if b.host == nil {
+		return nil, errNoHost
+	}
 	report := &checkReport{StartedAt: time.Now(), Findings: []checkFinding{}}
 
-	rows, err := b.pool.Query(ctx, `
-		SELECT d.id, d.path, d.type, d.published, COALESCE(d.language,''),
-		       COALESCE(d.seo_title,''), COALESCE(d.seo_description,'')
-		FROM documents d ORDER BY d.path`)
-	if err != nil {
-		return nil, fmt.Errorf("documents: %w", err)
-	}
-	defer rows.Close()
-
-	type page struct {
-		id                int64
-		path, typ, lang   string
-		published         bool
-		seoTitle, seoDesc string
+	// Every document the caller may view, page by page through the host.
+	var documents []bundle.Document
+	for page := 1; ; page++ {
+		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{Page: page, PerPage: 500})
+		if err != nil {
+			return nil, fmt.Errorf("documents: %w", err)
+		}
+		documents = append(documents, result.Items...)
+		if int64(page*result.PerPage) >= result.Total || len(result.Items) == 0 {
+			break
+		}
 	}
 	publishedByID := map[int64]bool{}
 	publishedPaths := map[string]bool{}
-	var pages []page
-	for rows.Next() {
-		var p page
-		if err := rows.Scan(&p.id, &p.path, &p.typ, &p.published, &p.lang, &p.seoTitle, &p.seoDesc); err != nil {
-			return nil, fmt.Errorf("documents: %w", err)
+	for _, doc := range documents {
+		if doc.Published {
+			publishedByID[doc.ID] = true
+			publishedPaths[doc.Path] = true
 		}
-		pages = append(pages, p)
-		if p.published {
-			publishedByID[p.id] = true
-			publishedPaths[p.path] = true
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("documents: %w", err)
 	}
 
-	for _, p := range pages {
-		if p.typ == "folder" {
+	assetExists := map[int64]bool{}
+	for _, doc := range documents {
+		if doc.Type == "folder" {
 			continue
 		}
 		report.Scanned++
-		if strings.TrimSpace(p.seoTitle) == "" {
-			report.Findings = append(report.Findings, checkFinding{p.path, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt."})
+		if strings.TrimSpace(doc.SeoTitle) == "" {
+			report.Findings = append(report.Findings, checkFinding{doc.Path, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt."})
 		}
-		if strings.TrimSpace(p.seoDesc) == "" {
-			report.Findings = append(report.Findings, checkFinding{p.path, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt."})
+		if strings.TrimSpace(doc.SeoDescription) == "" {
+			report.Findings = append(report.Findings, checkFinding{doc.Path, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt."})
 		}
-		if !p.published {
-			report.Findings = append(report.Findings, checkFinding{p.path, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."})
+		if !doc.Published {
+			report.Findings = append(report.Findings, checkFinding{doc.Path, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."})
 		}
-	}
 
-	// Editable contents: empty text editables + internal link targets.
-	erows, err := b.pool.Query(ctx, `
-		SELECT e.document_id, d.path, e.name, e.type, e.data
-		FROM document_editables e JOIN documents d ON d.id = e.document_id
-		WHERE true`)
-	if err != nil {
-		return nil, fmt.Errorf("editables: %w", err)
-	}
-	defer erows.Close()
-	for erows.Next() {
-		var docID int64
-		var path, name, typ string
-		var data []byte
-		if err := erows.Scan(&docID, &path, &name, &typ, &data); err != nil {
-			return nil, fmt.Errorf("editables: %w", err)
-		}
-		var payload map[string]any
-		_ = json.Unmarshal(data, &payload)
-		if typ == "image" {
-			// Broken image / missing alt text (accessibility): the
-			// payload carries the asset id and optionally alt text.
-			assetID, _ := payloadAssetID(data)
-			var exists bool
-			if assetID > 0 {
-				err := b.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id = $1)`, assetID).Scan(&exists)
-				if err == nil && !exists {
-					report.Findings = append(report.Findings, checkFinding{path, "error", "broken_image", "Bild-Editable „" + name + "“ verweist auf fehlendes Asset " + fmt.Sprint(assetID) + "."})
+		// Link documents pointing at unpublished documents.
+		if doc.Type == "link" && doc.LinkTarget != "" {
+			if parsed, perr := url.Parse(doc.LinkTarget); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
+				if !publishedPaths[parsed.Path] {
+					report.Findings = append(report.Findings, checkFinding{doc.Path, "error", "dead_link_target", "Linkziel " + parsed.Path + " ist nicht veröffentlicht oder fehlt."})
 				}
 			}
-			if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" {
-				report.Findings = append(report.Findings, checkFinding{path, "hint", "image_alt_missing", "Bild-Editable „" + name + "“ ohne Alt-Text (Barrierefreiheit)."})
-			}
 			continue
 		}
-		if strings.HasPrefix(typ, "core/") || typ == "video" || typ == "link" {
-			continue
-		}
-		textValue, _ := payload["text"].(string)
-		plain := htmlToText(textValue)
-		if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
-			report.Findings = append(report.Findings, checkFinding{path, "warning", "empty_editable", "Leeres Editable „" + name + "“ (Typ " + typ + ")."})
-		}
-		// Accessibility hint: more than one top-level heading in one body.
-		if strings.Count(textValue, "<h1") > 1 {
-			report.Findings = append(report.Findings, checkFinding{path, "hint", "multiple_h1", "Mehrere H1 im Editable „" + name + "“ (Barrierefreiheit)."})
-		}
-		for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
-			var target int64
-			if _, err := fmt.Sscan(m[1], &target); err != nil {
-				continue
-			}
-			if !publishedByID[target] {
-				report.Findings = append(report.Findings, checkFinding{path, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument " + m[1] + " (Editable „" + name + "“)."})
-			}
-		}
-	}
-	if err := erows.Err(); err != nil {
-		return nil, fmt.Errorf("editables: %w", err)
-	}
 
-	// Link documents pointing at unpublished documents.
-	lrows, err := b.pool.Query(ctx, `
-		SELECT d.path, d.link_target FROM documents d
-		WHERE d.type = 'link' AND COALESCE(d.link_target,'') <> ''`)
-	if err == nil {
-		defer lrows.Close()
-		for lrows.Next() {
-			var path, target string
-			if err := lrows.Scan(&path, &target); err != nil {
+		// Editable contents: empty text editables + internal link targets.
+		editables, err := b.host.DocumentEditables(ctx, access, doc.ID)
+		if err != nil {
+			continue
+		}
+		for _, editable := range editables {
+			name, typ, path := editable.Name, editable.Type, doc.Path
+			payload := editable.Data
+			if typ == "image" {
+				// Broken image / missing alt text (accessibility).
+				raw, _ := json.Marshal(payload)
+				assetID, _ := payloadAssetID(raw)
+				if assetID > 0 {
+					exists, seen := assetExists[assetID]
+					if !seen {
+						asset, aerr := b.host.GetAsset(ctx, access, assetID)
+						exists = aerr != nil || asset != nil // unreadable ≠ missing
+						assetExists[assetID] = exists
+					}
+					if !exists {
+						report.Findings = append(report.Findings, checkFinding{path, "error", "broken_image", "Bild-Editable „" + name + "“ verweist auf fehlendes Asset " + fmt.Sprint(assetID) + "."})
+					}
+				}
+				if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" {
+					report.Findings = append(report.Findings, checkFinding{path, "hint", "image_alt_missing", "Bild-Editable „" + name + "“ ohne Alt-Text (Barrierefreiheit)."})
+				}
 				continue
 			}
-			if parsed, perr := url.Parse(target); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
-				if !publishedPaths[parsed.Path] {
-					report.Findings = append(report.Findings, checkFinding{path, "error", "dead_link_target", "Linkziel " + parsed.Path + " ist nicht veröffentlicht oder fehlt."})
+			if strings.HasPrefix(typ, "core/") || typ == "video" || typ == "link" {
+				continue
+			}
+			textValue, _ := payload["text"].(string)
+			plain := htmlToText(textValue)
+			if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
+				report.Findings = append(report.Findings, checkFinding{path, "warning", "empty_editable", "Leeres Editable „" + name + "“ (Typ " + typ + ")."})
+			}
+			// Accessibility hint: more than one top-level heading in one body.
+			if strings.Count(textValue, "<h1") > 1 {
+				report.Findings = append(report.Findings, checkFinding{path, "hint", "multiple_h1", "Mehrere H1 im Editable „" + name + "“ (Barrierefreiheit)."})
+			}
+			for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
+				var target int64
+				if _, err := fmt.Sscan(m[1], &target); err != nil {
+					continue
+				}
+				if !publishedByID[target] {
+					report.Findings = append(report.Findings, checkFinding{path, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument " + m[1] + " (Editable „" + name + "“)."})
 				}
 			}
 		}
@@ -211,6 +186,3 @@ func payloadAssetID(data []byte) (int64, error) {
 	}
 	return 0, nil
 }
-
-// ensure the pgx import stays referenced even if queries change.
-var _ = pgx.ErrNoRows

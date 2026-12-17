@@ -91,10 +91,16 @@ app := tonkago.Run(os.Args[1:], os.Stdout, tonkago.WithBundle(tonkagoai.Bundle()
 ## Verfügbare Core-Schnittstellen (genutzt)
 
 - **Bundle-SDK** (`github.com/tonkago/tonkago/bundle`): `HostAware`
-  (BindHost), rechte-gescopete Objekt-Verwaltung (`ListObjects`,
+  (BindHost), Zugriffe nur mit opakem `bundle.Access`
+  (`AccessFromRequest` in Handlern, `UserAccess` für Flows im Namen
+  des Besitzers), rechte-gescopete Objekte (`ListObjects`,
   `GetObject`, `CreateObject`, `UpdateObject`, `PublishObject`,
-  `EnsureFolder`, `Classes`), `Can` (Rechte), `SendMail`,
-  `WorkerProvider`, `MigrationProvider`, `IntegrationProvider`.
+  `EnsureFolder`, `Classes`), Dokumente (`ListDocuments`,
+  `GetDocument`, `DocumentEditables`, `SaveDocumentEditables`),
+  `GetAsset`, `Languages`, `Can`, `SendMail`, `DB()` für die eigenen
+  Tabellen (kein eigener Pool), `WorkerProvider`,
+  `MigrationProvider` (Versionen in `goose_bundle_ai`),
+  `IntegrationProvider`.
 - **Core-Admin-API** (same-origin aus den Bundle-Seiten, CSRF aus
   `/auth/me`): Dokumente, Übersetzungsverlinkung, Vorschau, Bricks,
   Suche, Jobs.

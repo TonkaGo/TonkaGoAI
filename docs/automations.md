@@ -25,7 +25,7 @@ Trigger → Schritt 1 → Schritt 2 → … → (max. 12 Schritte)
 |---|---|---|
 | `ai_text` | KI-Text aus Prompt generieren (Protokoll-Notiz) | `prompt` |
 | `site_check` | Website-Prüfung laufen lassen, Befundzahl melden | — |
-| `mail` | E-Mail-Dokument an Empfänger senden (System) | `document_id`, `recipients`, `subject` |
+| `mail` | E-Mail-Dokument an Empfänger senden | `document_id`, `recipients`, `subject` |
 | `translate_object` | Objekt-Textfelder übersetzen (Entwurf) | `object_id` |
 | `translate_page` | Seiten-Editables übersetzen (Entwurf) | `document_id`, `target_language` (leer = nächste installierte Sprache) |
 
@@ -50,9 +50,17 @@ und letzte Meldung stehen an jedem Flow.
   über Wasserzeichen: `last_run_at`).
 - Nach jeder Ausführung werden `last_run_at`, `last_status`
   (`ok`/`error`), `last_message` und `next_run_at` aktualisiert.
-- Alle Schreibaktionen laufen über `bundle.Host` (Systemzugriff) oder
-  die dokumentierte Admin-API; Ergebnisse sind Entwürfe und werden
-  nie automatisch veröffentlicht.
+- Jeder Flow hat einen **Besitzer** (`owner_user_id`, der Nutzer, der
+  ihn zuletzt gespeichert hat). Geplante und ereignisgesteuerte Läufe arbeiten mit
+  dessen **aktuellen** Rechten (`Host.UserAccess`). Ist der Besitzer
+  deaktiviert oder fehlt ihm `ai.manage`, bricht der Lauf mit
+  Protokolleintrag ab. Ein manueller Lauf („Jetzt ausführen“) nutzt die
+  Rechte des klickenden Nutzers. Ein Flow kann also nie mehr, als sein
+  Besitzer darf.
+- Alle Lese- und Schreibaktionen laufen über `bundle.Host`; Ergebnisse
+  sind Entwürfe und werden nie automatisch veröffentlicht. Flows ohne
+  Besitzer (angelegt vor Migration 910004) laufen erst wieder, wenn
+  sie im Studio neu gespeichert werden.
 
 ## API (Bundle-intern, hinter Plugin-Guard)
 
