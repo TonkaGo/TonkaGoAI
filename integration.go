@@ -19,11 +19,9 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		Tabs: []tonkago.TabSpec{
 			{Kind: "ai", Title: "KI", Route: "/", Icon: "auto_awesome"},
 		},
-		Nav: []tonkago.NavSpec{
-			// ReplacesPlugin hides the manifest's identical "KI"
-			// entry so the menu shows exactly one KI item.
-			{Key: "ai", Label: "KI", Icon: "auto_awesome", Module: "ai", Parent: "extensions", Sidebar: true, ReplacesPlugin: "ai"},
-		},
+		// No native nav entry: the menu group "KI" with all section
+		// pages comes from the manifest navigation (parent "ai").
+		Nav: nil,
 		ContextMenus: []tonkago.ElementActionSpec{
 			// One action per kind: keys must be unique across both groups.
 			{Key: "ai-translate-page", Label: "Seite mit KI übersetzen", Icon: "translate",

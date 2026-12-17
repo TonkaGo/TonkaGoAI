@@ -15,8 +15,21 @@ func TestBundleImplementsContract(t *testing.T) {
 	if bundle.Manifest().Key != "ai" {
 		t.Fatalf("key = %q", bundle.Manifest().Key)
 	}
-	if len(bundle.Manifest().Navigation) != 1 || bundle.Manifest().Navigation[0].Key != "ai" {
-		t.Fatalf("navigation = %+v, want the single KI entry", bundle.Manifest().Navigation)
+	nav := bundle.Manifest().Navigation
+	if len(nav) != 6 || nav[0].Key != "ai" || nav[0].Parent != "" {
+		t.Fatalf("navigation = %+v, want the KI parent plus five section entries", nav)
+	}
+	routes := map[string]bool{}
+	for _, route := range bundle.Manifest().Routes {
+		routes[route.Path] = true
+	}
+	for _, item := range nav[1:] {
+		if item.Parent != "ai" {
+			t.Errorf("%s: parent = %q, want ai", item.Key, item.Parent)
+		}
+		if !routes[item.Route] {
+			t.Errorf("%s: route %s is not a declared bundle route", item.Key, item.Route)
+		}
 	}
 }
 
@@ -68,10 +81,10 @@ func TestIntegrationDeclaration(t *testing.T) {
 	if err := integration.Validate(); err != nil {
 		t.Fatalf("integration invalid: %v", err)
 	}
-	// One "KI" entry under Einstellungen; the sections live as tabs
-	// inside the bundle page.
-	if len(integration.Tabs) != 1 || len(integration.Nav) != 1 || len(BundleManifest.Navigation) != 1 {
-		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want exactly one KI entry each", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
+	// The menu comes from the manifest (group KI with its pages); the
+	// integration adds only the native tab, no second nav entry.
+	if len(integration.Tabs) != 1 || len(integration.Nav) != 0 || len(BundleManifest.Navigation) != 6 {
+		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want 1 tab, no integration nav, 6 manifest entries", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
 	}
 	if len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
 		t.Fatalf("menus=%d wysiwyg=%d", len(integration.ContextMenus), len(integration.WysiwygActions))
