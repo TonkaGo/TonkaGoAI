@@ -198,6 +198,16 @@ func validateNodeParams(n *flowNode, nt *nodeType) string {
 				return "Zeitplan: unbekannte Zeitzone " + tz
 			}
 		}
+	case "trigger.event":
+		patterns := splitList(param("events"))
+		if len(patterns) == 0 {
+			return "Ereignis: mindestens ein Ereignis angeben (z. B. form.submitted)."
+		}
+		for _, pattern := range patterns {
+			if !validEventPattern(pattern) {
+				return "Ereignis: ungültiges Muster " + pattern
+			}
+		}
 	case "trigger.element":
 		switch param("kind") {
 		case "object", "document", "asset":
@@ -223,6 +233,20 @@ func nodeTitle(n *flowNode, nt *nodeType) string {
 	}
 	return nt.Label
 }
+
+// validEventPattern accepts "*", "name.part" and "name.*" (lower case);
+// security.* is never delivered to automations.
+func validEventPattern(p string) bool {
+	if p == "*" {
+		return true
+	}
+	if strings.HasPrefix(p, "security.") || len(p) > 120 {
+		return false
+	}
+	return eventPatternRe.MatchString(p)
+}
+
+var eventPatternRe = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z0-9_-]+)*(\.\*)?$`)
 
 func validElementAction(a string) bool {
 	switch a {

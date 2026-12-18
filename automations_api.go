@@ -243,6 +243,15 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		return
 	}
 	trigger := map[string]any{"payload": req.Payload, "test": true}
+	if root := flow.Graph.trigger(); root != nil && root.Type == "trigger.event" {
+		// Event trigger: the test payload stands for the event data.
+		data, _ := req.Payload.(map[string]any)
+		if data == nil {
+			data = map[string]any{}
+		}
+		name := strings.TrimSpace(strings.Split(root.Params["events"], ",")[0])
+		trigger = map[string]any{"test": true, "event": map[string]any{"name": name, "data": data, "by_automation": false}}
+	}
 	if req.Element != nil && req.Element.ID > 0 {
 		trigger = b.testElementTrigger(r.Context(), access, req.Element.Kind, req.Element.ID)
 	}

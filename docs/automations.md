@@ -7,10 +7,9 @@ Automatisierungen sind gerichtete Graphen aus Knoten:
 - Verbindungen zwischen den Ausgängen (Ports) der Knoten.
 
 Alles lebt im Bundle: Tabellen `ai_flows` (Spalte `graph`),
-`ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (Migration `910005`).
-Der Core wird nicht verändert. Element-Ereignisse kommen über den
-Core-Hook-Mechanismus (`HookProvider`, Observe-Hooks nach jeder
-Änderung).
+`ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (Migrationen `910005`, `910009`).
+Ereignisse kommen über den Event-Bus des Core (`tonkago.EventSubscriber`, Abo `ai.automations`,
+siehe Core `docs/events.md`): dauerhaft, in Reihenfolge, bei Fehlern wiederholt.
 
 ## Editor
 
@@ -76,13 +75,17 @@ aus. Je nach Auslöser fragt der Test nach Testdaten:
 | `trigger.manual` | Button / Test | `trigger.payload` |
 | `trigger.schedule` | `interval` (alle n Minuten), `daily` (Uhrzeit), `weekly` (Wochentage 1=Mo … 7=So + Uhrzeit), optional mit Zeitzone | `trigger.scheduled_at` |
 | `trigger.element` | Objekt, Seite oder Asset: `create`, `save`, `publish`, `unpublish`, `delete`, `move`, `rename`. Filter: Klasse, Pfad-Präfix, „nur wenn sich Felder ändern“ (`watch_fields`) | `trigger.event.{kind,action,id,path}`, `trigger.object`/`document`/`asset`, `trigger.changed` |
+| `trigger.event` („Ereignis“) | Muster aus dem Event-Bus, kommagetrennt: `form.submitted`, `custom.order.*`, `mail.failed`, `page.not_found`, `search.no_results`, `job.failed`, `document.publish` … (`security.*` nie). Optional `allow_chain` | `trigger.event.{name,data,kind,id,path}`, bei Element-Ereignissen `trigger.object`/`document`/`asset` |
 | `trigger.webhook` | `POST /b/ai/webhook/{token}` (öffentlich, Token ≥ 32 Zeichen) | `trigger.payload` (JSON), `trigger.body` (Rohtext) |
 
 Ablauf von Element-Ereignissen:
 
-1. Der Observe-Hook schreibt ein Ereignis nur in die Warteschlange
-   `ai_flow_events`, wenn ein aktiver Flow auf `Elementtyp:Aktion`
-   wartet.
+1. Das Bus-Abo schreibt ein Ereignis nur dann in die Warteschlange
+   `ai_flow_events`, wenn ein aktiver Flow darauf wartet: bei
+   Element-Ereignissen auf `Elementtyp:Aktion`, sonst auf das
+   Namensmuster eines Ereignis-Auslösers. Doppelte Zustellungen
+   ignoriert die Warteschlange (`bus_id`). Fehlt die Datenbank, stellt
+   der Bus erneut zu.
 2. Der Worker (alle 5 s, bei neuen Ereignissen sofort) holt die
    Ereignisse mit `FOR UPDATE SKIP LOCKED`. Das ist bei mehreren
    Instanzen sicher.

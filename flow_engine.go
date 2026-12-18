@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/tonkago/tonkago"
 	"github.com/tonkago/tonkago/bundle"
 	"github.com/tonkago/tonkago/site"
 )
@@ -78,7 +79,24 @@ type flowOrigin struct {
 type flowOriginKey struct{}
 
 func withFlowOrigin(ctx context.Context, origin flowOrigin) context.Context {
+	// The host bus stamps events caused by this run with the same
+	// origin, so their depth bounds chains across the bus too.
+	ctx = tonkago.WithEventOrigin(ctx, flowOriginName(origin.FlowID), origin.Depth)
 	return context.WithValue(ctx, flowOriginKey{}, origin)
+}
+
+// flowOriginName is the bus origin of a flow run ("ai.flow:<id>").
+func flowOriginName(flowID int64) string {
+	return "ai.flow:" + strconv.FormatInt(flowID, 10)
+}
+
+// flowFromOrigin parses flowOriginName (0 = not a flow).
+func flowFromOrigin(origin string) int64 {
+	id, err := strconv.ParseInt(strings.TrimPrefix(origin, "ai.flow:"), 10, 64)
+	if err != nil || !strings.HasPrefix(origin, "ai.flow:") {
+		return 0
+	}
+	return id
 }
 
 func originFrom(ctx context.Context) (flowOrigin, bool) {
