@@ -372,53 +372,7 @@
     });
   }
 
-  // Checks page
-  var runChecksBtn = document.getElementById("btn-run-checks");
-  if (runChecksBtn) {
-    initChecksPage();
-  }
+  // Checks page: checks.js
 
   // Automations page: automations.js (node editor)
-
-  function initChecksPage() {
-    var status = document.getElementById("checks-status");
-    var result = document.getElementById("checks-result");
-    var summary = document.getElementById("checks-summary");
-    var tbody = document.querySelector("#checks-table tbody");
-
-    function run() {
-      runChecksBtn.disabled = true;
-      status.hidden = false;
-      status.textContent = "Prüfung läuft…";
-      result.hidden = true;
-      apiFetch("/admin/plugins/ai/checks/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-        .then(function (r) {
-          if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
-          return r.json();
-        })
-        .then(function (report) {
-          tbody.innerHTML = "";
-          (report.findings || []).forEach(function (f) {
-            var tr = document.createElement("tr");
-            [f.path, f.severity, f.code, f.message].forEach(function (cell) {
-              var td = document.createElement("td");
-              td.textContent = cell || "";
-              tr.appendChild(td);
-            });
-            tbody.appendChild(tr);
-          });
-          summary.textContent = report.scanned + " Seiten geprüft, " + (report.findings || []).length + " Befunde (" +
-            report.started_at + " → " + report.finished_at + ").";
-          result.hidden = false;
-          status.textContent = "Fertig.";
-        })
-        .catch(function (err) {
-          status.textContent = "Fehler: " + err.message;
-        })
-        .finally(function () {
-          runChecksBtn.disabled = false;
-        });
-    }
-    runChecksBtn.addEventListener("click", run);
-  }
 })();

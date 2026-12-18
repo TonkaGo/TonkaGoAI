@@ -1,0 +1,412 @@
+package tonkagoai
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/tonkago/tonkago/bundle"
+)
+
+// Corrections from the site check report: a finding with a Fix opens
+// the value in every language version of the page (its translation
+// group). The editor types the values or lets the AI suggest them, then
+// saves:
+//   - SEO title and description: document settings (on a published page
+//     they are live at once, like in the studio settings);
+//   - alt text and empty text editables: saved as a draft, published from
+//     the page editor.
+// Every write goes through the host with the user's rights.
+
+const (
+	fixSeoTitle       = "seo_title"
+	fixSeoDescription = "seo_description"
+	fixImageAlt       = "image_alt"
+	fixText           = "text"
+)
+
+// fixLimits bounds one value per fix (runes).
+var fixLimits = map[string]int{fixSeoTitle: 70, fixSeoDescription: 160, fixImageAlt: 250, fixText: 5000}
+
+type checkFixRequest struct {
+	DocumentID int64             `json:"document_id"`
+	Fix        string            `json:"fix"`
+	Field      string            `json:"field"`
+	Values     []checkFixValue   `json:"values,omitempty"`
+	Hints      map[string]string `json:"hints,omitempty"`
+}
+
+type checkFixValue struct {
+	DocumentID int64  `json:"document_id"`
+	Value      string `json:"value"`
+}
+
+type checkVersion struct {
+	DocumentID int64  `json:"document_id"`
+	Language   string `json:"language"`
+	Path       string `json:"path"`
+	Published  bool   `json:"published"`
+	Value      string `json:"value"`
+	// Exists is false when the version has no such editable (another
+	// template); it cannot be filled from here.
+	Exists bool `json:"exists"`
+}
+
+func decodeFixRequest(w http.ResponseWriter, r *http.Request) (checkFixRequest, bool) {
+	var req checkFixRequest
+	if r.Method != http.MethodPost {
+		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		return req, false
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10)).Decode(&req); err != nil {
+		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return req, false
+	}
+	if _, ok := fixLimits[req.Fix]; !ok || req.DocumentID <= 0 {
+		writeActionError(w, http.StatusBadRequest, "Unbekannte Korrektur.")
+		return req, false
+	}
+	if (req.Fix == fixImageAlt || req.Fix == fixText) && strings.TrimSpace(req.Field) == "" {
+		writeActionError(w, http.StatusBadRequest, "Kein Editable angegeben.")
+		return req, false
+	}
+	return req, true
+}
+
+// languageVersions returns the document and its linked language
+// versions the caller may view (default language first).
+func (b *aiBundle) languageVersions(ctx context.Context, access bundle.Access, id int64) ([]bundle.Document, error) {
+	if b.host == nil {
+		return nil, errNoHost
+	}
+	doc, err := b.host.GetDocument(ctx, access, id)
+	if err != nil || doc == nil {
+		return nil, fmt.Errorf("Seite nicht gefunden.")
+	}
+	versions := []bundle.Document{*doc}
+	if doc.TranslationGroupID != nil {
+		all, err := b.allDocuments(ctx, access)
+		if err != nil {
+			return nil, err
+		}
+		for _, other := range all {
+			if other.ID != doc.ID && other.TranslationGroupID != nil && *other.TranslationGroupID == *doc.TranslationGroupID {
+				versions = append(versions, other)
+			}
+		}
+	}
+	order := map[string]int{}
+	if languages, err := b.host.Languages(ctx); err == nil {
+		for i, language := range languages {
+			order[language.Code] = i
+		}
+	}
+	sort.SliceStable(versions, func(i, j int) bool { return order[versions[i].Language] < order[versions[j].Language] })
+	return versions, nil
+}
+
+// fixValue reads the current value of a fix from one version.
+func (b *aiBundle) fixValue(ctx context.Context, access bundle.Access, doc bundle.Document, fix, field string) (string, bool) {
+	switch fix {
+	case fixSeoTitle:
+		return doc.SeoTitle, true
+	case fixSeoDescription:
+		return doc.SeoDescription, true
+	}
+	editables, err := b.host.DocumentEditables(ctx, access, doc.ID)
+	if err != nil {
+		return "", false
+	}
+	for _, editable := range editables {
+		if editable.Name != field {
+			continue
+		}
+		if fix == fixImageAlt {
+			alt, _ := editable.Data["alt"].(string)
+			return alt, editable.Type == "image"
+		}
+		text, _ := editable.Data["text"].(string)
+		return htmlToText(text), isTextEditable(editable.Type)
+	}
+	return "", false
+}
+
+func isTextEditable(typ string) bool {
+	return typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input"
+}
+
+// serveCheckVersions answers the values of a fix in every language
+// version.
+func (b *aiBundle) serveCheckVersions(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeFixRequest(w, r)
+	if !ok {
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		return
+	}
+	versions, err := b.languageVersions(r.Context(), access, req.DocumentID)
+	if err != nil {
+		writeActionError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	out := make([]checkVersion, 0, len(versions))
+	for _, doc := range versions {
+		value, exists := b.fixValue(r.Context(), access, doc, req.Fix, req.Field)
+		out = append(out, checkVersion{DocumentID: doc.ID, Language: doc.Language, Path: doc.Path, Published: doc.Published, Value: value, Exists: exists})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"versions":    out,
+		"max_length":  fixLimits[req.Fix],
+		"can_suggest": hasAI(access, permContent),
+	})
+}
+
+// pageContext is the plain text of a page for AI suggestions (bounded).
+func (b *aiBundle) pageContext(ctx context.Context, access bundle.Access, doc bundle.Document) string {
+	var parts []string
+	if doc.SeoTitle != "" {
+		parts = append(parts, "Titel: "+doc.SeoTitle)
+	}
+	if doc.NavName != "" {
+		parts = append(parts, "Navigation: "+doc.NavName)
+	}
+	parts = append(parts, "Pfad: "+doc.Path)
+	if editables, err := b.host.DocumentEditables(ctx, access, doc.ID); err == nil {
+		var texts []string
+		for _, editable := range editables {
+			collectTexts(editable.Data, &texts)
+		}
+		parts = append(parts, "Inhalt: "+htmlToText(strings.Join(texts, "\n")))
+	}
+	return truncateRunes(strings.Join(parts, "\n"), 6000)
+}
+
+// imageContext describes the image of an editable for an alt text.
+func (b *aiBundle) imageContext(ctx context.Context, access bundle.Access, doc bundle.Document, field string) string {
+	editables, err := b.host.DocumentEditables(ctx, access, doc.ID)
+	if err != nil {
+		return ""
+	}
+	for _, editable := range editables {
+		if editable.Name != field {
+			continue
+		}
+		raw, _ := json.Marshal(editable.Data)
+		assetID, _ := payloadAssetID(raw)
+		if assetID <= 0 {
+			return ""
+		}
+		asset, err := b.host.GetAsset(ctx, access, assetID)
+		if err != nil || asset == nil {
+			return ""
+		}
+		return "Bilddatei: " + asset.Filename + " (" + asset.Path + ")"
+	}
+	return ""
+}
+
+// fixPrompt builds the AI task of one fix in one language.
+func fixPrompt(fix, language, page, image, hint string) (string, int) {
+	limit := fixLimits[fix]
+	var task string
+	switch fix {
+	case fixSeoTitle:
+		task = fmt.Sprintf("Schreibe einen prägnanten SEO-Titel (höchstens %d Zeichen) für diese Seite.", limit)
+	case fixSeoDescription:
+		task = fmt.Sprintf("Schreibe eine SEO-Meta-Beschreibung (höchstens %d Zeichen), die zum Klicken einlädt, für diese Seite.", limit)
+	case fixImageAlt:
+		task = "Schreibe einen kurzen, sachlichen Alt-Text (höchstens 125 Zeichen) für das Bild, passend zum Seiteninhalt. Nicht mit „Bild von“ beginnen.\n" + image
+	default:
+		task = "Schreibe einen passenden, kurzen Text (2–4 Sätze) für den leeren Inhaltsbereich dieser Seite. Nur Fließtext, kein Markdown."
+	}
+	if hint = strings.TrimSpace(hint); hint != "" {
+		task += "\nHinweis der Redaktion: " + truncateRunes(hint, 500)
+	}
+	prompt := task + "\nSprache der Antwort: " + language + ". Antworte nur mit dem Text, ohne Anführungszeichen.\n\n" + page
+	tokens := 200
+	if fix == fixText {
+		tokens = 600
+	}
+	return prompt, tokens
+}
+
+// cleanSuggestion trims an AI answer to the fix limit.
+func cleanSuggestion(fix, answer string) string {
+	answer = strings.TrimSpace(htmlToText(answer))
+	answer = strings.TrimSpace(strings.Trim(answer, "\"„“”'"))
+	limit := fixLimits[fix]
+	if utf8.RuneCountInString(answer) > limit {
+		answer = strings.TrimSpace(string([]rune(answer)[:limit]))
+	}
+	return answer
+}
+
+// serveCheckSuggest lets the AI propose the value for every language
+// version (needs ai.content: it writes content). Nothing is saved.
+func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeFixRequest(w, r)
+	if !ok {
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		return
+	}
+	if !hasAI(access, permContent) {
+		writeActionError(w, http.StatusForbidden, "KI-Vorschläge brauchen das Recht „"+permissionLabel(permContent)+"“.")
+		return
+	}
+	ctx := b.withMeter(r.Context(), access, featureOf(permContent))
+	versions, err := b.languageVersions(ctx, access, req.DocumentID)
+	if err != nil {
+		writeActionError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	suggestions := map[string]string{}
+	var failures []string
+	for _, doc := range versions {
+		if _, exists := b.fixValue(ctx, access, doc, req.Fix, req.Field); !exists {
+			continue
+		}
+		image := ""
+		if req.Fix == fixImageAlt {
+			image = b.imageContext(ctx, access, doc, req.Field)
+		}
+		prompt, tokens := fixPrompt(req.Fix, doc.Language, b.pageContext(ctx, access, doc), image, req.Hints[doc.Language])
+		answer, err := b.complete(ctx, provider.TaskGenerate, "Du bist ein erfahrener Web-Redakteur und SEO-Texter.", prompt, tokens)
+		if err != nil {
+			if errors.Is(err, provider.ErrLimitReached) {
+				writeActionError(w, http.StatusTooManyRequests, err.Error())
+				return
+			}
+			failures = append(failures, doc.Language+": "+err.Error())
+			continue
+		}
+		suggestions[fmt.Sprint(doc.ID)] = cleanSuggestion(req.Fix, answer)
+	}
+	if len(suggestions) == 0 && len(failures) > 0 {
+		writeActionError(w, http.StatusBadGateway, "KI-Vorschlag fehlgeschlagen: "+strings.Join(failures, " | "))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"suggestions": suggestions, "failures": failures})
+}
+
+// serveCheckApply saves the values (only for versions of the same page
+// group; the host checks the user's rights per document).
+func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeFixRequest(w, r)
+	if !ok {
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		return
+	}
+	ctx := r.Context()
+	versions, err := b.languageVersions(ctx, access, req.DocumentID)
+	if err != nil {
+		writeActionError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	byID := map[int64]bundle.Document{}
+	for _, doc := range versions {
+		byID[doc.ID] = doc
+	}
+	limit := fixLimits[req.Fix]
+	var saved []string
+	var failures []string
+	for _, value := range req.Values {
+		doc, ok := byID[value.DocumentID]
+		if !ok {
+			failures = append(failures, fmt.Sprintf("Dokument %d gehört nicht zu dieser Seite.", value.DocumentID))
+			continue
+		}
+		text := strings.TrimSpace(value.Value)
+		if text == "" {
+			continue
+		}
+		if utf8.RuneCountInString(text) > limit {
+			failures = append(failures, fmt.Sprintf("%s: höchstens %d Zeichen.", doc.Language, limit))
+			continue
+		}
+		if err := b.applyFix(ctx, access, doc, req.Fix, req.Field, text); err != nil {
+			failures = append(failures, doc.Language+": "+err.Error())
+			continue
+		}
+		saved = append(saved, doc.Language)
+	}
+	message := "Nichts gespeichert."
+	if len(saved) > 0 {
+		message = "Gespeichert für " + strings.Join(saved, ", ") + "."
+		if req.Fix == fixImageAlt || req.Fix == fixText {
+			message += " Als Entwurf – im Seiteneditor veröffentlichen."
+		}
+	}
+	status := http.StatusOK
+	if len(saved) == 0 && len(failures) > 0 {
+		status = http.StatusBadRequest
+		message = strings.Join(failures, " ")
+	}
+	writeJSON(w, status, map[string]any{"message": message, "saved": saved, "failures": failures})
+}
+
+// applyFix writes one value through the host.
+func (b *aiBundle) applyFix(ctx context.Context, access bundle.Access, doc bundle.Document, fix, field, value string) error {
+	switch fix {
+	case fixSeoTitle, fixSeoDescription:
+		settings, ok := b.host.(bundle.DocumentSettingsHost)
+		if !ok {
+			return fmt.Errorf("Core unterstützt das Ändern der SEO-Felder nicht")
+		}
+		patch := bundle.DocumentSettingsPatch{}
+		if fix == fixSeoTitle {
+			patch.SeoTitle = &value
+		} else {
+			patch.SeoDescription = &value
+		}
+		return settings.PatchDocumentSettings(ctx, access, doc.ID, patch)
+	}
+	editables, err := b.host.DocumentEditables(ctx, access, doc.ID)
+	if err != nil {
+		return err
+	}
+	found := false
+	for i, editable := range editables {
+		if editable.Name != field {
+			continue
+		}
+		data := map[string]any{}
+		for k, v := range editable.Data {
+			data[k] = v
+		}
+		switch {
+		case fix == fixImageAlt && editable.Type == "image":
+			data["alt"] = value
+		case fix == fixText && isTextEditable(editable.Type):
+			if editable.Type == "wysiwyg" {
+				data["text"] = textToHTML(value)
+			} else {
+				data["text"] = value
+			}
+		default:
+			return fmt.Errorf("Editable „%s“ passt nicht zur Korrektur", field)
+		}
+		editables[i].Data = data
+		found = true
+	}
+	if !found {
+		return fmt.Errorf("Editable „%s“ fehlt in dieser Sprachversion", field)
+	}
+	return b.host.SaveDocumentEditables(ctx, access, doc.ID, editables)
+}

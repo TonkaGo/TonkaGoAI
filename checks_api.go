@@ -23,6 +23,35 @@ type checkFinding struct {
 	Severity string `json:"severity"` // error | warning | hint
 	Code     string `json:"code"`
 	Message  string `json:"message"`
+	// DocumentID opens the page in the studio; Language is the page
+	// language; Fix names the correction the report offers for all
+	// language versions (seo_title | seo_description | image_alt |
+	// text), Field the editable it concerns.
+	DocumentID int64  `json:"document_id,omitempty"`
+	Language   string `json:"language,omitempty"`
+	Fix        string `json:"fix,omitempty"`
+	Field      string `json:"field,omitempty"`
+}
+
+// finding builds a finding of one document.
+func finding(doc bundle.Document, severity, code, message string) checkFinding {
+	return checkFinding{Path: doc.Path, Severity: severity, Code: code, Message: message, DocumentID: doc.ID, Language: doc.Language}
+}
+
+// allDocuments lists every document the caller may view.
+func (b *aiBundle) allDocuments(ctx context.Context, access bundle.Access) ([]bundle.Document, error) {
+	var documents []bundle.Document
+	for page := 1; ; page++ {
+		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{Page: page, PerPage: 500})
+		if err != nil {
+			return nil, fmt.Errorf("documents: %w", err)
+		}
+		documents = append(documents, result.Items...)
+		if int64(page*result.PerPage) >= result.Total || len(result.Items) == 0 {
+			break
+		}
+	}
+	return documents, nil
 }
 
 type checkReport struct {
@@ -36,6 +65,17 @@ var internalLinkPattern = regexp.MustCompile(`/_tonkago/document/(\d+)`)
 
 // serveChecks handles GET/POST /admin/plugins/ai/checks/run.
 func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/admin/plugins/ai/checks/versions":
+		b.serveCheckVersions(w, r)
+		return
+	case "/admin/plugins/ai/checks/suggest":
+		b.serveCheckSuggest(w, r)
+		return
+	case "/admin/plugins/ai/checks/apply":
+		b.serveCheckApply(w, r)
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -60,15 +100,27 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 	report := &checkReport{StartedAt: time.Now(), Findings: []checkFinding{}}
 
 	// Every document the caller may view, page by page through the host.
-	var documents []bundle.Document
-	for page := 1; ; page++ {
-		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{Page: page, PerPage: 500})
-		if err != nil {
-			return nil, fmt.Errorf("documents: %w", err)
+	documents, err := b.allDocuments(ctx, access)
+	if err != nil {
+		return nil, err
+	}
+	// Language versions: with several active languages, a page should
+	// exist in each of them (linked as translations).
+	var languages []string
+	if installed, lerr := b.host.Languages(ctx); lerr == nil {
+		for _, language := range installed {
+			if language.Active {
+				languages = append(languages, language.Code)
+			}
 		}
-		documents = append(documents, result.Items...)
-		if int64(page*result.PerPage) >= result.Total || len(result.Items) == 0 {
-			break
+	}
+	groupLanguages := map[int64]map[string]bool{}
+	for _, doc := range documents {
+		if doc.TranslationGroupID != nil {
+			if groupLanguages[*doc.TranslationGroupID] == nil {
+				groupLanguages[*doc.TranslationGroupID] = map[string]bool{}
+			}
+			groupLanguages[*doc.TranslationGroupID][doc.Language] = true
 		}
 	}
 	publishedByID := map[int64]bool{}
@@ -86,21 +138,42 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 			continue
 		}
 		report.Scanned++
-		if strings.TrimSpace(doc.SeoTitle) == "" {
-			report.Findings = append(report.Findings, checkFinding{doc.Path, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt."})
+		if doc.Type == "page" && len(languages) > 1 {
+			present := map[string]bool{doc.Language: true}
+			if doc.TranslationGroupID != nil {
+				present = groupLanguages[*doc.TranslationGroupID]
+			}
+			var missing []string
+			for _, code := range languages {
+				if !present[code] {
+					missing = append(missing, code)
+				}
+			}
+			if len(missing) > 0 {
+				report.Findings = append(report.Findings, finding(doc, "hint", "translation_missing", "Keine verknüpfte Sprachversion für "+strings.Join(missing, ", ")+"."))
+			}
 		}
-		if strings.TrimSpace(doc.SeoDescription) == "" {
-			report.Findings = append(report.Findings, checkFinding{doc.Path, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt."})
+		if doc.Type == "page" || doc.Type == "snippet" {
+			if strings.TrimSpace(doc.SeoTitle) == "" {
+				f := finding(doc, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt.")
+				f.Fix = "seo_title"
+				report.Findings = append(report.Findings, f)
+			}
+			if strings.TrimSpace(doc.SeoDescription) == "" {
+				f := finding(doc, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt.")
+				f.Fix = "seo_description"
+				report.Findings = append(report.Findings, f)
+			}
 		}
 		if !doc.Published {
-			report.Findings = append(report.Findings, checkFinding{doc.Path, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."})
+			report.Findings = append(report.Findings, finding(doc, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."))
 		}
 
 		// Link documents pointing at unpublished documents.
 		if doc.Type == "link" && doc.LinkTarget != "" {
 			if parsed, perr := url.Parse(doc.LinkTarget); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
 				if !publishedPaths[parsed.Path] {
-					report.Findings = append(report.Findings, checkFinding{doc.Path, "error", "dead_link_target", "Linkziel " + parsed.Path + " ist nicht veröffentlicht oder fehlt."})
+					report.Findings = append(report.Findings, finding(doc, "error", "dead_link_target", "Linkziel "+parsed.Path+" ist nicht veröffentlicht oder fehlt."))
 				}
 			}
 			continue
@@ -112,7 +185,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 			continue
 		}
 		for _, editable := range editables {
-			name, typ, path := editable.Name, editable.Type, doc.Path
+			name, typ := editable.Name, editable.Type
 			payload := editable.Data
 			if typ == "image" {
 				// Broken image / missing alt text (accessibility).
@@ -126,11 +199,13 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 						assetExists[assetID] = exists
 					}
 					if !exists {
-						report.Findings = append(report.Findings, checkFinding{path, "error", "broken_image", "Bild-Editable „" + name + "“ verweist auf fehlendes Asset " + fmt.Sprint(assetID) + "."})
+						report.Findings = append(report.Findings, finding(doc, "error", "broken_image", "Bild-Editable „"+name+"“ verweist auf fehlendes Asset "+fmt.Sprint(assetID)+"."))
 					}
 				}
-				if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" {
-					report.Findings = append(report.Findings, checkFinding{path, "hint", "image_alt_missing", "Bild-Editable „" + name + "“ ohne Alt-Text (Barrierefreiheit)."})
+				if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" && assetID > 0 {
+					f := finding(doc, "hint", "image_alt_missing", "Bild-Editable „"+name+"“ ohne Alt-Text (Barrierefreiheit).")
+					f.Fix, f.Field = "image_alt", name
+					report.Findings = append(report.Findings, f)
 				}
 				continue
 			}
@@ -140,11 +215,13 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 			textValue, _ := payload["text"].(string)
 			plain := htmlToText(textValue)
 			if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
-				report.Findings = append(report.Findings, checkFinding{path, "warning", "empty_editable", "Leeres Editable „" + name + "“ (Typ " + typ + ")."})
+				f := finding(doc, "warning", "empty_editable", "Leeres Editable „"+name+"“ (Typ "+typ+").")
+				f.Fix, f.Field = "text", name
+				report.Findings = append(report.Findings, f)
 			}
 			// Accessibility hint: more than one top-level heading in one body.
 			if strings.Count(textValue, "<h1") > 1 {
-				report.Findings = append(report.Findings, checkFinding{path, "hint", "multiple_h1", "Mehrere H1 im Editable „" + name + "“ (Barrierefreiheit)."})
+				report.Findings = append(report.Findings, finding(doc, "hint", "multiple_h1", "Mehrere H1 im Editable „"+name+"“ (Barrierefreiheit)."))
 			}
 			for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
 				var target int64
@@ -152,7 +229,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 					continue
 				}
 				if !publishedByID[target] {
-					report.Findings = append(report.Findings, checkFinding{path, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument " + m[1] + " (Editable „" + name + "“)."})
+					report.Findings = append(report.Findings, finding(doc, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument "+m[1]+" (Editable „"+name+"“)."))
 				}
 			}
 		}

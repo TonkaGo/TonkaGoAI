@@ -72,3 +72,14 @@
 .usage-meter.is-full > span { background: var(--tonkago-color-danger); }
 .usage-limits input[type=number] { width: 8rem; }
 .usage-limits select { min-width: 8rem; }
+
+/* Site check page (checks.js) */
+.checks-filter { display: inline-flex; align-items: center; gap: var(--tonkago-space-1); }
+.checks-severity.is-error { color: var(--tonkago-color-danger); font-weight: 600; }
+.checks-severity.is-warning { color: var(--tonkago-color-warning, #b45309); }
+.checks-action { white-space: nowrap; }
+.checks-action button + button { margin-left: 4px; }
+.link-button { padding: 0; border: 0; background: none; color: var(--tonkago-color-primary); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.fix-dialog { width: min(720px, 96vw); }
+.fix-dialog textarea { width: 100%; resize: vertical; }
+.fix-dialog .flow-toolbar-spacer { flex: 1; }

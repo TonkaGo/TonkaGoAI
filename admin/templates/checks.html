@@ -1,20 +1,43 @@
 {{ define "content" }}
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>Seitenprüfung</h2></header>
-  <p class="hint">Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen,
-    leere Text-Editables und nicht veröffentlichte Ziele — mit Bericht je Seite.</p>
+  <p class="hint">Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen, Alt-Texte,
+    leere Text-Editables, fehlende Sprachversionen und nicht veröffentlichte Ziele. Jeder Befund öffnet die Seite;
+    fehlende Inhalte lassen sich direkt für alle Sprachversionen ergänzen, selbst oder mit KI.</p>
   <div class="plugin-actions">
     <button type="button" id="btn-run-checks" class="primary">Prüfung starten</button>
+    <label class="checks-filter">Anzeigen
+      <select id="checks-filter">
+        <option value="">alle Befunde</option>
+        <option value="fixable">nur ergänzbare</option>
+        <option value="error">nur Fehler</option>
+        <option value="warning">Fehler und Warnungen</option>
+      </select>
+    </label>
     <span id="checks-status" class="hint" hidden></span>
   </div>
   <div id="checks-result" class="plugin-stack" hidden>
-    <h3>Ergebnis</h3>
     <p id="checks-summary"></p>
     <table class="grid-table" id="checks-table">
-      <thead><tr><th>Seite</th><th>Schwere</th><th>Code</th><th>Befund</th></tr></thead>
+      <thead><tr><th>Seite</th><th>Sprache</th><th>Schwere</th><th>Befund</th><th>Aktion</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
   <p class="hint">Die Prüfung läuft serverseitig über die eigenen Dokumente und Editables; externe Ziele werden nicht gecrawlt.</p>
 </section>
+
+<dialog id="fix-dialog" class="studio-dialog fix-dialog">
+  <form method="dialog" id="fix-form">
+    <h3 id="fix-title">Ergänzen</h3>
+    <p class="hint" id="fix-hint"></p>
+    <div id="fix-versions" class="plugin-stack"></div>
+    <p class="hint" id="fix-message" role="status"></p>
+    <div class="plugin-actions">
+      <button type="button" id="fix-suggest"><span class="material-symbol" aria-hidden="true">auto_awesome</span> Mit KI vorschlagen</button>
+      <span class="flow-toolbar-spacer"></span>
+      <button value="cancel">Schließen</button>
+      <button type="button" id="fix-save" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
 {{ end }}
