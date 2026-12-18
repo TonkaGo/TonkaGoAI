@@ -22,6 +22,7 @@ var (
 	_ bundle.WorkerProvider       = (*aiBundle)(nil)
 	_ bundle.PublicRouteProvider  = (*aiBundle)(nil)
 	_ tonkago.IntegrationProvider = (*aiBundle)(nil)
+	_ tonkago.HookProvider        = (*aiBundle)(nil)
 )
 
 type aiBundle struct {
@@ -33,6 +34,10 @@ type aiBundle struct {
 	store    providerStore
 	registry *provider.Registry
 	host     bundle.Host
+
+	// triggers caches which element events enabled flows listen to
+	// (flow_events.go).
+	triggers triggerIndex
 }
 
 func (b *aiBundle) Manifest() tonkago.BundleManifest {
@@ -55,12 +60,6 @@ func (b *aiBundle) BindHost(h bundle.Host) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.host = h
-}
-
-// Workers returns the bundle background workers: the automation
-// trigger poller (schedule / new object / published document).
-func (b *aiBundle) Workers() []bundle.Worker {
-	return []bundle.Worker{&automationWorker{bundle: b}}
 }
 
 // PublicRoutes exposes the automation webhook outside the admin
@@ -138,10 +137,19 @@ func (b *aiBundle) Registry() (*provider.Registry, error) {
 	return registry, nil
 }
 
+// resetRegistry drops the cached provider registry so the next call
+// reads the saved configuration (after the provider page saved).
+func (b *aiBundle) resetRegistry() {
+	b.mu.Lock()
+	b.registry = nil
+	b.mu.Unlock()
+}
+
 // Bundle returns the TonkaGoAI bundle for registration with
 // tonkago.WithBundle.
 func Bundle() tonkago.Bundle {
 	b := &aiBundle{}
+	b.triggers.wake = make(chan struct{}, 1)
 	b.providersAPI = &providersAPI{bundle: b}
 	b.generateAPI = &generateAPI{bundle: b}
 	return b

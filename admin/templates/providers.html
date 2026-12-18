@@ -1,13 +1,13 @@
 {{ define "content" }}
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">settings</span><h2>KI-Anbieter</h2></header>
-  <p class="hint">Konfiguriere die KI-Anbieter, die für die einzelnen Aufgaben genutzt werden sollen. Jeder Anbieter kann einer oder mehreren Aufgaben zugewiesen werden.</p>
-  <div id="providers-container" class="plugin-stack">
-    <table class="provider-table" id="provider-table">
+  <header><span class="material-symbol" aria-hidden="true">hub</span><h2>KI-Anbieter</h2></header>
+  <p class="hint">Jedes Modell mit OpenAI-kompatibler Schnittstelle lässt sich anbinden: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face und lokale Server (Ollama, LM Studio, vLLM, colibri). Pro Aufgabe gewinnt der Anbieter mit der höchsten Priorität; fällt er aus, springt automatisch der nächste ein.</p>
+  <div class="plugin-stack">
+    <table class="provider-table">
       <thead>
         <tr>
           <th>Name</th>
-          <th>Typ</th>
+          <th>Schnittstelle</th>
           <th>Modell</th>
           <th>Aufgaben</th>
           <th>Priorität</th>
@@ -15,69 +15,108 @@
           <th>Aktionen</th>
         </tr>
       </thead>
-      <tbody id="provider-tbody">
+      <tbody id="prov-tbody">
         <tr><td colspan="7" class="hint">Lade Anbieter…</td></tr>
       </tbody>
     </table>
     <div class="plugin-actions is-end">
-      <button type="button" id="btn-add-provider">Anbieter hinzufügen</button>
-      <button type="button" id="btn-save-providers" class="primary">Speichern</button>
+      <button type="button" id="prov-add" class="primary">Anbieter hinzufügen</button>
     </div>
+    <p class="hint">API-Keys werden nur auf dem Server gespeichert (mit <code>TONKAGO_AI_SECRET_KEY</code> verschlüsselt) und nie an den Browser zurückgegeben. Lokale Server ohne Key: eigene Base-URL eintragen, Key leer lassen.</p>
   </div>
 </section>
 
-<dialog id="provider-dialog" class="studio-dialog">
-  <form method="dialog" id="provider-form">
-    <h3 id="dialog-title">Anbieter bearbeiten</h3>
-    <input type="hidden" id="provider-index" value="">
+<dialog id="prov-dialog" class="studio-dialog provider-dialog">
+  <form method="dialog" id="prov-form">
+    <h3 id="prov-title">Anbieter</h3>
     <div class="studio-field">
-      <label for="provider-name">Name *</label>
-      <input type="text" id="provider-name" required placeholder="z.B. OpenAI, Colibri lokal">
+      <label for="prov-preset">Vorlage</label>
+      <select id="prov-preset"><option value="">— Vorlage wählen (füllt die Felder) —</option></select>
+      <small id="prov-preset-note" class="hint" hidden></small>
+    </div>
+    <div class="provider-grid">
+      <div class="studio-field">
+        <label for="prov-name">Name *</label>
+        <input type="text" id="prov-name" required maxlength="80" placeholder="z. B. OpenAI, Gemini, Ollama lokal">
+      </div>
+      <div class="studio-field">
+        <label for="prov-kind">Schnittstelle *</label>
+        <select id="prov-kind">
+          <option value="openai">OpenAI-kompatibel (fast alle Anbieter)</option>
+          <option value="anthropic">Anthropic Messages API</option>
+          <option value="ollama">Ollama / lokal ohne Key</option>
+        </select>
+      </div>
     </div>
     <div class="studio-field">
-      <label for="provider-kind">Typ *</label>
-      <select id="provider-kind" required>
-        <option value="openai">OpenAI-kompatibel</option>
-        <option value="anthropic">Anthropic</option>
-        <option value="ollama">Lokal (Ollama/Colibri)</option>
-      </select>
+      <label for="prov-baseurl">Base-URL</label>
+      <input type="url" id="prov-baseurl" placeholder="leer = Standard des Anbieters">
+      <small class="hint">Endet die URL auf eine Version (z. B. <code>/v1</code>), wird <code>/chat/completions</code> angehängt, sonst <code>/v1/chat/completions</code>.</small>
     </div>
     <div class="studio-field">
-      <label for="provider-baseurl">Base URL</label>
-      <input type="url" id="provider-baseurl" placeholder="https://api.openai.com (leer = Standard)">
+      <label for="prov-apikey">API-Key</label>
+      <input type="password" id="prov-apikey" autocomplete="new-password" placeholder="Key eingeben">
+      <small id="prov-key-state" class="hint" hidden>Ein Key ist gespeichert. Leer lassen, um ihn zu behalten.</small>
+      <label class="checkbox" id="prov-clear-wrap" hidden><input type="checkbox" id="prov-clear-key"> Gespeicherten Key entfernen</label>
     </div>
     <div class="studio-field">
-      <label for="provider-apikey">API-Key</label>
-      <input type="password" id="provider-apikey" placeholder="sk-... (leer lassen zum Beibehalten)">
-      <small id="apikey-hint" hidden>Ein Key ist bereits gesetzt.</small>
-    </div>
-    <div class="studio-field">
-      <label for="provider-model">Modell</label>
-      <input type="text" id="provider-model" placeholder="z.B. gpt-4, claude-sonnet-4-20250514, colibri">
+      <label for="prov-model">Modell</label>
+      <div class="provider-model-row">
+        <input type="text" id="prov-model" list="prov-models" placeholder="Modell-ID">
+        <datalist id="prov-models"></datalist>
+        <button type="button" id="prov-load-models" class="is-small">Modelle laden</button>
+      </div>
+      <small id="prov-models-state" class="hint" hidden></small>
     </div>
     <div class="studio-field">
       <label>Aufgaben</label>
-      <div id="provider-tasks" class="plugin-checks">
+      <div id="prov-tasks" class="plugin-checks">
         <label class="checkbox"><input type="checkbox" value="translate"> Übersetzung</label>
         <label class="checkbox"><input type="checkbox" value="generate"> Generierung</label>
+        <label class="checkbox"><input type="checkbox" value="rewrite"> Umschreiben</label>
         <label class="checkbox"><input type="checkbox" value="check"> Prüfung</label>
         <label class="checkbox"><input type="checkbox" value="automate"> Automatisierung</label>
-        <label class="checkbox"><input type="checkbox" value="rewrite"> Umschreiben</label>
         <label class="checkbox"><input type="checkbox" value="default"> Standard</label>
       </div>
-      <small>Keine Auswahl = alle Aufgaben</small>
+      <small class="hint">Keine Auswahl = springt für alle Aufgaben ein (Rückfall).</small>
     </div>
-    <div class="studio-field">
-      <label for="provider-priority">Priorität</label>
-      <input type="number" id="provider-priority" value="0" min="0" max="100">
+    <div class="provider-grid">
+      <div class="studio-field">
+        <label for="prov-priority">Priorität</label>
+        <input type="number" id="prov-priority" value="0" min="0" max="100">
+      </div>
+      <label class="checkbox provider-disabled"><input type="checkbox" id="prov-disabled"> Deaktiviert</label>
     </div>
-    <label class="checkbox">
-      <input type="checkbox" id="provider-disabled">
-      Deaktiviert
-    </label>
+    <details class="provider-advanced">
+      <summary>Erweitert (Pfade, Header, Modell-Eigenheiten)</summary>
+      <div class="provider-grid">
+        <div class="studio-field"><label for="prov-x-chat_path">Chat-Pfad</label><input type="text" id="prov-x-chat_path" data-extra="chat_path" placeholder="/chat/completions"></div>
+        <div class="studio-field"><label for="prov-x-models_path">Modell-Liste-Pfad</label><input type="text" id="prov-x-models_path" data-extra="models_path" placeholder="/models"></div>
+        <div class="studio-field"><label for="prov-x-auth_header">Auth-Header</label><input type="text" id="prov-x-auth_header" data-extra="auth_header" placeholder="Authorization (Azure: api-key)"></div>
+        <div class="studio-field"><label for="prov-x-auth_prefix">Key-Präfix</label><input type="text" id="prov-x-auth_prefix" data-extra="auth_prefix" placeholder="Bearer  (none = ohne)"></div>
+        <div class="studio-field"><label for="prov-x-query">Query-Parameter</label><input type="text" id="prov-x-query" data-extra="query" placeholder="api-version=2024-10-21"></div>
+        <div class="studio-field">
+          <label for="prov-x-max_tokens_field">Längen-Parameter</label>
+          <select id="prov-x-max_tokens_field" data-extra="max_tokens_field">
+            <option value="">max_tokens (Standard)</option>
+            <option value="max_completion_tokens">max_completion_tokens (neuere OpenAI-Modelle)</option>
+            <option value="none">nicht senden</option>
+          </select>
+        </div>
+        <div class="studio-field"><label for="prov-x-temperature">Temperatur</label><input type="text" id="prov-x-temperature" data-extra="temperature" placeholder="leer = je Aufgabe, omit = nie senden"></div>
+        <div class="studio-field"><label for="prov-x-anthropic_version">anthropic-version</label><input type="text" id="prov-x-anthropic_version" data-extra="anthropic_version" placeholder="2023-06-01"></div>
+      </div>
+      <div class="studio-field">
+        <label for="prov-x-headers">Zusätzliche Header (eine Zeile pro Header, keine Geheimnisse)</label>
+        <textarea id="prov-x-headers" data-extra="headers" rows="3" placeholder="HTTP-Referer: https://example.com&#10;X-Title: TonkaGo"></textarea>
+      </div>
+    </details>
+    <p id="prov-test-result" class="plugin-notice" hidden></p>
     <div class="plugin-actions">
-      <button type="button" id="btn-cancel-provider">Abbrechen</button>
-      <button type="submit" class="primary">Übernehmen</button>
+      <button type="button" id="prov-test">Verbindung testen</button>
+      <span class="flow-toolbar-spacer"></span>
+      <button type="button" id="prov-cancel">Abbrechen</button>
+      <button type="submit" class="primary">Übernehmen &amp; speichern</button>
     </div>
   </form>
 </dialog>

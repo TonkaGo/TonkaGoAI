@@ -6,6 +6,7 @@
   <title>TonkaGoAI</title>
   <link rel="stylesheet" href="/admin/plugin-ui.css">
   <link rel="stylesheet" href="/admin/plugins/ai/static/admin.css">
+  {{ if eq .Section "automations" }}<link rel="stylesheet" href="/admin/plugins/ai/static/automations.css">{{ end }}
 </head>
 <body class="plugin-page">
   <header class="page-head">
@@ -21,5 +22,7 @@
   <div id="notice" class="plugin-notice is-info" role="status" hidden></div>
   <main class="plugin-body"><div class="studio-page">{{ template "content" . }}</div></main>
   <script src="/admin/plugins/ai/static/admin.js"></script>
+  {{ if eq .Section "automations" }}<script src="/admin/plugins/ai/static/automations.js"></script>{{ end }}
+  {{ if eq .Section "providers" }}<script src="/admin/plugins/ai/static/providers.js"></script>{{ end }}
 </body>
 </html>
