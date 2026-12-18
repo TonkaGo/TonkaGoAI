@@ -57,6 +57,10 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		b.serveAutomations(w, r)
 		return
 	}
+	if strings.HasPrefix(path, "/admin/plugins/ai/images/") {
+		b.serveImages(w, r)
+		return
+	}
 	// (The automation webhook lives outside this session-guarded
 	// handler as a public route, /b/ai/webhook/{token} — see
 	// PublicRoutes in bundle.go.)

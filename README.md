@@ -45,7 +45,15 @@ Studio-Modul aus der Deklaration des Bundles.
    - Fehlerpfade, Vorlagen und KI-Entwurf aus einer Beschreibung.
    - Schutz vor Endlosschleifen; Läufe arbeiten mit den Rechten des
      Besitzers.
-5. **WYSIWYG-KI** — Toolbar-Aktionen im Rich-Text-Editor: Umschreiben,
+5. **KI-Bildbearbeitung** — Im Bild-Editor (Assets → Bearbeiten)
+   neben Drehen und Spiegeln: Bild per Text bearbeiten.
+   - Bereich mit dem Pinsel direkt auf dem Bild markieren.
+   - Schnellaktionen (Qualität, Markiertes entfernen, Hintergrund).
+   - Vorschau im selben Canvas, Übernahme als neue Asset-Version.
+   - Anbieter: OpenAI `gpt-image-1`, Gemini Image, OpenRouter, eigene
+     Server.
+   Details: [docs/images.md](docs/images.md).
+6. **WYSIWYG-KI** — Toolbar-Aktionen im Rich-Text-Editor: Umschreiben,
    Korrigieren, Kürzen, Erweitern und Text aus Prompt generieren.
    Der Host sanitisiert die Antworten serverseitig.
 

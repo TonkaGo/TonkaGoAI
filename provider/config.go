@@ -65,6 +65,9 @@ func Validate(c Config) error {
 			return fmt.Errorf("unbekannte Zusatzeinstellung %q", key)
 		}
 	}
+	if api := strings.TrimSpace(c.Extra[ExtraImageAPI]); api != "" && api != "openai" && api != "gemini" && api != "chat" {
+		return fmt.Errorf("Bild-API %q unbekannt (openai, gemini oder chat)", api)
+	}
 	if raw := strings.TrimSpace(c.BaseURL); raw != "" {
 		parsed, err := url.Parse(raw)
 		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
@@ -88,6 +91,7 @@ func Tasks() []string {
 		TaskAutomate,
 		TaskRewrite,
 		TaskDefault,
+		TaskImage,
 	}
 }
 

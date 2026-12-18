@@ -54,6 +54,8 @@ func (b *aiBundle) Integration() tonkago.Integration {
 				Placeholder:    "z. B. „Mach den Header dunkel mit gelbem Akzent“ oder „Neuer Brick Teaser mit Bild, Titel und Button“",
 				ActionEndpoint: "/actions/theme-dev", Mode: "page", Permission: "theme.files"},
 		},
+		// AI image editing in the studio image editor (images_api.go).
+		ImageTools: imageTools(),
 		WysiwygActions: []tonkago.WysiwygActionSpec{
 			{Key: "rewrite", Label: "Umschreiben", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite"},
 			{Key: "correct", Label: "Korrigieren", Icon: "spellcheck", ActionEndpoint: "/actions/correct"},

@@ -8,7 +8,16 @@ Aufgabe wird über Routing und Priorität zugeordnet.
 
 ## Aufgaben (Tasks) und Fallback-Kette
 
-`translate`, `generate`, `check`, `automate`, `rewrite`, `default`.
+`translate`, `generate`, `check`, `automate`, `rewrite`, `default`
+sowie `image` (Bildbearbeitung, siehe [images.md](images.md)).
+
+`image` ist eine Ausnahme: Bilder bearbeiten nur Anbieter, denen die
+Aufgabe ausdrücklich zugewiesen ist. Rückfall-Anbieter ohne Aufgaben
+sind reine Text-Anbieter und springen hier nicht ein. Die Bild-API wählt
+`extra.image_api`:
+- `openai` für `…/images/edits`
+- `gemini` für das native `generateContent`
+- `chat` für einen Chat mit Bildausgabe (OpenRouter)
 
 - Ein Anbieter kann mehrere Aufgaben übernehmen. Ohne Zuweisung
   springt er für alle Aufgaben ein (Rückfall).
@@ -71,6 +80,7 @@ sie zur Auswahl an.
 | `max_tokens_field` | `max_tokens` (Standard), `max_completion_tokens` (neuere OpenAI-Modelle) oder `none` |
 | `temperature` | feste Temperatur (Zahl) oder `omit` für Modelle, die keine annehmen |
 | `anthropic_version` | Wert des `anthropic-version`-Headers (Standard `2023-06-01`) |
+| `image_api` | Bild-API für die Aufgabe `image`: `openai` (Standard), `gemini`, `chat` |
 
 Unbekannte Schlüssel lehnt die Validierung ab. Leere Werte werden
 beim Speichern entfernt.

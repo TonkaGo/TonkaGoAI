@@ -15,7 +15,7 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
-  const taskNames = { translate: "Übersetzung", generate: "Generierung", rewrite: "Umschreiben", check: "Prüfung", automate: "Automatisierung", default: "Standard" };
+  const taskNames = { translate: "Übersetzung", generate: "Generierung", rewrite: "Umschreiben", check: "Prüfung", automate: "Automatisierung", default: "Standard", image: "Bild" };
   const kindNames = { openai: "OpenAI-kompatibel", anthropic: "Anthropic", ollama: "Ollama/lokal" };
 
   let csrf = null;
@@ -149,6 +149,9 @@
     $("prov-apikey").placeholder = preset.key_hint ? "Key (" + preset.key_hint + ")" : (preset.local ? "meist nicht nötig" : "Key eingeben");
     extraInputs().forEach((input) => { input.value = (preset.extra || {})[input.dataset.extra] || ""; });
     document.querySelector(".provider-advanced").open = !!(preset.extra && Object.keys(preset.extra).length);
+    if (preset.tasks) {
+      $("prov-tasks").querySelectorAll("input").forEach((cb) => { cb.checked = preset.tasks.includes(cb.value); });
+    }
     const note = $("prov-preset-note");
     note.textContent = preset.note || "";
     note.hidden = !preset.note;

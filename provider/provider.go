@@ -80,7 +80,7 @@ func NewRegistry(configs []Config) (*Registry, error) {
 
 func validTask(task string) bool {
 	switch task {
-	case TaskTranslate, TaskGenerate, TaskCheck, TaskAutomate, TaskRewrite, TaskDefault:
+	case TaskTranslate, TaskGenerate, TaskCheck, TaskAutomate, TaskRewrite, TaskDefault, TaskImage:
 		return true
 	}
 	return false

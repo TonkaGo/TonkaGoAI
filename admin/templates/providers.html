@@ -77,8 +77,9 @@
         <label class="checkbox"><input type="checkbox" value="check"> Prüfung</label>
         <label class="checkbox"><input type="checkbox" value="automate"> Automatisierung</label>
         <label class="checkbox"><input type="checkbox" value="default"> Standard</label>
+        <label class="checkbox"><input type="checkbox" value="image"> Bild</label>
       </div>
-      <small class="hint">Keine Auswahl = springt für alle Aufgaben ein (Rückfall).</small>
+      <small class="hint">Keine Auswahl = springt für alle Text-Aufgaben ein (Rückfall). Bilder bearbeiten nur Anbieter mit der Aufgabe „Bild“.</small>
     </div>
     <div class="provider-grid">
       <div class="studio-field">
@@ -105,6 +106,14 @@
         </div>
         <div class="studio-field"><label for="prov-x-temperature">Temperatur</label><input type="text" id="prov-x-temperature" data-extra="temperature" placeholder="leer = je Aufgabe, omit = nie senden"></div>
         <div class="studio-field"><label for="prov-x-anthropic_version">anthropic-version</label><input type="text" id="prov-x-anthropic_version" data-extra="anthropic_version" placeholder="2023-06-01"></div>
+        <div class="studio-field">
+          <label for="prov-x-image_api">Bild-API (Aufgabe „Bild“)</label>
+          <select id="prov-x-image_api" data-extra="image_api">
+            <option value="">OpenAI /images/edits (Standard)</option>
+            <option value="gemini">Gemini generateContent</option>
+            <option value="chat">Chat mit Bildausgabe (OpenRouter)</option>
+          </select>
+        </div>
       </div>
       <div class="studio-field">
         <label for="prov-x-headers">Zusätzliche Header (eine Zeile pro Header, keine Geheimnisse)</label>

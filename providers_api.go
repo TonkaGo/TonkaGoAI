@@ -262,6 +262,7 @@ type providerPreset struct {
 	KeyHint string            `json:"key_hint,omitempty"`
 	Local   bool              `json:"local,omitempty"`
 	Note    string            `json:"note,omitempty"`
+	Tasks   []string          `json:"tasks,omitempty"`
 }
 
 var providerPresets = []providerPreset{
@@ -287,4 +288,18 @@ var providerPresets = []providerPreset{
 	{Key: "vllm", Label: "vLLM / LocalAI / colibri (lokal)", Kind: "openai", BaseURL: "http://127.0.0.1:8000/v1", Model: "", Local: true},
 	{Key: "custom", Label: "Eigener OpenAI-kompatibler Server", Kind: "openai", BaseURL: "https://", Model: "",
 		Note: "Pfad, Auth-Header, Query und Zusatz-Header unter „Erweitert“ anpassen."},
+	// Image editing (task "image", used by the studio image editor).
+	{Key: "openai-image", Label: "Bilder: OpenAI (gpt-image-1)", Kind: "openai", Model: "gpt-image-1", KeyHint: "sk-…",
+		Tasks: []string{provider.TaskImage}, Extra: map[string]string{provider.ExtraImageAPI: "openai"},
+		Note: "Bearbeitet Bilder per Text, mit Maske für markierte Bereiche."},
+	{Key: "gemini-image", Label: "Bilder: Google Gemini Image", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta",
+		Model: "gemini-2.5-flash-image", KeyHint: "AIza…", Tasks: []string{provider.TaskImage},
+		Extra: map[string]string{provider.ExtraImageAPI: "gemini"},
+		Note:  "Native Gemini-API; der markierte Bereich wird dem Modell farbig gezeigt."},
+	{Key: "openrouter-image", Label: "Bilder: OpenRouter (Bildmodelle)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1",
+		Model: "google/gemini-2.5-flash-image", KeyHint: "sk-or-…", Tasks: []string{provider.TaskImage},
+		Extra: map[string]string{provider.ExtraImageAPI: "chat"}},
+	{Key: "local-image", Label: "Bilder: eigener Server (LocalAI u. a.)", Kind: "openai", BaseURL: "http://127.0.0.1:8080/v1",
+		Tasks: []string{provider.TaskImage}, Extra: map[string]string{provider.ExtraImageAPI: "openai"}, Local: true,
+		Note: "Server mit OpenAI-kompatiblem /images/edits."},
 }

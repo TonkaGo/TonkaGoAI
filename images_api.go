@@ -1,0 +1,395 @@
+package tonkagoai
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	"log/slog"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tonkago/tonkago"
+	"github.com/tonkago/tonkago/bundle"
+
+	"github.com/TonkaGo/TonkaGoAI/provider"
+)
+
+// AI image editing for the studio image editor (Integration.ImageTools):
+//
+//	POST /admin/plugins/ai/images/edit           {action:"generate"|"apply"|"discard", …}
+//	GET  /admin/plugins/ai/images/preview/{token} preview for the editor canvas
+//
+// The original comes from the core host (view right, upright pixels),
+// the result goes back as a new asset version (save right, re-encoded
+// by the core). Previews are bound to the user and the asset.
+
+const (
+	imagesEditPath    = "/admin/plugins/ai/images/edit"
+	imagesPreviewPath = "/admin/plugins/ai/images/preview/"
+	imagePreviewTTL   = 2 * time.Hour
+	imageEditTimeout  = 170 * time.Second
+	maxImagePrompt    = 2000
+)
+
+var previewTokenPattern = regexp.MustCompile(`^[a-f0-9]{48}$`)
+
+// imagePresets are the one-click edits of the tool (the prompt stays on
+// the server; the studio only sends the key).
+var imagePresets = []struct {
+	Key, Label, Icon, Prompt string
+	NeedsMask                bool
+}{
+	{"enhance", "Qualität verbessern", "auto_fix_high",
+		"Improve the photo quality: sharper details, balanced exposure, natural colors and less noise. Do not change the content, the people or the composition.", false},
+	{"remove-object", "Markiertes entfernen", "ink_eraser",
+		"Remove what is in the marked area and fill it naturally so that it matches the surroundings (background, light, texture). Change nothing else.", true},
+	{"replace-background", "Hintergrund ersetzen", "wallpaper",
+		"Keep the main subject exactly as it is and replace the background with a clean, plain, light studio background.", false},
+	{"blur-background", "Hintergrund weichzeichnen", "blur_on",
+		"Keep the main subject sharp and unchanged and blur the background softly like a portrait photo with shallow depth of field.", false},
+}
+
+// imageTools declares the tool of the studio image editor.
+func imageTools() []tonkago.ImageToolSpec {
+	presets := make([]tonkago.ImageToolPreset, 0, len(imagePresets))
+	for _, preset := range imagePresets {
+		presets = append(presets, tonkago.ImageToolPreset{Key: preset.Key, Label: preset.Label, Icon: preset.Icon, NeedsMask: preset.NeedsMask})
+	}
+	return []tonkago.ImageToolSpec{{
+		Key: "ai-image-edit", Label: "KI", Icon: "auto_awesome",
+		Description:    "Bild per Text mit KI bearbeiten",
+		Placeholder:    "Was soll sich ändern? z. B. „Himmel blauer, Person rechts entfernen“",
+		ActionEndpoint: "/images/edit", Permission: "ai.manage", Presets: presets,
+	}}
+}
+
+type imageEditRequest struct {
+	Action  string `json:"action"`
+	AssetID int64  `json:"asset_id"`
+	Prompt  string `json:"prompt"`
+	Preset  string `json:"preset"`
+	Mask    string `json:"mask"`
+	Token   string `json:"token"`
+}
+
+func imageError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]any{"message": message})
+}
+
+func (b *aiBundle) serveImages(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == imagesEditPath && r.Method == http.MethodPost:
+		b.serveImageEdit(w, r)
+	case strings.HasPrefix(r.URL.Path, imagesPreviewPath) && r.Method == http.MethodGet:
+		b.serveImagePreview(w, r)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (b *aiBundle) imageHost() (bundle.ImageAssetHost, error) {
+	if b.host == nil {
+		return nil, errNoHost
+	}
+	host, ok := b.host.(bundle.ImageAssetHost)
+	if !ok {
+		return nil, errors.New("Der Core unterstützt keine Bildbearbeitung durch Bundles (Core aktualisieren).")
+	}
+	return host, nil
+}
+
+func (b *aiBundle) serveImageEdit(w http.ResponseWriter, r *http.Request) {
+	var req imageEditRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<20)).Decode(&req); err != nil {
+		imageError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		imageError(w, http.StatusForbidden, "Keine Berechtigung.")
+		return
+	}
+	host, err := b.imageHost()
+	if err != nil {
+		imageError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	if req.AssetID <= 0 {
+		imageError(w, http.StatusBadRequest, "Asset fehlt.")
+		return
+	}
+	if req.Token != "" && !previewTokenPattern.MatchString(req.Token) {
+		imageError(w, http.StatusBadRequest, "Ungültige Vorschau.")
+		return
+	}
+	switch req.Action {
+	case "generate":
+		b.generateImage(w, r.Context(), access, host, req)
+	case "apply":
+		b.applyImage(w, r.Context(), access, host, req)
+	case "discard":
+		if req.Token != "" {
+			_, _ = b.db.Exec(r.Context(), `DELETE FROM ai_image_previews WHERE token=$1 AND user_id=$2`, req.Token, access.UserID())
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"message": "Vorschau verworfen."})
+	default:
+		imageError(w, http.StatusBadRequest, "Unbekannte Aktion.")
+	}
+}
+
+// loadPreview returns a preview of this user and asset.
+func (b *aiBundle) loadPreview(ctx context.Context, token string, userID, assetID int64) ([]byte, error) {
+	var data []byte
+	err := b.db.QueryRow(ctx, `SELECT image FROM ai_image_previews
+		WHERE token=$1 AND user_id=$2 AND asset_id=$3 AND created_at > now() - $4::interval`,
+		token, userID, assetID, fmt.Sprintf("%d seconds", int(imagePreviewTTL.Seconds()))).Scan(&data)
+	if err != nil {
+		return nil, errors.New("Vorschau nicht mehr vorhanden – bitte neu erzeugen.")
+	}
+	return data, nil
+}
+
+func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+	prompt, err := imagePrompt(req)
+	if err != nil {
+		imageError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	registry, err := b.Registry()
+	if err != nil {
+		imageError(w, http.StatusInternalServerError, "Anbieter-Konfiguration nicht lesbar.")
+		return
+	}
+	candidates := registry.ImageCandidates()
+	if len(candidates) == 0 {
+		imageError(w, http.StatusConflict, "Kein Anbieter für Bilder eingerichtet: unter KI → Anbieter einen Bild-Anbieter (z. B. OpenAI gpt-image-1 oder Gemini Image) mit der Aufgabe „Bild“ anlegen.")
+		return
+	}
+
+	// The working image: the original (view right, upright, at most
+	// aiImageWorkSide) or the preview the user continues from.
+	var source []byte
+	if req.Token != "" {
+		source, err = b.loadPreview(ctx, req.Token, access.UserID(), req.AssetID)
+	} else {
+		source, _, _, err = host.ImageForEdit(ctx, access, req.AssetID, aiImageWorkSide)
+	}
+	if err != nil {
+		imageError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	base, err := decodeImage(source)
+	if err != nil {
+		imageError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+
+	inputW, inputH := fitSide(base.Rect.Dx(), base.Rect.Dy(), aiImageInputSide)
+	input := scaleImage(base, inputW, inputH)
+	inputPNG, err := encodePNG(input)
+	if err != nil {
+		imageError(w, http.StatusInternalServerError, "Bild konnte nicht vorbereitet werden.")
+		return
+	}
+	edit := provider.ImageEdit{Prompt: prompt, Image: inputPNG, Timeout: imageEditTimeout}
+
+	var mask *image.Alpha
+	if strings.TrimSpace(req.Mask) != "" {
+		mask, err = parseMask(req.Mask, base.Rect.Dx(), base.Rect.Dy())
+		switch {
+		case errors.Is(err, errEmptyMask):
+			mask = nil
+		case err != nil:
+			imageError(w, http.StatusBadRequest, err.Error())
+			return
+		default:
+			small := scaleAlpha(mask, inputW, inputH)
+			if edit.EditMask, err = openAIMask(small); err == nil {
+				edit.Marked, err = markedImage(input, small)
+			}
+			if err != nil {
+				imageError(w, http.StatusInternalServerError, "Maske konnte nicht vorbereitet werden.")
+				return
+			}
+			edit.Prompt += " Only change the marked area (transparent in the mask, tinted red in the second image); keep everything else exactly as it is."
+		}
+	}
+	if presetNeedsMask(req.Preset) && mask == nil {
+		imageError(w, http.StatusBadRequest, "Bitte zuerst den Bereich im Bild markieren.")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, imageEditTimeout+10*time.Second)
+	defer cancel()
+	client := provider.NewHTTPClient(0)
+	var (
+		answer   provider.ImageResult
+		used     string
+		failures []string
+	)
+	for _, cfg := range candidates {
+		if ctx.Err() != nil {
+			break
+		}
+		result, cerr := client.EditImage(ctx, cfg, edit)
+		if cerr == nil {
+			answer, used = result, cfg.Name
+			break
+		}
+		failures = append(failures, cerr.Error())
+	}
+	if used == "" {
+		if len(failures) == 0 {
+			failures = append(failures, "Zeitlimit erreicht")
+		}
+		imageError(w, http.StatusBadGateway, truncate(strings.Join(failures, " | "), 600))
+		return
+	}
+	result, err := decodeImage(answer.Data)
+	if err != nil {
+		imageError(w, http.StatusBadGateway, "Die KI hat kein lesbares Bild geliefert.")
+		return
+	}
+	var final *image.NRGBA
+	if mask != nil {
+		final = composite(base, result, mask)
+	} else {
+		final = fitResult(base, result)
+	}
+	full, err := encodePNG(final)
+	if err != nil {
+		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
+		return
+	}
+	displayW, displayH := fitSide(final.Rect.Dx(), final.Rect.Dy(), aiImageDisplaySide)
+	display, err := encodePNG(scaleImage(final, displayW, displayH))
+	if err != nil {
+		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
+		return
+	}
+	token, err := newPreviewToken()
+	if err != nil {
+		imageError(w, http.StatusInternalServerError, "Interner Fehler.")
+		return
+	}
+	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE created_at < now() - $1::interval`,
+		fmt.Sprintf("%d seconds", int(imagePreviewTTL.Seconds())))
+	if _, err := b.db.Exec(ctx, `INSERT INTO ai_image_previews (token, user_id, asset_id, provider, prompt, image, display, width, height)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		token, access.UserID(), req.AssetID, used, truncate(prompt, 2000), full, display, final.Rect.Dx(), final.Rect.Dy()); err != nil {
+		slog.ErrorContext(ctx, "ai image preview store failed", "error", err)
+		imageError(w, http.StatusInternalServerError, "Vorschau konnte nicht gespeichert werden.")
+		return
+	}
+	message := fmt.Sprintf("Vorschau von %s (%d × %d px). Übernehmen speichert sie als neue Version.", used, final.Rect.Dx(), final.Rect.Dy())
+	if text := strings.TrimSpace(answer.Text); text != "" && len(text) < 200 {
+		message += " " + text
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":       token,
+		"preview_url": imagesPreviewPath + token,
+		"width":       final.Rect.Dx(),
+		"height":      final.Rect.Dy(),
+		"message":     message,
+	})
+}
+
+func presetNeedsMask(key string) bool {
+	for _, preset := range imagePresets {
+		if preset.Key == key {
+			return preset.NeedsMask
+		}
+	}
+	return false
+}
+
+// imagePrompt builds the provider prompt: a preset, the user's words
+// (data for the image model, bounded), or both.
+func imagePrompt(req imageEditRequest) (string, error) {
+	user := strings.TrimSpace(req.Prompt)
+	if len([]rune(user)) > maxImagePrompt {
+		return "", fmt.Errorf("Beschreibung ist zu lang (höchstens %d Zeichen).", maxImagePrompt)
+	}
+	var parts []string
+	if req.Preset != "" {
+		found := false
+		for _, preset := range imagePresets {
+			if preset.Key == req.Preset {
+				parts = append(parts, preset.Prompt)
+				found = true
+			}
+		}
+		if !found {
+			return "", errors.New("Unbekannte Schnellaktion.")
+		}
+	}
+	if user != "" {
+		parts = append(parts, "Edit the image as follows: "+user)
+	}
+	if len(parts) == 0 {
+		return "", errors.New("Bitte beschreibe die Änderung oder wähle eine Schnellaktion.")
+	}
+	parts = append(parts, "Keep the framing, perspective and aspect ratio. Do not add text, logos or watermarks unless asked.")
+	return strings.Join(parts, " "), nil
+}
+
+func (b *aiBundle) applyImage(w http.ResponseWriter, ctx context.Context, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+	if req.Token == "" {
+		imageError(w, http.StatusBadRequest, "Vorschau fehlt.")
+		return
+	}
+	data, err := b.loadPreview(ctx, req.Token, access.UserID(), req.AssetID)
+	if err != nil {
+		imageError(w, http.StatusConflict, err.Error())
+		return
+	}
+	asset, err := host.SaveImageVersion(ctx, access, req.AssetID, data)
+	if err != nil {
+		imageError(w, http.StatusUnprocessableEntity, "Speichern nicht möglich: "+err.Error())
+		return
+	}
+	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE token=$1`, req.Token)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"message": fmt.Sprintf("KI-Bearbeitung als neue Version von %s gespeichert.", asset.Filename),
+	})
+}
+
+func (b *aiBundle) serveImagePreview(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimPrefix(r.URL.Path, imagesPreviewPath)
+	if !previewTokenPattern.MatchString(token) {
+		http.NotFound(w, r)
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	var display []byte
+	if err := b.db.QueryRow(r.Context(), `SELECT display FROM ai_image_previews WHERE token=$1 AND user_id=$2`,
+		token, access.UserID()).Scan(&display); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Length", strconv.Itoa(len(display)))
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'")
+	_, _ = w.Write(display)
+}
+
+func newPreviewToken() (string, error) {
+	raw := make([]byte, 24)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(raw), nil
+}

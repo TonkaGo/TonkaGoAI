@@ -11,6 +11,8 @@
 
   const API = "/admin/plugins/ai/automations";
   const GRID = 20;
+  const DRAG_TYPE = "application/x-tonkago-node";
+  const DRAG_PREFIX = "tonkago-node:";
   const NODE_WIDTH = 240;
   const $ = (id) => document.getElementById(id);
   const el = (tag, className, text) => {
@@ -183,8 +185,10 @@
       const group = el("div", "flow-palette-group");
       group.appendChild(el("h4", "", cat.name));
       items.forEach((t) => {
-        const item = el("button", "flow-palette-item cat-" + categoryColors[t.category]);
-        item.type = "button";
+        // A div (not a button): Firefox never starts a drag on buttons.
+        const item = el("div", "flow-palette-item cat-" + categoryColors[t.category]);
+        item.setAttribute("role", "button");
+        item.tabIndex = 0;
         item.draggable = true;
         item.title = t.description;
         item.appendChild(icon(t.icon));
@@ -193,10 +197,19 @@
         text.appendChild(el("small", "", t.description));
         item.appendChild(text);
         item.addEventListener("dragstart", (e) => {
-          e.dataTransfer.setData("application/x-tonkago-node", t.type);
+          e.dataTransfer.setData(DRAG_TYPE, t.type);
+          e.dataTransfer.setData("text/plain", DRAG_PREFIX + t.type);
           e.dataTransfer.effectAllowed = "copy";
+          item.classList.add("is-dragging");
         });
+        item.addEventListener("dragend", () => item.classList.remove("is-dragging"));
         item.addEventListener("click", () => addNodeFromPalette(t.type));
+        item.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            addNodeFromPalette(t.type);
+          }
+        });
         group.appendChild(item);
       });
       box.appendChild(group);
@@ -594,11 +607,16 @@
     return node;
   }
 
+  // ensureFlow opens a new, unsaved flow when none is open, so a
+  // building block can be placed right away.
+  function ensureFlow() {
+    if (S.flow) return true;
+    newFlow("Neuer Flow", { nodes: [], connections: [] }, "");
+    return !!S.flow;
+  }
+
   function addNodeFromPalette(type) {
-    if (!S.flow) {
-      toast("Zuerst einen Flow öffnen oder anlegen.", "error");
-      return;
-    }
+    if (!ensureFlow()) return;
     const g = graph();
     let from = null;
     let x = 80;
@@ -867,17 +885,32 @@
     showQuickAdd(e.clientX, e.clientY, null);
   });
 
+  function draggedType(e) {
+    const types = Array.from(e.dataTransfer.types || []);
+    return types.indexOf(DRAG_TYPE) >= 0 || types.indexOf("text/plain") >= 0;
+  }
+
   stage.addEventListener("dragover", (e) => {
-    if (S.flow && e.dataTransfer.types.includes("application/x-tonkago-node")) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "copy";
-    }
+    if (!draggedType(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    stage.classList.add("is-drop");
+  });
+
+  stage.addEventListener("dragleave", (e) => {
+    if (!stage.contains(e.relatedTarget)) stage.classList.remove("is-drop");
   });
 
   stage.addEventListener("drop", (e) => {
-    const type = e.dataTransfer.getData("application/x-tonkago-node");
-    if (!type || !S.flow) return;
+    stage.classList.remove("is-drop");
+    let type = e.dataTransfer.getData(DRAG_TYPE);
+    if (!type) {
+      const text = e.dataTransfer.getData("text/plain") || "";
+      if (text.indexOf(DRAG_PREFIX) === 0) type = text.slice(DRAG_PREFIX.length);
+    }
+    if (!type || !S.types[type]) return;
     e.preventDefault();
+    if (!ensureFlow()) return;
     const p = stagePoint(e.clientX, e.clientY);
     addNode(type, p.x - NODE_WIDTH / 2, p.y - 30, null);
   });
