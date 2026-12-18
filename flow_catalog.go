@@ -70,7 +70,7 @@ var flowNodeTypes = []nodeType{
 	// --- Triggers ---------------------------------------------------
 	{Type: "trigger.manual", Category: categoryTrigger, Label: "Manuell", Icon: "play_arrow",
 		Description: "Startet nur per Klick auf „Testlauf“ oder „Ausführen“. Optionale Test-Daten stehen als {{trigger.payload}} bereit.",
-		Outputs:     []string{portMain}, Produces: []string{"payload"}},
+		Outputs:     []string{portMain}, Params: []nodeParam{}, Produces: []string{"payload"}},
 	{Type: "trigger.schedule", Category: categoryTrigger, Label: "Zeitplan", Icon: "schedule",
 		Description: "Läuft regelmäßig: im Intervall, täglich oder an bestimmten Wochentagen zur gewählten Uhrzeit.",
 		Outputs:     []string{portMain}, Produces: []string{"scheduled_at"},
@@ -316,7 +316,7 @@ var flowNodeTypes = []nodeType{
 		}},
 	{Type: "ai.site_check", Category: categoryAI, Label: "Website-Prüfung", Icon: "fact_check",
 		Description: "Prüft alle sichtbaren Seiten (SEO, Inhalte) und liefert die Befunde.", Outputs: actionPorts,
-		Produces: []string{"scanned", "count", "findings", "summary"}},
+		Params: []nodeParam{}, Produces: []string{"scanned", "count", "findings", "summary"}},
 
 	// --- Output / integration -----------------------------------------
 	{Type: "mail.send", Category: categoryOutput, Label: "E-Mail senden", Icon: "mail",

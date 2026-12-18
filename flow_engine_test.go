@@ -18,6 +18,16 @@ func testScope() exprScope {
 	}
 }
 
+// The editor iterates over params and outputs: a nil slice would reach it
+// as JSON null and break the canvas for every flow using that node.
+func TestCatalogListsAreNeverNil(t *testing.T) {
+	for _, nt := range flowNodeTypes {
+		if nt.Params == nil || nt.Outputs == nil {
+			t.Errorf("%s: params and outputs must be empty lists, not nil", nt.Type)
+		}
+	}
+}
+
 func TestExpressions(t *testing.T) {
 	scope := testScope()
 	cases := map[string]string{

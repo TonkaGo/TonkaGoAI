@@ -297,13 +297,16 @@
   }
 
   async function removeProvider(index) {
-    if (!window.confirm("Anbieter „" + providers[index].name + "“ entfernen? Der gespeicherte Key wird gelöscht.")) return;
+    const name = providers[index].name;
+    const ok = await window.tonkagoAI.confirm("Anbieter „" + name + "“ entfernen? Der gespeicherte Key wird gelöscht.",
+      { title: "Anbieter entfernen", confirm_label: "Entfernen", danger: true });
+    if (!ok) return;
     const list = providers.filter((_, i) => i !== index);
     try {
       await saveAll(list);
       notify("Anbieter entfernt.");
     } catch (err) {
-      window.alert(err.message);
+      notify(err.message);
     }
   }
 

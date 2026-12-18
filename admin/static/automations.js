@@ -223,7 +223,7 @@
     renderFlowList();
     if (selectID) {
       const flow = S.flows.find((f) => f.id === selectID);
-      if (flow) openFlow(flow, true);
+      if (flow) openFlow(flow);
     }
   }
 
@@ -254,7 +254,7 @@
         (flow.last_run_at ? " · " + formatTime(flow.last_run_at) : "");
       text.appendChild(meta);
       main.appendChild(text);
-      main.addEventListener("click", () => openFlow(flow));
+      main.addEventListener("click", () => switchFlow(flow));
       li.appendChild(main);
       const dot = el("span", "flow-status-dot is-" + (flow.last_status || "none"));
       dot.title = flow.last_message || "";
@@ -285,12 +285,17 @@
     });
   }
 
-  function confirmDiscard() {
-    return !S.dirty || window.confirm("Ungespeicherte Änderungen verwerfen?");
+  const ask = window.tonkagoAI.confirm;
+
+  async function confirmDiscard() {
+    return !S.dirty || ask("Ungespeicherte Änderungen verwerfen?", { title: "Flow wechseln", confirm_label: "Verwerfen", danger: true });
   }
 
-  function openFlow(flow, force) {
-    if (!force && !confirmDiscard()) return;
+  async function switchFlow(flow) {
+    if (await confirmDiscard()) openFlow(flow);
+  }
+
+  function openFlow(flow) {
     S.flow = clone(flow);
     if (!S.flow.graph) S.flow.graph = { nodes: [], connections: [] };
     S.flow.graph.connections = S.flow.graph.connections || [];
@@ -309,10 +314,17 @@
     history.replaceState(null, "", S.flow.id ? "#flow-" + S.flow.id : location.pathname);
   }
 
-  function newFlow(name, graphData, description) {
-    if (!confirmDiscard()) return;
-    openFlow({ id: 0, name: name || "Neuer Flow", description: description || "", enabled: false, graph: clone(graphData) }, true);
+  function startFlow(name, graphData, description) {
+    openFlow({ id: 0, name: name || "Neuer Flow", description: description || "", enabled: false, graph: clone(graphData) });
     setDirty(true);
+  }
+
+  // newFlow reports whether the flow was opened (false: the user keeps
+  // the unsaved one).
+  async function newFlow(name, graphData, description) {
+    if (!(await confirmDiscard())) return false;
+    startFlow(name, graphData, description);
+    return true;
   }
 
   async function saveFlow() {
@@ -351,9 +363,12 @@
       render();
       return;
     }
-    if (!window.confirm("Flow „" + S.flow.name + "“ endgültig löschen? Das Ausführungsprotokoll wird ebenfalls gelöscht.")) return;
+    const id = S.flow.id;
+    const ok = await ask("Flow „" + S.flow.name + "“ endgültig löschen? Das Ausführungsprotokoll wird ebenfalls gelöscht.",
+      { title: "Flow löschen", confirm_label: "Löschen", danger: true });
+    if (!ok) return;
     try {
-      await request("/" + S.flow.id + "/delete", { method: "POST", body: {} });
+      await request("/" + id + "/delete", { method: "POST", body: {} });
       S.flow = null;
       setDirty(false);
       toast("Flow gelöscht");
@@ -392,7 +407,7 @@
 
   function importFlow(file) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result);
         if (!data.graph || !Array.isArray(data.graph.nodes)) throw new Error("Keine Flow-Datei.");
@@ -402,8 +417,7 @@
             n.params.webhook_token = randomToken();
           }
         });
-        newFlow((data.name || "Import") + " (Import)", data.graph, data.description);
-        toast("Importiert – prüfen und speichern");
+        if (await newFlow((data.name || "Import") + " (Import)", data.graph, data.description)) toast("Importiert – prüfen und speichern");
       } catch (e) {
         toast("Import fehlgeschlagen: " + e.message, "error");
       }
@@ -582,19 +596,20 @@
     return Math.round(v / GRID) * GRID;
   }
 
-  function addNode(type, x, y, connectFrom) {
+  async function addNode(type, x, y, connectFrom) {
     const g = graph();
-    if (!g) return null;
+    if (!g) return;
     const t = nodeType(type);
     if (t.category === "trigger" && g.nodes.some((n) => nodeType(n.type).category === "trigger")) {
-      if (!window.confirm("Ein Flow hat genau einen Auslöser. Den bisherigen Auslöser ersetzen?")) return null;
-      pushUndo();
+      const ok = await ask("Ein Flow hat genau einen Auslöser. Den bisherigen Auslöser ersetzen?", { title: "Auslöser ersetzen", confirm_label: "Ersetzen" });
       const old = g.nodes.find((n) => nodeType(n.type).category === "trigger");
+      if (!ok || graph() !== g || !old) return;
+      pushUndo();
       const replacement = { id: old.id, type: type, x: old.x, y: old.y, params: defaultParams(type) };
       g.nodes[g.nodes.indexOf(old)] = replacement;
       S.selected = { kind: "node", id: old.id };
       render();
-      return replacement;
+      return;
     }
     pushUndo();
     const node = { id: newID(type), type: type, x: snap(x), y: snap(y), params: defaultParams(type) };
@@ -604,19 +619,16 @@
     }
     S.selected = { kind: "node", id: node.id };
     render();
-    return node;
   }
 
   // ensureFlow opens a new, unsaved flow when none is open, so a
   // building block can be placed right away.
   function ensureFlow() {
-    if (S.flow) return true;
-    newFlow("Neuer Flow", { nodes: [], connections: [] }, "");
-    return !!S.flow;
+    if (!S.flow) startFlow("Neuer Flow", { nodes: [], connections: [] }, "");
   }
 
   function addNodeFromPalette(type) {
-    if (!ensureFlow()) return;
+    ensureFlow();
     const g = graph();
     let from = null;
     let x = 80;
@@ -772,8 +784,14 @@
   let drag = null; // {mode: pan|node|connect, ...}
   let tempPath = null;
 
+  // Controls lying on the canvas (quick add, zoom) handle their own
+  // clicks: the canvas must not close them or capture the pointer.
+  function onOverlay(e) {
+    return !!e.target.closest(".flow-quickadd, .flow-zoom");
+  }
+
   stage.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !S.flow) return;
+    if (e.button !== 0 || !S.flow || onOverlay(e)) return;
     hideQuickAdd();
     const port = e.target.closest(".flow-port-out");
     const nodeBox = e.target.closest(".flow-node");
@@ -869,7 +887,7 @@
   });
 
   stage.addEventListener("wheel", (e) => {
-    if (!S.flow) return;
+    if (!S.flow || onOverlay(e)) return;
     e.preventDefault();
     if (e.ctrlKey || e.metaKey) {
       zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
@@ -881,7 +899,7 @@
   }, { passive: false });
 
   stage.addEventListener("dblclick", (e) => {
-    if (!S.flow || e.target.closest(".flow-node")) return;
+    if (!S.flow || onOverlay(e) || e.target.closest(".flow-node")) return;
     showQuickAdd(e.clientX, e.clientY, null);
   });
 
@@ -910,7 +928,7 @@
     }
     if (!type || !S.types[type]) return;
     e.preventDefault();
-    if (!ensureFlow()) return;
+    ensureFlow();
     const p = stagePoint(e.clientX, e.clientY);
     addNode(type, p.x - NODE_WIDTH / 2, p.y - 30, null);
   });
@@ -1429,8 +1447,9 @@
     });
     const renew = el("button", "is-small", "Neues Token");
     renew.type = "button";
-    renew.addEventListener("click", () => {
-      if (!window.confirm("Neues Token erzeugen? Die alte URL funktioniert nach dem Speichern nicht mehr.")) return;
+    renew.addEventListener("click", async () => {
+      const ok = await ask("Neues Token erzeugen? Die alte URL funktioniert nach dem Speichern nicht mehr.", { title: "Webhook-Token", confirm_label: "Neu erzeugen" });
+      if (!ok || findNode(node.id) !== node) return;
       pushUndo();
       node.params.webhook_token = randomToken();
       renderInspector();
@@ -1611,12 +1630,13 @@
       card.appendChild(icon(tpl.icon || "bolt"));
       card.appendChild(el("strong", "", tpl.name));
       card.appendChild(el("small", "", tpl.description));
-      card.addEventListener("click", () => {
+      card.addEventListener("click", async () => {
         $("dlg-new").close();
         const g = clone(tpl.graph);
         g.connections = g.connections || [];
         g.nodes.forEach((n) => { n.params = n.params || {}; });
-        newFlow(tpl.key === "blank" ? "Neuer Flow" : tpl.name, g, tpl.key === "blank" ? "" : tpl.description);
+        const opened = await newFlow(tpl.key === "blank" ? "Neuer Flow" : tpl.name, g, tpl.key === "blank" ? "" : tpl.description);
+        if (!opened) return;
         if (tpl.key !== "blank") toast("Vorlage geladen – rot markierte Pflichtfelder ergänzen und speichern.");
         setSideTab("palette");
       });
@@ -1643,7 +1663,7 @@
     try {
       const draft = await request("/ai-draft", { method: "POST", body: { prompt: prompt } });
       $("dlg-ai").close();
-      newFlow(draft.name, draft.graph, draft.description);
+      if (!(await newFlow(draft.name, draft.graph, draft.description))) return;
       toast(draft.warning ? "Entwurf geladen – bitte prüfen: " + draft.warning : "Entwurf geladen – prüfen, testen, speichern.", draft.warning ? "error" : "info");
     } catch (err) {
       status.textContent = err.message;
@@ -1743,7 +1763,7 @@
       await loadCatalog();
       const match = /^#flow-(\d+)$/.exec(location.hash);
       await loadFlows(match ? Number(match[1]) : 0);
-      if (!S.flow && S.flows.length && !match) openFlow(S.flows[0], true);
+      if (!S.flow && S.flows.length && !match) openFlow(S.flows[0]);
     } catch (e) {
       toast("Laden fehlgeschlagen: " + e.message, "error");
     }

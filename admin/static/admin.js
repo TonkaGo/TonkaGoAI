@@ -13,7 +13,30 @@
     setTimeout(function () { notice.hidden = true; }, 5000);
   }
 
-  window.tonkagoAI = { showNotice: showNotice };
+  // Asks in the studio's own dialog (bridge action "confirm"). The
+  // studio iframe is sandboxed without modals, so window.confirm is
+  // always false there; it only serves a page opened on its own.
+  function confirmDialog(message, options) {
+    if (window.parent === window) return Promise.resolve(window.confirm(message));
+    return new Promise(function (resolve) {
+      var nonce = Date.now() + "-" + Math.random().toString(36).slice(2);
+      function onReply(event) {
+        var data = event.data;
+        if (event.origin !== window.location.origin || event.source !== window.parent) return;
+        if (!data || data["tonkago-bridge"] !== true || data.reply !== nonce) return;
+        window.removeEventListener("message", onReply);
+        if (!data.ok) showNotice("Rückfrage nicht möglich: " + (data.message || "Studio antwortet nicht."));
+        resolve(data.ok === true && data.payload === true);
+      }
+      window.addEventListener("message", onReply);
+      window.parent.postMessage({
+        "tonkago-bridge": true, version: 1, action: "confirm", nonce: nonce,
+        payload: Object.assign({ message: message }, options || {})
+      }, window.location.origin);
+    });
+  }
+
+  window.tonkagoAI = { showNotice: showNotice, confirm: confirmDialog };
 
   // CSRF token cache (fetched once from /auth/me, reused for all writes)
   var csrfToken = null;
