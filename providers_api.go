@@ -265,7 +265,7 @@ func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer, err := provider.NewHTTPClient(0).Complete(r.Context(), target, provider.Complete{
-		System: "You are a connection test.", Prompt: "Reply with exactly: OK", MaxTokens: 10,
+		System: "You are a connection test.", Prompt: "Reply with exactly: OK", MaxTokens: 300,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})

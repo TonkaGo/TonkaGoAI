@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -43,13 +44,15 @@ const (
 	ExtraMaxTokensField = "max_tokens_field" // max_tokens | max_completion_tokens | none
 	ExtraTemperature    = "temperature"      // number to force, or "omit" (reasoning models)
 	ExtraAnthropicVer   = "anthropic_version"
+	ExtraThinking       = "thinking"        // on | off (empty: off for local models, as delivered otherwise)
+	ExtraTimeout        = "timeout_seconds" // time limit of one answer, 10 to 900
 	// ExtraImageAPI (image.go) selects the image API style.
 )
 
 // ExtraKeys lists the supported Extra settings for the UI.
 func ExtraKeys() []string {
 	return []string{ExtraChatPath, ExtraModelsPath, ExtraAuthHeader, ExtraAuthPrefix, ExtraQuery, ExtraHeaders,
-		ExtraMaxTokensField, ExtraTemperature, ExtraAnthropicVer, ExtraImageAPI}
+		ExtraMaxTokensField, ExtraTemperature, ExtraAnthropicVer, ExtraImageAPI, ExtraThinking, ExtraTimeout}
 }
 
 // DefaultTimeout bounds one completion. Local models (Colibri)
@@ -61,6 +64,23 @@ const DefaultTimeout = 45 * time.Second
 // PerCallTimeout is the hard ctx bound Complete applies on top of
 // the transport timeout, so callers without a deadline still finish.
 const PerCallTimeout = 50 * time.Second
+
+// LocalTimeout is the same bound for local models (kind "ollama"): they
+// write about 10 to 50 tokens per second.
+const LocalTimeout = 3 * time.Minute
+
+// AnswerTimeout is how long a call to the provider may take: the
+// provider's own setting, else the larger of its default and minimum
+// (what the task needs).
+func AnswerTimeout(config Config, minimum time.Duration) time.Duration {
+	if seconds, err := strconv.Atoi(strings.TrimSpace(config.Extra[ExtraTimeout])); err == nil && seconds > 0 {
+		return time.Duration(min(max(seconds, 10), 900)) * time.Second
+	}
+	if config.Kind == "ollama" {
+		return max(LocalTimeout, minimum)
+	}
+	return max(PerCallTimeout, minimum)
+}
 
 // NewHTTPClient builds a client with a request timeout (0 = default
 // DefaultTimeout).
@@ -86,15 +106,12 @@ func (c *HTTPClient) Complete(ctx context.Context, config Config, request Comple
 	if err := WaitForProvider(ctx, config.Name); err != nil {
 		return "", err
 	}
-	limit := PerCallTimeout
-	if request.Timeout > 0 {
-		limit = request.Timeout
-	}
+	limit := AnswerTimeout(config, request.Timeout)
 	callCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	text, usage, err := c.complete(callCtx, config, request)
 	if err != nil && callCtx.Err() == context.DeadlineExceeded {
-		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell überlastet oder ausgefallen)", config.Name, limit)
+		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell zu langsam, überlastet oder ausgefallen). Das Zeitlimit lässt sich beim Anbieter unter „Erweitert“ erhöhen", config.Name, limit)
 	}
 	if err == nil && meter != nil {
 		meter.Record(ctx, config, firstNonEmpty(request.Model, config.Model), completeUsage(usage, request, text))
@@ -177,11 +194,14 @@ type openAIMsg struct {
 	Content string `json:"content"`
 }
 
+type openAIChoice struct {
+	Message      openAIMsg `json:"message"`
+	FinishReason string    `json:"finish_reason"`
+}
+
 type openAIResponse struct {
-	Choices []struct {
-		Message openAIMsg `json:"message"`
-	} `json:"choices"`
-	Error *struct {
+	Choices []openAIChoice `json:"choices"`
+	Error   *struct {
 		Message string `json:"message"`
 	} `json:"error"`
 	Usage *struct {
@@ -219,7 +239,21 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 			payload["max_tokens"] = request.MaxTokens
 		}
 	}
-	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/chat/completions"), payload)
+	// Reasoning models think before they answer. On a local model that
+	// takes most of the time and can use up all tokens, so it is off there.
+	thinking := strings.TrimSpace(config.Extra[ExtraThinking])
+	thinkingOff := thinking == "off" || thinking == "" && config.Kind == "ollama"
+	if thinkingOff {
+		payload["reasoning_effort"] = "none"
+	}
+	target := endpoint(config, config.Extra[ExtraChatPath], "/chat/completions")
+	body, err := c.send(ctx, config, http.MethodPost, target, payload)
+	var status *statusError
+	if thinkingOff && errors.As(err, &status) && (status.Code == http.StatusBadRequest || status.Code == http.StatusUnprocessableEntity) {
+		// A server that does not know the switch answers without it.
+		delete(payload, "reasoning_effort")
+		body, err = c.send(ctx, config, http.MethodPost, target, payload)
+	}
 	if err != nil {
 		return "", Usage{}, fmt.Errorf("provider %q: %w", config.Name, err)
 	}
@@ -237,7 +271,11 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	if result.Usage != nil {
 		usage = Usage{InputTokens: result.Usage.PromptTokens, OutputTokens: result.Usage.CompletionTokens}
 	}
-	return stripThinking(result.Choices[0].Message.Content), usage, nil
+	text := stripThinking(result.Choices[0].Message.Content)
+	if text == "" && result.Choices[0].FinishReason == "length" {
+		return "", usage, fmt.Errorf("provider %q: Das Modell hat das Token-Limit erreicht, bevor es geantwortet hat. Beim Anbieter unter „Erweitert“ das Nachdenken ausschalten oder ein anderes Modell wählen", config.Name)
+	}
+	return text, usage, nil
 }
 
 // thinkBlock removes <think>…</think> reasoning that some open models
@@ -429,10 +467,18 @@ func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target,
 		if len(text) > 300 {
 			text = text[:300]
 		}
-		return nil, fmt.Errorf("returned %d: %s", resp.StatusCode, text)
+		return nil, &statusError{Code: resp.StatusCode, Text: text}
 	}
 	return raw, nil
 }
+
+// statusError is an answer outside 2xx.
+type statusError struct {
+	Code int
+	Text string
+}
+
+func (e *statusError) Error() string { return fmt.Sprintf("returned %d: %s", e.Code, e.Text) }
 
 func firstNonEmpty(values ...string) string {
 	for _, v := range values {

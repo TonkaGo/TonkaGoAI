@@ -46,13 +46,13 @@ var imagePresets = []struct {
 	Key, Label, Icon, Prompt string
 	NeedsMask                bool
 }{
-	{"enhance", "Qualität verbessern", "auto_fix_high",
+	{"enhance", "Improve quality", "auto_fix_high",
 		"Improve the photo quality: sharper details, balanced exposure, natural colors and less noise. Do not change the content, the people or the composition.", false},
-	{"remove-object", "Markiertes entfernen", "ink_eraser",
+	{"remove-object", "Remove marked area", "ink_eraser",
 		"Remove what is in the marked area and fill it naturally so that it matches the surroundings (background, light, texture). Change nothing else.", true},
-	{"replace-background", "Hintergrund ersetzen", "wallpaper",
+	{"replace-background", "Replace background", "wallpaper",
 		"Keep the main subject exactly as it is and replace the background with a clean, plain, light studio background.", false},
-	{"blur-background", "Hintergrund weichzeichnen", "blur_on",
+	{"blur-background", "Blur background", "blur_on",
 		"Keep the main subject sharp and unchanged and blur the background softly like a portrait photo with shallow depth of field.", false},
 }
 
@@ -63,9 +63,9 @@ func imageTools() []tonkago.ImageToolSpec {
 		presets = append(presets, tonkago.ImageToolPreset{Key: preset.Key, Label: preset.Label, Icon: preset.Icon, NeedsMask: preset.NeedsMask})
 	}
 	return []tonkago.ImageToolSpec{{
-		Key: "ai-image-edit", Label: "KI", Icon: "auto_awesome",
-		Description:    "Bild per Text mit KI bearbeiten",
-		Placeholder:    "Was soll sich ändern? z. B. „Himmel blauer, Person rechts entfernen“",
+		Key: "ai-image-edit", Label: "AI", Icon: "auto_awesome",
+		Description:    "Edit the image with text prompts",
+		Placeholder:    "What should change? e.g. “Bluer sky, remove the person on the right”",
 		ActionEndpoint: "/images/edit", Permission: anyOf(permImages), Presets: presets,
 	}}
 }

@@ -20,19 +20,19 @@ var BundleManifest = tonkago.BundleManifest{
 	// Fine-grained rights (permissions.go): one of them opens the KI
 	// area; every endpoint checks its own right, ai.manage includes all.
 	AnyPermissions:    aiPermissions,
-	PermissionGroup:   "KI",
+	PermissionGroup:   "AI",
 	PermissionCatalog: aiPermissionCatalog,
-	// The parent entry "ai" is the studio menu group "KI" (its overview
-	// page first); every section page hangs below it. The bundle page
+	// Labels are English; labels.go has the translations. The parent
+	// entry "ai" is the studio menu group (its overview "AI Studio" first); every section page hangs below it. The bundle page
 	// keeps its own section tabs as well.
 	Navigation: []tonkago.BundleNavigationItem{
-		{Key: "ai", Label: "KI", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
-		{Key: "ai-providers", Label: "Anbieter", Icon: "hub", Parent: "ai", Route: "/admin/plugins/ai/providers", Permission: "ai.providers|ai.manage"},
-		{Key: "ai-translate", Label: "Übersetzung", Icon: "translate", Parent: "ai", Route: "/admin/plugins/ai/translate", Permission: "ai.translate|ai.manage"},
-		{Key: "ai-generate", Label: "Seitenbau", Icon: "web", Parent: "ai", Route: "/admin/plugins/ai/generate", Permission: "ai.content|ai.manage"},
-		{Key: "ai-checks", Label: "Seitenprüfung", Icon: "fact_check", Parent: "ai", Route: "/admin/plugins/ai/checks", Permission: "ai.check|ai.manage"},
-		{Key: "ai-automations", Label: "Automatisierungen", Icon: "bolt", Parent: "ai", Route: "/admin/plugins/ai/automations", Permission: "ai.automations|ai.manage"},
-		{Key: "ai-usage", Label: "Verbrauch & Limits", Icon: "data_usage", Parent: "ai", Route: "/admin/plugins/ai/usage"},
+		{Key: "ai", Label: "AI", PageLabel: "AI Studio", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
+		{Key: "ai-providers", Label: "Providers", Icon: "hub", Parent: "ai", Route: "/admin/plugins/ai/providers", Permission: "ai.providers|ai.manage"},
+		{Key: "ai-translate", Label: "Translation", Icon: "translate", Parent: "ai", Route: "/admin/plugins/ai/translate", Permission: "ai.translate|ai.manage"},
+		{Key: "ai-generate", Label: "Page builder", Icon: "web", Parent: "ai", Route: "/admin/plugins/ai/generate", Permission: "ai.content|ai.manage"},
+		{Key: "ai-checks", Label: "Page check", Icon: "fact_check", Parent: "ai", Route: "/admin/plugins/ai/checks", Permission: "ai.check|ai.manage"},
+		{Key: "ai-automations", Label: "Automations", Icon: "bolt", Parent: "ai", Route: "/admin/plugins/ai/automations", Permission: "ai.automations|ai.manage"},
+		{Key: "ai-usage", Label: "Usage & limits", Icon: "data_usage", Parent: "ai", Route: "/admin/plugins/ai/usage"},
 	},
 	Routes: []tonkago.BundleRoute{
 		{Method: "GET", Path: "/admin/plugins/ai"},
@@ -77,6 +77,10 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/actions/check-page"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-object"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/check-object"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/build-page"},
+		{Method: "GET", Path: "/admin/plugins/ai/actions/build-page/history"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/theme-dev"},
+		{Method: "GET", Path: "/admin/plugins/ai/actions/theme-dev/history"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/rewrite"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/correct"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/shorten"},

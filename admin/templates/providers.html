@@ -106,6 +106,15 @@
           </select>
         </div>
         <div class="studio-field"><label for="prov-x-temperature">Temperatur</label><input type="text" id="prov-x-temperature" data-extra="temperature" placeholder="leer = je Aufgabe, omit = nie senden"></div>
+        <div class="studio-field"><label for="prov-x-timeout">Zeitlimit pro Antwort (Sekunden)</label><input type="text" inputmode="numeric" id="prov-x-timeout" data-extra="timeout_seconds" placeholder="leer = automatisch (lokal 180)"></div>
+        <div class="studio-field">
+          <label for="prov-x-thinking">Nachdenken (Reasoning-Modelle)</label>
+          <select id="prov-x-thinking" data-extra="thinking">
+            <option value="">automatisch (lokale Modelle: aus)</option>
+            <option value="off">aus (schneller)</option>
+            <option value="on">an</option>
+          </select>
+        </div>
         <div class="studio-field"><label for="prov-x-anthropic_version">anthropic-version</label><input type="text" id="prov-x-anthropic_version" data-extra="anthropic_version" placeholder="2023-06-01"></div>
         <div class="studio-field">
           <label for="prov-x-image_api">Bild-API (Aufgabe „Bild“)</label>

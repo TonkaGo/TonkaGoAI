@@ -24,7 +24,10 @@ import (
 // through bundle.Host with the access of the requesting studio user
 // (host.AccessFromRequest): documents, editables and languages too,
 // and translated via generated drafts, never published automatically.
-const actionsAssistantTimeout = 55 * time.Second
+const actionsAssistantTimeout = 50 * time.Second
+
+// completeTotalTimeout bounds a call over all fallback providers.
+const completeTotalTimeout = 10 * time.Minute
 
 type elementRequest struct {
 	Kind string `json:"kind"`
@@ -52,8 +55,12 @@ func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
 		b.generateTextAction(w, r)
 	case "build-page":
 		b.buildPage(w, r)
+	case "build-page/history":
+		b.panelHistory(w, r, panelContent)
 	case "theme-dev":
 		b.themeDev(w, r)
+	case "theme-dev/history":
+		b.panelHistory(w, r, panelTheme)
 	default:
 		http.NotFound(w, r)
 	}
@@ -90,6 +97,12 @@ func writeActionMessage(w http.ResponseWriter, message string) {
 // are part of the prompt for editables; object translations pass the
 // plain text) — cache misses fall through to the provider.
 func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, maxTokens int) (string, error) {
+	return b.completeWithin(ctx, task, system, prompt, maxTokens, actionsAssistantTimeout)
+}
+
+// completeWithin is complete for tasks whose answer takes longer: every
+// provider gets at least timeout (provider.AnswerTimeout).
+func (b *aiBundle) completeWithin(ctx context.Context, task, system, prompt string, maxTokens int, timeout time.Duration) (string, error) {
 	if task == provider.TaskTranslate {
 		if cached, ok := b.cachedTranslation(ctx, prompt); ok {
 			return cached, nil
@@ -103,7 +116,7 @@ func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, ma
 	if len(candidates) == 0 {
 		return "", fmt.Errorf("Kein Anbieter für die Aufgabe %q konfiguriert.", task)
 	}
-	ctx, cancel := context.WithTimeout(ctx, actionsAssistantTimeout)
+	ctx, cancel := context.WithTimeout(ctx, completeTotalTimeout)
 	defer cancel()
 	// Fallback chain: when a provider fails (down, quota, timeout), the
 	// next candidate for the task answers instead.
@@ -114,7 +127,7 @@ func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, ma
 			break
 		}
 		answer, cerr := provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
-			System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens,
+			System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens, Timeout: timeout,
 		})
 		if cerr == nil {
 			result = answer

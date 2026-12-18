@@ -118,18 +118,22 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to load AI template", http.StatusInternalServerError)
 		return
 	}
+	// The host names the studio language of the user.
+	language := orDefault(r.Header.Get("X-Tonkago-Language"), "de")
 	var output bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&output, "layout.html", map[string]any{
+		"Title":   translateLabel(language, "AI"),
+		"Lang":    language,
 		"Version": BundleManifest.Version,
 		"Section": section,
 		"Tabs": visibleTabs(func(permission string) bool { return b.can(r, permission) }, []aiTab{
-			{Key: "overview", Label: "Übersicht", Icon: "grid_view", Route: "/admin/plugins/ai"},
-			{Key: "providers", Label: "Anbieter", Icon: "settings", Route: "/admin/plugins/ai/providers"},
-			{Key: "translate", Label: "Übersetzung", Icon: "translate", Route: "/admin/plugins/ai/translate"},
-			{Key: "generate", Label: "Seitenbau", Icon: "auto_awesome", Route: "/admin/plugins/ai/generate"},
-			{Key: "checks", Label: "Seitenprüfung", Icon: "fact_check", Route: "/admin/plugins/ai/checks"},
-			{Key: "automations", Label: "Automatisierungen", Icon: "bolt", Route: "/admin/plugins/ai/automations"},
-			{Key: "usage", Label: "Verbrauch & Limits", Icon: "data_usage", Route: "/admin/plugins/ai/usage"},
+			{Key: "overview", Label: translateLabel(language, "Overview"), Icon: "grid_view", Route: "/admin/plugins/ai"},
+			{Key: "providers", Label: translateLabel(language, "Providers"), Icon: "settings", Route: "/admin/plugins/ai/providers"},
+			{Key: "translate", Label: translateLabel(language, "Translation"), Icon: "translate", Route: "/admin/plugins/ai/translate"},
+			{Key: "generate", Label: translateLabel(language, "Page builder"), Icon: "auto_awesome", Route: "/admin/plugins/ai/generate"},
+			{Key: "checks", Label: translateLabel(language, "Page check"), Icon: "fact_check", Route: "/admin/plugins/ai/checks"},
+			{Key: "automations", Label: translateLabel(language, "Automations"), Icon: "bolt", Route: "/admin/plugins/ai/automations"},
+			{Key: "usage", Label: translateLabel(language, "Usage & limits"), Icon: "data_usage", Route: "/admin/plugins/ai/usage"},
 		}),
 	}); err != nil {
 		http.Error(w, "failed to render AI page", http.StatusInternalServerError)

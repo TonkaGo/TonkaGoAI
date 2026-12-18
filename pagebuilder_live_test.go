@@ -57,7 +57,7 @@ func TestPageBuilderLive(t *testing.T) {
 			defer cancel()
 			started := time.Now()
 			raw, err := provider.NewHTTPClient(2*time.Minute).Complete(ctx, config, provider.Complete{
-				System: pageBuilderSystemPrompt, Prompt: pageBuilderPrompt(req, doc, catalog, current, 0), Temperature: 0.4, MaxTokens: 2500,
+				System: pageBuilderSystemPrompt, Prompt: pageBuilderPrompt(req, doc, catalog, current, nil, 0), Temperature: 0.4, MaxTokens: 2500,
 			})
 			if err != nil {
 				t.Fatalf("model: %v", err)
@@ -73,4 +73,42 @@ func TestPageBuilderLive(t *testing.T) {
 			tt.check(t, answer, built, blocked)
 		})
 	}
+}
+
+// TestPageBuilderLiveDevelops sends several requests one after the other:
+// every one changes what it names and keeps the rest.
+func TestPageBuilderLiveDevelops(t *testing.T) {
+	baseURL := os.Getenv("TONKAGO_AI_LIVE_URL")
+	if baseURL == "" {
+		t.Skip("TONKAGO_AI_LIVE_URL not set")
+	}
+	config := provider.Config{Name: "live", Kind: "ollama", BaseURL: baseURL, Model: os.Getenv("TONKAGO_AI_LIVE_MODEL")}
+	doc := &aiDocument{ID: 4, Path: "/cafe", Type: "document", Language: "de"}
+	var current []pageBuilderStored
+	for _, prompt := range []string{
+		"Baue eine Startseite für ein Café: Überschrift, ein Absatz Begrüßung, ein Absatz über die Kuchen.",
+		"Ergänze am Ende einen Absatz mit den Öffnungszeiten: täglich 8 bis 18 Uhr.",
+		"Ändere die Überschrift in: Café Morgenrot",
+	} {
+		req := pageBuilderRequest{ID: doc.ID, Prompt: prompt, Area: "content", Language: "de"}
+		started := time.Now()
+		raw, err := provider.NewHTTPClient(0).Complete(t.Context(), config, provider.Complete{
+			System: pageBuilderSystemPrompt, Prompt: pageBuilderPrompt(req, doc, editCatalog, current, nil, 0), Temperature: 0.4, MaxTokens: 4000, Timeout: pageBuilderTimeout,
+		})
+		if err != nil {
+			t.Fatalf("model: %v", err)
+		}
+		answer, err := parsePageBuilderAnswer(raw)
+		if err != nil {
+			t.Fatalf("parse: %v\n%s", err, raw)
+		}
+		built, blocked := pageBuilderBuild(answer, editCatalog, current, 0)
+		t.Logf("%s: %s, verworfen %d, %s", time.Since(started).Round(time.Millisecond), pageBuilderDiff(current, built), blocked, answer.Message)
+		if len(built) < len(current) {
+			t.Errorf("%q removed blocks: %d -> %d", prompt, len(current), len(built))
+		}
+		current = built
+	}
+	out, _ := json.MarshalIndent(current, "", "  ")
+	t.Logf("%s", out)
 }

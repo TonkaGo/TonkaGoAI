@@ -116,9 +116,10 @@ func TestIntegrationDeclaration(t *testing.T) {
 	if !strings.Contains(js, "translate-page") || !strings.Contains(js, "/actions/rewrite") {
 		t.Fatalf("generated module misses actions: %.200s", js)
 	}
+	// Only the history of the assistant is read with GET.
 	for _, route := range BundleManifest.Routes {
-		if strings.HasPrefix(route.Path, "/admin/plugins/ai/actions/") && route.Method != "POST" {
-			t.Fatalf("action route %s must be POST", route.Path)
+		if strings.HasPrefix(route.Path, "/admin/plugins/ai/actions/") && (route.Method != "POST") != strings.HasSuffix(route.Path, "/history") {
+			t.Fatalf("action route %s has method %s", route.Path, route.Method)
 		}
 	}
 }

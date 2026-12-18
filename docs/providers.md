@@ -79,6 +79,8 @@ sie zur Auswahl an.
 | `headers` | zusätzliche Header, eine Zeile `Name: Wert` pro Header (keine Geheimnisse, sie liegen unverschlüsselt; der Key-Header wird danach gesetzt und gewinnt) |
 | `max_tokens_field` | `max_tokens` (Standard), `max_completion_tokens` (neuere OpenAI-Modelle) oder `none` |
 | `temperature` | feste Temperatur (Zahl) oder `omit` für Modelle, die keine annehmen |
+| `timeout_seconds` | Zeitlimit einer Antwort, 10 bis 900 Sekunden. Leer: 50 Sekunden, bei lokalen Modellen (`ollama`) 180, im Seitenbau mindestens 240 |
+| `thinking` | Nachdenken von Reasoning-Modellen: `on` oder `off`. Leer: bei lokalen Modellen aus, weil es dort den grössten Teil der Zeit und der Tokens braucht |
 | `anthropic_version` | Wert des `anthropic-version`-Headers (Standard `2023-06-01`) |
 | `image_api` | Bild-API für die Aufgabe `image`: `openai` (Standard), `gemini`, `chat` |
 

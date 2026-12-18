@@ -8,7 +8,7 @@ import (
 	"github.com/tonkago/tonkago/bundle"
 )
 
-// Fine-grained AI rights (roles editor group "KI"). ai.manage is the
+// Fine-grained AI rights (roles editor group "AI"). ai.manage is the
 // full right and includes every other one; ai.code additionally needs
 // admin rights while the code lock (setting code_admin_only, default
 // on) is active.
@@ -29,14 +29,14 @@ var aiPermissions = []string{permManage, permProviders, permTranslate, permConte
 
 // aiPermissionCatalog describes the rights for the roles editor.
 var aiPermissionCatalog = []tonkago.BundlePermission{
-	{Key: permManage, Label: "KI vollständig verwalten", Description: "Alle KI-Funktionen, Verbrauch aller Benutzer und Limits. Code nur zusätzlich mit Admin-Recht, solange die Code-Sperre aktiv ist."},
-	{Key: permProviders, Label: "KI-Anbieter verwalten", Description: "Anbieter, Modelle und API-Keys einrichten und testen."},
-	{Key: permTranslate, Label: "Mit KI übersetzen", Description: "Seiten, Objekte und Texte übersetzen lassen."},
-	{Key: permContent, Label: "Inhalte mit KI schreiben", Description: "Texte umschreiben, kürzen, erweitern, generieren und Seiten mit Inhalten füllen. Kein Code."},
-	{Key: permCheck, Label: "Seiten mit KI prüfen", Description: "Seitenprüfung und Prüfen einzelner Seiten und Objekte."},
-	{Key: permAutomations, Label: "KI-Automationen", Description: "Automationen anlegen, bearbeiten und starten."},
-	{Key: permImages, Label: "Bilder mit KI bearbeiten", Description: "KI-Werkzeug im Bild-Editor (speichern braucht zusätzlich das Speichern-Recht auf das Asset)."},
-	{Key: permCode, Label: "Code mit KI schreiben", Description: "Layout, Seiten-Templates, Theme-CSS/JS und Bricks von der KI erzeugen lassen. Bei aktiver Code-Sperre nur für Admins."},
+	{Key: permManage, Label: "Manage AI completely", Description: "All AI functions, usage of all users and limits. Code additionally needs admin rights while the code lock is active."},
+	{Key: permProviders, Label: "Manage AI providers", Description: "Set up and test providers, models and API keys."},
+	{Key: permTranslate, Label: "Translate with AI", Description: "Translate pages, objects and texts."},
+	{Key: permContent, Label: "Write content with AI", Description: "Rewrite, shorten, extend and generate texts and fill pages with content. No code."},
+	{Key: permCheck, Label: "Check pages with AI", Description: "Page check and checks of single pages and objects."},
+	{Key: permAutomations, Label: "AI automations", Description: "Create, edit and start automations."},
+	{Key: permImages, Label: "Edit images with AI", Description: "AI tool in the image editor (saving also needs the save right on the asset)."},
+	{Key: permCode, Label: "Write code with AI", Description: "Let the AI create layout, page templates, theme CSS/JS and bricks. Only for admins while the code lock is active."},
 }
 
 // anyOf is the permission expression "key or ai.manage" for studio
@@ -92,9 +92,9 @@ func requiredPermission(path, method string) string {
 			return permTranslate
 		case "check-page", "check-object":
 			return permCheck
-		case "rewrite", "correct", "shorten", "expand", "generate", "build-page":
+		case "rewrite", "correct", "shorten", "expand", "generate", "build-page", "build-page/history":
 			return permContent
-		case "theme-dev":
+		case "theme-dev", "theme-dev/history":
 			return permCode
 		}
 	}
@@ -136,7 +136,7 @@ func (b *aiBundle) authorize(w http.ResponseWriter, r *http.Request) (*http.Requ
 func permissionLabel(permission string) string {
 	for _, entry := range aiPermissionCatalog {
 		if entry.Key == permission {
-			return entry.Label
+			return translateLabel("de", entry.Label)
 		}
 	}
 	return permission

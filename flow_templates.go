@@ -134,7 +134,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bitte beschreiben, was der Flow tun soll.", http.StatusBadRequest)
 		return
 	}
-	answer, err := b.complete(r.Context(), provider.TaskAutomate, aiDraftSystemPrompt(), "Aufgabe:\n"+truncateRunes(req.Prompt, 4000), 3000)
+	answer, err := b.completeWithin(r.Context(), provider.TaskAutomate, aiDraftSystemPrompt(), "Aufgabe:\n"+truncateRunes(req.Prompt, 4000), 3000, pageBuilderTimeout)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return

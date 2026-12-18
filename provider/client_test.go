@@ -22,9 +22,7 @@ func TestHTTPClientCompleteOpenAI(t *testing.T) {
 			t.Errorf("unexpected model: %s", req.Model)
 		}
 		resp := openAIResponse{
-			Choices: []struct {
-				Message openAIMsg `json:"message"`
-			}{
+			Choices: []openAIChoice{
 				{Message: openAIMsg{Role: "assistant", Content: "Hello!"}},
 			},
 		}
@@ -138,9 +136,7 @@ func TestHTTPClientCompleteNoModel(t *testing.T) {
 
 func TestHTTPClientCompleteEmptyResponse(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		resp := openAIResponse{Choices: []struct {
-			Message openAIMsg `json:"message"`
-		}{}}
+		resp := openAIResponse{Choices: []openAIChoice{}}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(resp)
 	}))

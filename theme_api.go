@@ -224,6 +224,7 @@ type themeRequest struct {
 	Prompt   string `json:"prompt"`
 	Action   string `json:"action"`
 	Proposal string `json:"proposal"`
+	Run      string `json:"run"`
 	History  []struct {
 		Role string `json:"role"`
 		Text string `json:"text"`
@@ -344,14 +345,23 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 		actionError(w, err)
 		return
 	}
+	record := func(answer, proposalID string, failed bool) {
+		b.logPanel(ctx, panelLogEntry{
+			Panel: panelTheme, DocumentID: doc.ID, UserID: access.UserID(), Run: req.Run,
+			Prompt: req.Prompt, Answer: answer, Failed: failed, ProposalID: proposalID,
+		})
+	}
 	raw, err := b.completeLong(ctx, provider.TaskGenerate, themeSystemPrompt, prompt, 16000, themeTimeout)
 	if err != nil {
+		record(err.Error(), "", true)
 		actionError(w, err)
 		return
 	}
 	answer, err := parseThemeAnswer(raw)
 	if err != nil {
-		writeActionError(w, http.StatusBadGateway, "Die KI-Antwort war kein gültiges Ergebnis. Bitte den Auftrag präziser formulieren.")
+		const invalid = "Die KI-Antwort war kein gültiges Ergebnis. Bitte den Auftrag präziser formulieren."
+		record(invalid, "", true)
+		writeActionError(w, http.StatusBadGateway, invalid)
 		return
 	}
 	message := pageBuilderPlain(answer.Message, 500)
@@ -372,7 +382,9 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 		if len(problems) > 0 {
 			message = strings.TrimSpace(message + "\nVerworfen: " + strings.Join(problems, "; "))
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"message": orDefault(message, "Keine Änderung nötig."), "changed": false})
+		message = orDefault(message, "Keine Änderung nötig.")
+		record(message, "", false)
+		writeJSON(w, http.StatusOK, map[string]any{"message": message, "changed": false})
 		return
 	}
 	review := b.themeReview(ctx, req.Prompt, proposed)
@@ -394,8 +406,10 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	if blocked {
 		summary = "Die Sicherheitsprüfung hat den Vorschlag gesperrt; er kann nicht übernommen werden."
 	}
+	message = strings.TrimSpace(message + "\n" + summary)
+	record(message, proposal.ID, false)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"message":  strings.TrimSpace(message + "\n" + summary),
+		"message":  message,
 		"changed":  false,
 		"proposal": themeView(proposal),
 	})
@@ -622,6 +636,10 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		writeActionError(w, http.StatusNotFound, "Vorschlag nicht gefunden.")
 		return
 	}
+	// Decisions are part of the history (no request text).
+	record := func(answer string) {
+		b.logPanel(ctx, panelLogEntry{Panel: panelTheme, DocumentID: proposal.DocumentID, UserID: access.UserID(), Answer: answer})
+	}
 	switch req.Action {
 	case "discard":
 		if proposal.Status != "pending" {
@@ -633,6 +651,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 			actionError(w, err)
 			return
 		}
+		record("Vorschlag verworfen.")
 		writeJSON(w, http.StatusOK, map[string]any{"message": "Vorschlag verworfen.", "changed": false, "proposal": themeView(proposal)})
 		return
 	case "apply":
@@ -695,6 +714,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		actionError(w, err)
 		return
 	}
+	record(message)
 	writeJSON(w, http.StatusOK, map[string]any{"message": message, "changed": true, "proposal": themeView(proposal)})
 }
 
@@ -878,7 +898,7 @@ func (b *aiBundle) completeLong(ctx context.Context, task, system, prompt string
 			return "", fmt.Errorf("Kein Anbieter für die Aufgabe %q konfiguriert.", task)
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, timeout+5*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, provider.AnswerTimeout(cfg, timeout)+5*time.Second)
 	defer cancel()
 	return provider.NewHTTPClient(timeout).Complete(ctx, cfg, provider.Complete{
 		System: system, Prompt: prompt, Temperature: 0.2, MaxTokens: maxTokens, Timeout: timeout,

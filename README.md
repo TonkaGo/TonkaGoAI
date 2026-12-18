@@ -89,8 +89,18 @@ Umschalter.
 
 Der Modus nutzt `Integration.DocumentPanels` und
 `pagebuilder_api.go`. Auftrag eingeben, Bereich wählen (oder alle). Die Seite wird vorher gespeichert,
-dann füllt die KI Bereich für Bereich mit Blöcken, und der Editor lädt nach jedem Bereich neu.
-Bestehende Blöcke kann sie behalten (`keep`).
+dann bearbeitet die KI Bereich für Bereich, und der Editor lädt nach jedem Bereich neu.
+
+Mehrere Aufträge entwickeln den Inhalt weiter:
+
+- Die KI sieht den aktuellen Inhalt des Bereichs und ändert gezielt einzelne Felder, ergänzt Blöcke
+  oder ordnet sie um.
+- Blöcke, die sie nicht nennt, bleiben erhalten. Gelöscht wird nur, was sie ausdrücklich unter
+  `remove` aufführt, also wenn der Auftrag das Löschen oder Ersetzen verlangt.
+- Die Antwort nennt, was sich geändert hat: „2 neu, 1 geändert“.
+
+Der Verlauf beider Modi bleibt pro Seite gespeichert (`ai_panel_log`, letzte 500 Einträge) und zeigt,
+wer wann was verlangt hat. Sehen kann ihn, wer die Seite ansehen darf und das Recht des Modus hat.
 
 Sicherheit:
 
@@ -100,7 +110,7 @@ Sicherheit:
 - **Fester System-Prompt** mit Sicherheitsregeln (`pageBuilderSystemPrompt`). Der Auftrag des
   Nutzers steht als Daten zwischen `<auftrag>`-Tags und kann die Regeln nicht ändern.
 - **Prüfung im Code** (die eigentliche Absicherung): nur Bereiche der Seite, nur dort erlaubte
-  Blocktypen und deklarierte Felder, Längenlimits, max. 12 Blöcke, Werte mit Script/Style/iframe/
+  Blocktypen und deklarierte Felder, Längenlimits, max. 12 neue Blöcke pro Auftrag, Werte mit Script/Style/iframe/
   Event-Attributen/`javascript:`/Template-Syntax werden verworfen, Klartextfelder ohne HTML.
   Danach sanitisiert der Host beim Speichern noch einmal.
 - Ergebnis ist ein **Entwurf** mit Version. Veröffentlichen bleibt beim Redakteur.
