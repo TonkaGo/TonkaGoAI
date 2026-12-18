@@ -28,7 +28,13 @@ Studio-Modul aus der Deklaration des Bundles.
 3. **Website-Prüfung** — Eigener Crawler über die Dokumentstruktur:
    tote interne Links, fehlende SEO-Titel/-Beschreibungen, leere
    Text-Editables, kaputte Bild-Referenzen, fehlende Alt-Texte,
-   mehrere H1. Bericht mit Schweregrad und Code.
+   mehrere H1, fehlende Sprachversionen. Bericht mit Schweregrad und
+   Code.
+   - Jeder Befund öffnet die Seite im Studio.
+   - Fehlende SEO-Titel, -Beschreibungen, Alt-Texte und leere Texte
+     lassen sich direkt für alle Sprachversionen ergänzen, selbst oder
+     mit KI-Vorschlägen.
+   Details: [docs/checks.md](docs/checks.md).
 4. **Automatisierungen (Knoten-Editor im n8n-Stil)** — Vollbreiter
    Canvas mit Drag & Drop, Zoom, Schnellsuche, Undo/Redo, Variablen-
    Auswahl, Testlauf und Lauf-Protokoll.
