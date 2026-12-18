@@ -205,3 +205,7 @@ schließt alle ein, Administratoren haben alles. `ai.code` braucht bei
 aktiver Code-Sperre zusätzlich Admin-Rechte. Ohne Recht, über dem Limit
 oder ohne konfigurierten Anbieter startet keine KI-Aktion. Details:
 [docs/permissions.md](docs/permissions.md).
+
+## Lizenz
+
+**PolyForm Shield 1.0.0** – siehe [LICENSE](LICENSE). Kommerzielle Nutzung erlaubt, Konkurrenzprodukte untersagt. Der Name "TonkaGo" ist Marke, siehe [TRADEMARK.md](TRADEMARK.md).
