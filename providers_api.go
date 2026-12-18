@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
@@ -38,7 +39,7 @@ func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.replace(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/presets"):
-		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks()})
+		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks(), "file": fileState()})
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/test"):
 		a.test(w, r)
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/models"):
@@ -60,6 +61,43 @@ type providerResponse struct {
 	Disabled  bool              `json:"disabled,omitempty"`
 	Priority  int               `json:"priority"`
 	HasAPIKey bool              `json:"has_api_key"`
+	// Source is "file" for read-only providers of the project file.
+	Source string `json:"source,omitempty"`
+	// Problem tells why a provider is not used.
+	Problem string `json:"problem,omitempty"`
+}
+
+// fileState describes the providers file for the hint on the page.
+func fileState() map[string]any {
+	path := providersFilePath()
+	state := map[string]any{"path": path, "found": providersFileVersion(path) != ""}
+	if _, err := loadProvidersFile(path); err != nil {
+		state["error"] = err.Error()
+	}
+	return state
+}
+
+// providerList is the stored providers (they keep their order) followed
+// by those of the project file.
+func providerList(stored []provider.Config, fromFile []fileProvider) []providerResponse {
+	names := map[string]bool{}
+	for _, item := range fromFile {
+		names[item.Name] = true
+	}
+	list := make([]providerResponse, 0, len(stored)+len(fromFile))
+	for _, item := range stored {
+		entry := toResponse(item)
+		if names[item.Name] {
+			entry.Problem = "wird durch den gleichnamigen Anbieter der Projektdatei ersetzt"
+		}
+		list = append(list, entry)
+	}
+	for _, item := range fromFile {
+		entry := toResponse(item.Config)
+		entry.Source, entry.Problem = "file", item.Problem
+		list = append(list, entry)
+	}
+	return list
 }
 
 func toResponse(c provider.Config) providerResponse {
@@ -87,11 +125,8 @@ func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	resp := make([]providerResponse, len(cfg.Providers))
-	for i, p := range cfg.Providers {
-		resp[i] = toResponse(p)
-	}
-	writeJSON(w, http.StatusOK, resp)
+	fromFile, _ := loadProvidersFile(providersFilePath()) // error: fileState
+	writeJSON(w, http.StatusOK, providerList(cfg.Providers, fromFile))
 }
 
 // providerInput is one provider as the dialog sends it. An empty
@@ -142,9 +177,16 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	fromFile, _ := loadProvidersFile(providersFilePath())
 	providers := make([]provider.Config, 0, len(req.Providers))
 	for _, in := range req.Providers {
 		cfg := resolveInput(current.Providers, in)
+		inFile := slices.ContainsFunc(fromFile, func(p fileProvider) bool { return p.Name == cfg.Name })
+		known := slices.ContainsFunc(current.Providers, func(p provider.Config) bool { return p.Name == cfg.Name })
+		if inFile && !known {
+			http.Error(w, cfg.Name+": Dieser Name ist in der Projektdatei vergeben.", http.StatusBadRequest)
+			return
+		}
 		if err := provider.Validate(cfg); err != nil {
 			http.Error(w, cfg.Name+": "+err.Error(), http.StatusBadRequest)
 			return
@@ -162,11 +204,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	// The next AI call reads the new configuration.
 	a.bundle.resetRegistry()
-	resp := make([]providerResponse, len(cfg.Providers))
-	for i, p := range cfg.Providers {
-		resp[i] = toResponse(p)
-	}
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, providerList(cfg.Providers, fromFile))
 }
 
 type testResponse struct {
@@ -204,7 +242,14 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 		}
 		return target, true
 	}
-	for _, p := range cfg.Providers {
+	fromFile, _ := loadProvidersFile(providersFilePath())
+	for _, p := range fromFile {
+		if p.Name == req.Name && p.Problem != "" {
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: p.Problem})
+			return provider.Config{}, false
+		}
+	}
+	for _, p := range mergeProviders(fromFile, cfg.Providers) {
 		if p.Name == req.Name {
 			return p, true
 		}

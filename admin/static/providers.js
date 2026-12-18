@@ -55,6 +55,7 @@
       presets = meta.presets || [];
       fillPresets();
       renderTable();
+      showFile(meta.file);
     } catch (e) {
       tbody.textContent = "";
       const tr = el("tr");
@@ -63,6 +64,19 @@
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
+  }
+
+  // Hint on the providers file of the project (docs/providers.md).
+  function showFile(file) {
+    const box = $("prov-file");
+    if (!file || !box) return;
+    box.hidden = false;
+    box.classList.toggle("is-problem", !!file.error);
+    box.textContent = file.error
+      ? "Projektdatei ignoriert: " + file.error
+      : file.found
+        ? "Anbieter aus " + file.path + " werden in der Datei geändert, nicht hier."
+        : "Für Entwickler: Anbieter lassen sich auch in " + file.path + " mit dem Projekt ausliefern.";
   }
 
   function fillPresets() {
@@ -87,17 +101,23 @@
     }
     providers.slice().map((p, i) => ({ p, i })).sort((a, b) => b.p.priority - a.p.priority).forEach(({ p, i }) => {
       const tr = el("tr");
-      tr.appendChild(el("td", "", p.name));
+      const name = el("td", "", p.name);
+      if (p.source === "file") name.appendChild(el("small", "hint provider-note", "aus der Projektdatei"));
+      if (p.problem) name.appendChild(el("small", "provider-note is-problem", "Nicht aktiv: " + p.problem));
+      tr.appendChild(name);
       tr.appendChild(el("td", "", kindNames[p.kind] || p.kind));
       tr.appendChild(el("td", "", p.model || "—"));
       tr.appendChild(el("td", "", p.tasks && p.tasks.length ? p.tasks.map((t) => taskNames[t] || t).join(", ") : "alle (Rückfall)"));
       tr.appendChild(el("td", "", String(p.priority || 0)));
       const status = el("td", "");
-      status.appendChild(el("span", "provider-pill " + (p.disabled ? "is-off" : "is-on"), p.disabled ? "aus" : "aktiv"));
+      status.appendChild(el("span", "provider-pill " + (p.disabled || p.problem ? "is-off" : "is-on"), p.disabled || p.problem ? "aus" : "aktiv"));
       status.appendChild(el("span", "provider-pill " + (p.has_api_key ? "is-key" : "is-nokey"), p.has_api_key ? "Key gesetzt" : "ohne Key"));
       tr.appendChild(status);
       const actions = el("td", "provider-actions");
-      [["Bearbeiten", () => openDialog(i)], ["Testen", () => testSaved(i, actions)], ["Löschen", () => removeProvider(i)]].forEach(([label, fn]) => {
+      const buttons = p.source === "file"
+        ? [["Testen", () => testSaved(i, actions)]]
+        : [["Bearbeiten", () => openDialog(i)], ["Testen", () => testSaved(i, actions)], ["Löschen", () => removeProvider(i)]];
+      buttons.forEach(([label, fn]) => {
         const b = el("button", "is-small" + (label === "Löschen" ? " danger" : ""), label);
         b.type = "button";
         b.addEventListener("click", fn);
@@ -183,10 +203,12 @@
   function payloadFor(list) {
     // Saved entries are sent with previous_name so the server keeps
     // their stored keys (the browser never knows them).
-    return list.map((p) => {
+    // Providers of the project file are read-only and not sent.
+    return list.filter((p) => p.source !== "file").map((p) => {
       if (p.previous_name !== undefined || p.api_key !== undefined || p.clear_api_key) return p;
       const copy = Object.assign({}, p);
       delete copy.has_api_key;
+      delete copy.problem;
       copy.previous_name = p.name;
       return copy;
     });

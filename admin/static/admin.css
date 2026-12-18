@@ -52,6 +52,8 @@
 .provider-advanced { margin: var(--tonkago-space-2) 0; }
 .provider-advanced summary { cursor: pointer; font-weight: 600; margin-bottom: var(--tonkago-space-2); }
 .provider-pill { display: inline-block; margin: 0 4px 2px 0; padding: 1px 8px; border-radius: var(--tonkago-radius-pill); font-size: var(--tonkago-font-size-sm); background: var(--tonkago-color-surface-alt); }
+.provider-note { display: block; font-size: var(--tonkago-font-size-sm); }
+.provider-note.is-problem, #prov-file.is-problem { color: var(--tonkago-color-danger); }
 .provider-pill.is-on { background: var(--tonkago-color-success-soft); color: var(--tonkago-color-success); }
 .provider-pill.is-off { background: var(--tonkago-color-danger-soft); color: var(--tonkago-color-danger); }
 .provider-actions { white-space: nowrap; }

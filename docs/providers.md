@@ -85,6 +85,46 @@ sie zur Auswahl an.
 Unbekannte Schlüssel lehnt die Validierung ab. Leere Werte werden
 beim Speichern entfernt.
 
+## Anbieter aus einer Projektdatei
+
+Entwickler können Anbieter mit dem Projekt ausliefern, statt sie im Studio
+anzulegen. Die Datei heißt `config/ai-providers.json` (anderer Pfad:
+`TONKAGO_AI_PROVIDERS_FILE`). Eine Vorlage zum Kopieren ist
+[ai-providers.example.json](ai-providers.example.json).
+
+```json
+{
+  "providers": [
+    {
+      "name": "Mistral (Projekt)",
+      "preset": "mistral",
+      "api_key_env": "MISTRAL_API_KEY",
+      "tasks": ["translate", "rewrite"],
+      "priority": 20
+    }
+  ]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `name` | eindeutiger Name (Pflicht) |
+| `preset` | Vorlage, füllt alle leeren Felder: `openai`, `anthropic`, `gemini`, `azure`, `mistral`, `groq`, `openrouter`, `deepseek`, `xai`, `together`, `fireworks`, `perplexity`, `cohere`, `huggingface`, `ollama`, `lmstudio`, `vllm`, `openai-image`, `gemini-image`, `openrouter-image`, `local-image` |
+| `kind`, `base_url`, `model` | wie im Dialog; `kind` ist ohne `preset` Pflicht |
+| `api_key_env` | **Name** der Umgebungsvariable mit dem Key, z. B. in `.env` |
+| `tasks`, `priority`, `disabled`, `extra` | wie im Dialog |
+
+- **Keys stehen nie in der Datei.** Ein `api_key` wird abgelehnt, so landet
+  kein Geheimnis im Git.
+- Im Studio sind diese Anbieter mit „aus der Projektdatei“ markiert. Sie lassen
+  sich testen, aber nicht ändern oder löschen.
+- Bei gleichem Namen gewinnt die Datei gegenüber dem Studio.
+- Ein fehlerhafter Eintrag schaltet nur sich selbst ab, der Grund steht in der
+  Liste. Ist das JSON ungültig, wird die ganze Datei ignoriert und die
+  Anbieter-Seite zeigt den Fehler.
+- Änderungen an der Datei gelten ab dem nächsten KI-Aufruf. Neue
+  Umgebungsvariablen brauchen einen Neustart.
+
 ## Speicherung & Sicherheit
 
 - Die Konfiguration liegt in der bundle-eigenen Tabelle `ai_providers`

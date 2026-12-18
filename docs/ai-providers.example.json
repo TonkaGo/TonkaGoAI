@@ -1,0 +1,27 @@
+{
+  "providers": [
+    {
+      "name": "Mistral (Projekt)",
+      "preset": "mistral",
+      "api_key_env": "MISTRAL_API_KEY",
+      "model": "mistral-large-latest",
+      "tasks": ["translate", "rewrite"],
+      "priority": 20
+    },
+    {
+      "name": "Eigenes Gateway",
+      "kind": "openai",
+      "base_url": "https://llm.example.com/v1",
+      "api_key_env": "LLM_GATEWAY_KEY",
+      "model": "firmenmodell",
+      "extra": { "auth_header": "x-api-key", "auth_prefix": "none" }
+    },
+    {
+      "name": "Ollama lokal",
+      "kind": "ollama",
+      "base_url": "http://host.docker.internal:11434",
+      "model": "llama3.2",
+      "disabled": true
+    }
+  ]
+}

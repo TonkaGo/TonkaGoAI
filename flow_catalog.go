@@ -96,7 +96,7 @@ var flowNodeTypes = []nodeType{
 				Help: "Aus = Änderungen durch Flows lösen nichts aus (Schutz vor Schleifen). Ein Flow löst sich nie selbst aus; maximal 3 Ebenen."},
 		}},
 	{Type: "trigger.event", Category: categoryTrigger, Label: "Ereignis", Icon: "bolt",
-		Description: "Reagiert auf Ereignisse des Event-Busses: Formulare (form.submitted), Newsletter, Mails (mail.sent, mail.failed), 404 (page.not_found), Suche ohne Treffer (search.no_results), fehlgeschlagene Jobs (job.failed), Element-Ereignisse (z. B. document.publish) und eigene Ereignisse aus Controllern (custom.*) oder Bundles. Sicherheitsereignisse sind ausgenommen.",
+		Description: "Reagiert auf Ereignisse des Event-Busses: Formulare (form.submitted), Newsletter (newsletter.campaign.completed, newsletter.confirmed), Mails (mail.sent, mail.failed), 404 (page.not_found), Suche ohne Treffer (search.no_results), fehlgeschlagene Jobs (job.failed), Element-Ereignisse (z. B. document.publish) und eigene Ereignisse aus Controllern (custom.*) oder Bundles. Sicherheitsereignisse sind ausgenommen.",
 		Outputs:     []string{portMain}, Produces: []string{"event.name", "event.data", "event.kind", "event.id", "event.path", "object", "document", "asset"},
 		Params: []nodeParam{
 			{Key: "events", Label: "Ereignisse", Type: "text", Placeholder: "form.submitted, custom.order.*", Required: true,

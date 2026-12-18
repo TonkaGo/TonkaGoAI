@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"sync"
 
@@ -33,7 +34,9 @@ type aiBundle struct {
 	db       bundle.DB
 	store    providerStore
 	registry *provider.Registry
-	host     bundle.Host
+	// registryFile is the version of the providers file in registry.
+	registryFile string
+	host         bundle.Host
 
 	// triggers caches which element events enabled flows listen to
 	// (flow_events.go).
@@ -118,11 +121,14 @@ func (b *aiBundle) requestAccess(r *http.Request) (bundle.Access, error) {
 	return b.host.AccessFromRequest(r)
 }
 
-// Registry lazily builds the provider registry from the stored config.
+// Registry lazily builds the provider registry from the providers file
+// of the project and the stored config.
 func (b *aiBundle) Registry() (*provider.Registry, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.registry != nil {
+	path := providersFilePath()
+	version := providersFileVersion(path)
+	if b.registry != nil && b.registryFile == version {
 		return b.registry, nil
 	}
 	store, err := b.ensureStoreLocked()
@@ -133,11 +139,15 @@ func (b *aiBundle) Registry() (*provider.Registry, error) {
 	if err != nil {
 		return nil, err
 	}
-	registry, err := provider.NewRegistry(cfg.Providers)
+	fromFile, err := loadProvidersFile(path)
+	if err != nil {
+		slog.Error("ai bundle: providers file ignored", "error", err)
+	}
+	registry, err := provider.NewRegistry(mergeProviders(fromFile, cfg.Providers))
 	if err != nil {
 		return nil, fmt.Errorf("ai bundle: provider registry: %w", err)
 	}
-	b.registry = registry
+	b.registry, b.registryFile = registry, version
 	return registry, nil
 }
 
