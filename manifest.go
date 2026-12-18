@@ -56,6 +56,8 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/delete"},
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/enable"},
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/duplicate"},
+		{Method: "POST", Path: "/admin/plugins/ai/images/edit"},
+		{Method: "GET", Path: "/admin/plugins/ai/images/preview/{token}"},
 		// Webhook: the only public route (mounted at /b/ai/... outside
 		// the admin session, POST + >=32-char token, see PublicRoutes).
 		{Method: "POST", Path: "/b/ai/webhook/{token}"},

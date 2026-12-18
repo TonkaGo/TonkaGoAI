@@ -43,12 +43,13 @@ const (
 	ExtraMaxTokensField = "max_tokens_field" // max_tokens | max_completion_tokens | none
 	ExtraTemperature    = "temperature"      // number to force, or "omit" (reasoning models)
 	ExtraAnthropicVer   = "anthropic_version"
+	// ExtraImageAPI (image.go) selects the image API style.
 )
 
 // ExtraKeys lists the supported Extra settings for the UI.
 func ExtraKeys() []string {
 	return []string{ExtraChatPath, ExtraModelsPath, ExtraAuthHeader, ExtraAuthPrefix, ExtraQuery, ExtraHeaders,
-		ExtraMaxTokensField, ExtraTemperature, ExtraAnthropicVer}
+		ExtraMaxTokensField, ExtraTemperature, ExtraAnthropicVer, ExtraImageAPI}
 }
 
 // DefaultTimeout bounds one completion. Local models (Colibri)
@@ -322,25 +323,46 @@ func (c *HTTPClient) ListModels(ctx context.Context, config Config) ([]string, e
 	return models, nil
 }
 
-// send performs one request with the provider's auth and extra headers.
+// send performs one JSON request with the provider's auth and extra
+// headers.
 func (c *HTTPClient) send(ctx context.Context, config Config, method, target string, payload any) ([]byte, error) {
-	if _, err := url.Parse(target); err != nil {
-		return nil, fmt.Errorf("invalid URL: %w", err)
-	}
 	var body io.Reader
+	contentType := ""
 	if payload != nil {
 		raw, err := json.Marshal(payload)
 		if err != nil {
 			return nil, fmt.Errorf("invalid request: %w", err)
 		}
 		body = bytes.NewReader(raw)
+		contentType = "application/json"
+	}
+	return c.sendRaw(ctx, config, method, target, contentType, body, 8<<20)
+}
+
+// clientFor returns the HTTP client for a call: a caller deadline beyond
+// the transport timeout (image generation) lifts that timeout, the
+// context bounds the call instead.
+func (c *HTTPClient) clientFor(ctx context.Context) *http.Client {
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) > c.timeout {
+		copied := *c.http
+		copied.Timeout = 0
+		return &copied
+	}
+	return c.http
+}
+
+// sendRaw performs one request with the provider's auth and extra
+// headers and reads at most limit bytes of the answer.
+func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target, contentType string, body io.Reader, limit int64) ([]byte, error) {
+	if _, err := url.Parse(target); err != nil {
+		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
-	if payload != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	for _, line := range strings.Split(config.Extra[ExtraHeaders], "\n") {
 		name, value, ok := strings.Cut(line, ":")
@@ -368,12 +390,12 @@ func (c *HTTPClient) send(ctx context.Context, config Config, method, target str
 		}
 		req.Header.Set(header, prefix+key)
 	}
-	resp, err := c.http.Do(req)
+	resp, err := c.clientFor(ctx).Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, fmt.Errorf("response: %w", err)
 	}

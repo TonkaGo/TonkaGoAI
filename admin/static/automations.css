@@ -113,7 +113,11 @@ body.flow-wide .studio-page { max-width: none; width: 100%; }
   background: var(--tonkago-color-surface);
   cursor: grab;
 }
+.flow-palette-item { box-sizing: border-box; user-select: none; -webkit-user-drag: element; }
 .flow-palette-item:hover { border-color: var(--cat); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.flow-palette-item:focus-visible { outline: 2px solid var(--tonkago-color-primary); outline-offset: 1px; }
+.flow-palette-item.is-dragging { opacity: .5; }
+.flow-stage.is-drop { box-shadow: inset 0 0 0 3px var(--tonkago-color-primary); }
 .flow-palette-item > .material-symbol { color: var(--cat); }
 .flow-palette-text { display: flex; flex-direction: column; min-width: 0; }
 .flow-palette-text small { color: var(--tonkago-color-text-muted); font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
