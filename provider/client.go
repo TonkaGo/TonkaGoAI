@@ -463,22 +463,10 @@ func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target,
 		return nil, fmt.Errorf("response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		text := strings.TrimSpace(string(raw))
-		if len(text) > 300 {
-			text = text[:300]
-		}
-		return nil, &statusError{Code: resp.StatusCode, Text: text}
+		return nil, newStatusError(resp.StatusCode, raw)
 	}
 	return raw, nil
 }
-
-// statusError is an answer outside 2xx.
-type statusError struct {
-	Code int
-	Text string
-}
-
-func (e *statusError) Error() string { return fmt.Sprintf("returned %d: %s", e.Code, e.Text) }
 
 func firstNonEmpty(values ...string) string {
 	for _, v := range values {

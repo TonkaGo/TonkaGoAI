@@ -44,6 +44,16 @@ ohne Aufgaben springen hier nicht ein. Vorlagen unter KI → Anbieter:
 | OpenRouter (Bildmodelle) | `chat`: Chat mit `modalities: ["image","text"]` | wie Gemini |
 | Eigener Server (LocalAI u. a.) | `openai` | echte Maske |
 
+**Google Gemini braucht eine aktivierte Abrechnung.** Für Bildmodelle
+gibt es kein Gratis-Kontingent. Ohne Abrechnung lehnt Google jede
+Anfrage mit 429 ab, auch wenn derselbe Key für Text funktioniert.
+Die Abrechnung wird in Google AI Studio für das Projekt des Keys
+aktiviert. `gemini-2.5-flash-image` schaltet Google frühestens am
+15. März 2027 ab; als Nachfolger nennt Google
+`gemini-3.1-flash-lite-image` (Feld „Modell“ beim Anbieter, Stand
+Dezember 2026, siehe
+[Google-Preise](https://aistudio.google.com/docs/pricing)).
+
 Mehrere Bild-Anbieter bilden eine Rückfallkette nach Priorität. Ein
 Aufruf darf bis zu 170 Sekunden dauern.
 

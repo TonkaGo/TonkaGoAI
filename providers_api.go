@@ -340,7 +340,7 @@ var providerPresets = []providerPreset{
 	{Key: "gemini-image", Label: "Bilder: Google Gemini Image", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta",
 		Model: "gemini-2.5-flash-image", KeyHint: "AIza…", Tasks: []string{provider.TaskImage},
 		Extra: map[string]string{provider.ExtraImageAPI: "gemini"},
-		Note:  "Native Gemini-API; der markierte Bereich wird dem Modell farbig gezeigt."},
+		Note:  "Native Gemini-API; der markierte Bereich wird dem Modell farbig gezeigt. Google bietet Bildmodelle nur mit aktivierter Abrechnung an (kein Gratis-Kontingent)."},
 	{Key: "openrouter-image", Label: "Bilder: OpenRouter (Bildmodelle)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1",
 		Model: "google/gemini-2.5-flash-image", KeyHint: "sk-or-…", Tasks: []string{provider.TaskImage},
 		Extra: map[string]string{provider.ExtraImageAPI: "chat"}},

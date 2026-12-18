@@ -90,8 +90,9 @@ beim Speichern entfernt.
 ## Anbieter aus einer Projektdatei
 
 Entwickler können Anbieter mit dem Projekt ausliefern, statt sie im Studio
-anzulegen. Die Datei heißt `config/ai-providers.json` (anderer Pfad:
-`TONKAGO_AI_PROVIDERS_FILE`). Eine Vorlage zum Kopieren ist
+anzulegen. Die Datei heißt `config/ai/providers.json` (anderer Pfad:
+`TONKAGO_AI_PROVIDERS_FILE`). Der frühere Ort `config/ai-providers.json` gilt
+weiter, solange es die neue Datei nicht gibt. Eine Vorlage zum Kopieren ist
 [ai-providers.example.json](ai-providers.example.json).
 
 ```json
@@ -151,6 +152,20 @@ gespeicherten Anbieter (`{name}`) oder den **ungespeicherten**
 Dialog-Zustand (`{provider: {...}}`). Dabei wird ein gespeicherter
 Key ergänzt. Der Test sendet „Reply with exactly: OK“ und gibt
 `{ok, message, answer}` zurück.
+
+## Fehlermeldungen
+
+Lehnt ein Anbieter ab, nennt die Meldung zuerst die Ursache und danach
+die Antwort des Anbieters:
+
+| Status | Bedeutung |
+|---|---|
+| 401 | API-Key fehlt oder ist ungültig |
+| 402, 429 mit „quota“, „billing“ oder „credit“ | Kontingent aufgebraucht oder Modell nicht im Tarif: Abrechnung beim Anbieter prüfen |
+| 429 sonst | zu viele Anfragen: kurz warten |
+| 403 | Key darf Modell oder API nicht nutzen |
+| 404 | Modellname oder Basis-URL falsch |
+| 5xx | Störung beim Anbieter |
 
 ## Limits
 
