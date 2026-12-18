@@ -85,6 +85,11 @@ BILDER: Felder mit [asset] nehmen ein Bild, Felder mit [assetlist] eine Liste vo
 Bilder setzt oder ändert du nur, wenn der Auftrag Bilder verlangt, höchstens 6. Das System lädt sie, legt sie als Assets an und ergänzt den Bildnachweis selbst; nenne in Texten keine Urheber und keine Lizenz. Neue Bilder einer [assetlist] kommen zu den vorhandenen dazu. Soll ein Bild ausgetauscht werden, setzt du das Feld des bestehenden Blocks neu; das System nimmt dann ein anderes Bild.
 `
 
+// pageBuilderVideoRules go along when a block has a video field.
+const pageBuilderVideoRules = `
+VIDEOS: Felder mit [video] nehmen ein Video. Wert ist ein Objekt {"search": "<2 bis 4 englische Suchwörter für das Motiv>", "alt": "<kurzer Titel in der Sprache der Inhalte>"}. Keine Adressen. Videos setzt oder änderst du nur, wenn der Auftrag ein Video verlangt, höchstens 2. Das System lädt sie und ergänzt den Urheber selbst.
+`
+
 var pageBuilderAreaName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 type pageBuilderField struct {
@@ -113,6 +118,8 @@ type pageBuilderRequest struct {
 		Allowed []string `json:"allowed"`
 		Limit   int      `json:"limit"`
 	} `json:"areas"`
+	// videoProblem tells why videos cannot be loaded.
+	videoProblem string
 	// Run is the same for all areas of one request (history).
 	Run     string             `json:"run"`
 	Bricks  []pageBuilderBrick `json:"bricks"`
@@ -183,7 +190,10 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	importer := b.newImageImporter(access, req, orDefault(req.Language, doc.Language))
-	catalog := pageBuilderCatalog(req.Bricks, allowed, importer != nil)
+	catalog := pageBuilderCatalog(req.Bricks, allowed, importer.offers(mediaImage), importer.offers(mediaVideo))
+	if importer != nil && importer.videoHost != nil && !importer.offers(mediaVideo) {
+		req.videoProblem = orDefault(strings.Join(importer.sourceProblems(), "; "), "keine Quelle für Videos eingerichtet (config/ai/media-sources.json)")
+	}
 	if len(catalog) == 0 {
 		writeActionError(w, http.StatusBadRequest, "In diesem Bereich sind keine Blöcke erlaubt.")
 		return
@@ -348,8 +358,9 @@ func pageBuilderAreaRule(req pageBuilderRequest) (allowed []string, limit int, k
 }
 
 // pageBuilderCatalog keeps the brick types allowed in the area with
-// their fillable fields: texts, and images when they can be imported.
-func pageBuilderCatalog(bricks []pageBuilderBrick, allowed []string, images bool) map[string]pageBuilderBrick {
+// their fillable fields: texts, and images and videos when they can be
+// imported.
+func pageBuilderCatalog(bricks []pageBuilderBrick, allowed []string, images, videos bool) map[string]pageBuilderBrick {
 	permitted := map[string]bool{}
 	for _, key := range allowed {
 		permitted[key] = true
@@ -362,7 +373,7 @@ func pageBuilderCatalog(bricks []pageBuilderBrick, allowed []string, images bool
 		fields := make([]pageBuilderField, 0, len(brick.Fields))
 		for _, field := range brick.Fields {
 			_, text := pageBuilderTextTypes[field.Type]
-			if (text || (images && isImageField(brick, field))) && pageBuilderAreaName.MatchString(field.Name) {
+			if (text || (images && isImageField(brick, field)) || (videos && isVideoField(brick, field))) && pageBuilderAreaName.MatchString(field.Name) {
 				fields = append(fields, field)
 			}
 		}
@@ -427,7 +438,11 @@ func pageBuilderPrompt(req pageBuilderRequest, doc *aiDocument, catalog map[stri
 		}
 		b.WriteString("\n")
 		for _, field := range brick.Fields {
-			fmt.Fprintf(&b, "    Feld %s [%s]", field.Name, field.Type)
+			kind := field.Type
+			if isVideoField(brick, field) {
+				kind = mediaVideo
+			}
+			fmt.Fprintf(&b, "    Feld %s [%s]", field.Name, kind)
 			if field.Label != "" {
 				fmt.Fprintf(&b, " %s", pageBuilderPlain(field.Label, 60))
 			}
@@ -437,8 +452,18 @@ func pageBuilderPrompt(req pageBuilderRequest, doc *aiDocument, catalog map[stri
 			b.WriteString("\n")
 		}
 	}
-	if images := slices.ContainsFunc(slices.Collect(maps.Values(catalog)), hasImageField); images {
+	hasField := func(matches func(pageBuilderBrick, pageBuilderField) bool) bool {
+		return slices.ContainsFunc(slices.Collect(maps.Values(catalog)), func(brick pageBuilderBrick) bool {
+			return slices.ContainsFunc(brick.Fields, func(field pageBuilderField) bool { return matches(brick, field) })
+		})
+	}
+	if hasField(isImageField) {
 		b.WriteString(pageBuilderImageRules)
+	}
+	if hasField(isVideoField) {
+		b.WriteString(pageBuilderVideoRules)
+	} else if req.videoProblem != "" {
+		fmt.Fprintf(&b, "\nVIDEOS kannst du nicht laden. Nur wenn der Auftrag ein Video verlangt, nenne in \"message\" den Grund: %s\n", req.videoProblem)
 	}
 	b.WriteString("\nAktueller Inhalt des Bereichs:\n")
 	if len(current) == 0 {
@@ -715,7 +740,7 @@ func pageBuilderFields(brickType pageBuilderBrick, fields map[string]any) (map[s
 			continue
 		}
 		text, isText := value.(string)
-		if index < 0 || !isText || isImageField(brickType, brickType.Fields[index]) {
+		if index < 0 || !isText || brickType.Fields[index].Type == "asset" || brickType.Fields[index].Type == "assetlist" {
 			rejected++
 			continue
 		}

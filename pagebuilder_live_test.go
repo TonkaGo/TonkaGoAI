@@ -29,7 +29,7 @@ func TestPageBuilderLive(t *testing.T) {
 	}
 	doc := &aiDocument{ID: 4, Path: "/angebot", Type: "document", Language: "de"}
 	current := []pageBuilderStored{{ID: "b1", Type: "headline", Data: map[string]any{"text": "Willkommen bei der Bäckerei Muster"}}}
-	catalog := pageBuilderCatalog(bricks, nil, false)
+	catalog := pageBuilderCatalog(bricks, nil, false, false)
 
 	for _, tt := range []struct {
 		name, prompt string

@@ -10,7 +10,7 @@ func TestPageBuilderBuildFiltersUnsafeContent(t *testing.T) {
 		{Key: "headline", Fields: []pageBuilderField{{Name: "text", Type: "input"}, {Name: "image", Type: "asset"}}},
 		{Key: "text", Fields: []pageBuilderField{{Name: "body", Type: "wysiwyg"}, {Name: "size", Type: "select", Options: []string{"s", "l"}}}},
 		{Key: "secret", Fields: []pageBuilderField{{Name: "x", Type: "input"}}},
-	}, []string{"headline", "text"}, false)
+	}, []string{"headline", "text"}, false, false)
 	if _, ok := catalog["secret"]; ok {
 		t.Fatal("brick outside the area rule offered")
 	}

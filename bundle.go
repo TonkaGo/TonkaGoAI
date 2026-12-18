@@ -37,6 +37,8 @@ type aiBundle struct {
 	// registryFile is the version of the providers file in registry.
 	registryFile string
 	host         bundle.Host
+	// media remembers results and limits of the image libraries.
+	media mediaSearch
 
 	// triggers caches which element events enabled flows listen to
 	// (flow_events.go).

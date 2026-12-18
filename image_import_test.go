@@ -28,7 +28,7 @@ var imageCatalog = pageBuilderCatalog([]pageBuilderBrick{
 	{Key: "image", Fields: []pageBuilderField{{Name: "asset_id", Type: "asset"}, {Name: "caption", Type: "input"}}},
 	{Key: "gallery", Fields: []pageBuilderField{{Name: "asset_ids", Type: "assetlist", AssetTypes: []string{"image"}}}},
 	{Key: "video", Fields: []pageBuilderField{{Name: "asset_id", Type: "asset"}}},
-}, nil, true)
+}, nil, true, false)
 
 // fakeLibrary serves a search with usable and unusable hits.
 func fakeLibrary(t *testing.T) *httptest.Server {
@@ -44,6 +44,8 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 			_ = json.NewEncoder(w).Encode(map[string]any{"results": []any{
 				hit("noncommercial", "by-nc", 1200), hit("small", "by", 300), hit("html", "by", 1200), hit("one", "by", 1200), hit("two", "cc0", 1200),
 			}})
+		case r.URL.Path == "/commons":
+			_, _ = w.Write([]byte("{}"))
 		case r.URL.Path == "/html":
 			_, _ = w.Write([]byte("<html>login</html>"))
 		default:
@@ -51,10 +53,21 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 		}
 	}))
 	t.Cleanup(server.Close)
-	oldSearch, oldClient := openverseURL, imageImportClient
-	openverseURL, imageImportClient = server.URL+"/search", func() *http.Client { return server.Client() }
-	t.Cleanup(func() { openverseURL, imageImportClient = oldSearch, oldClient })
+	useServer(t, server)
 	return server
+}
+
+// useServer sends every library to the test server.
+func useServer(t *testing.T, server *httptest.Server) {
+	t.Helper()
+	old := []string{openverseURL, commonsURL, pexelsURL, pixabayURL}
+	oldClient := imageImportClient
+	openverseURL, commonsURL, pexelsURL, pixabayURL = server.URL+"/search", server.URL+"/commons", server.URL+"/pexels", server.URL+"/pixabay/"
+	imageImportClient = func() *http.Client { return server.Client() }
+	t.Cleanup(func() {
+		openverseURL, commonsURL, pexelsURL, pixabayURL = old[0], old[1], old[2], old[3]
+		imageImportClient = oldClient
+	})
 }
 
 func importInto(t *testing.T, host *importHost, prompt, raw string, current []pageBuilderStored) ([]pageBuilderStored, int, string) {
@@ -147,7 +160,7 @@ func TestImageImportLive(t *testing.T) {
 	if os.Getenv("TONKAGO_AI_LIVE_IMAGES") == "" {
 		t.Skip("TONKAGO_AI_LIVE_IMAGES not set")
 	}
-	images, err := searchImages(t.Context(), "coffee shop interior")
+	images, err := searchOpenverse(t.Context(), "", "coffee shop interior")
 	if err != nil || len(images) == 0 {
 		t.Fatalf("search: %v, %d hits", err, len(images))
 	}
@@ -177,7 +190,7 @@ func TestImageSearchSkipsImagesOfThePage(t *testing.T) {
 	host := &importHost{}
 	importer := (&aiBundle{host: host}).newImageImporter(bundletest.UserAccess(t, 1, true), pageBuilderRequest{}, "de")
 	importer.present = present
-	image, err := importer.load(t.Context(), imageWish{Search: "coffee"})
+	image, err := importer.load(t.Context(), mediaImage, imageWish{Search: "coffee"})
 	if err != nil || image.AssetID != 102 || host.images[1].SourceURL != "https://photos.example/two" {
 		t.Fatalf("image = %+v, %v", image, err)
 	}

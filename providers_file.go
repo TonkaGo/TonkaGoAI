@@ -21,13 +21,20 @@ import (
 // belong into the file: api_key_env names an environment variable.
 const (
 	providersFileEnv     = "TONKAGO_AI_PROVIDERS_FILE"
-	defaultProvidersFile = "config/ai-providers.json"
-	maxProvidersFile     = 1 << 20
+	defaultProvidersFile = "config/ai/providers.json"
+	// formerProvidersFile is read when the default one does not exist.
+	formerProvidersFile = "config/ai-providers.json"
+	maxProvidersFile    = 1 << 20
 )
 
 func providersFilePath() string {
 	if path := strings.TrimSpace(os.Getenv(providersFileEnv)); path != "" {
 		return path
+	}
+	if _, err := os.Stat(defaultProvidersFile); errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Stat(formerProvidersFile); err == nil {
+			return formerProvidersFile
+		}
 	}
 	return defaultProvidersFile
 }

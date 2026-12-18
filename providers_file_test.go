@@ -62,6 +62,28 @@ func TestProvidersFile(t *testing.T) {
 	}
 }
 
+func TestProvidersFilePath(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("config/ai", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	want := func(path string) {
+		t.Helper()
+		if got := providersFilePath(); got != path {
+			t.Errorf("path = %s, want %s", got, path)
+		}
+	}
+	want(defaultProvidersFile)
+	for _, path := range []string{formerProvidersFile, defaultProvidersFile} {
+		if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		want(path)
+	}
+	t.Setenv(providersFileEnv, "other.json")
+	want("other.json")
+}
+
 func TestProvidersFileErrors(t *testing.T) {
 	if list, err := loadProvidersFile(filepath.Join(t.TempDir(), "missing.json")); err != nil || list != nil {
 		t.Errorf("missing file = %v, %v", list, err)

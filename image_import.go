@@ -1,12 +1,14 @@
 package tonkagoai
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"hash/fnv"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -30,6 +32,11 @@ const (
 	imageImportMaxSide  = 8192
 	imageImportMinSide  = 600
 	imageImportAgent    = "TonkaGoAI/1.0 (+https://github.com/TonkaGo)"
+
+	videoImportFolder   = "/external-videos"
+	videoImportMax      = 2
+	videoImportMaxBytes = 100 << 20
+	videoImportTimeout  = 3 * time.Minute
 )
 
 // Endpoints of the free image libraries (variables for the tests).
@@ -89,48 +96,6 @@ func licenseName(key, version string) string {
 	return strings.TrimSpace("CC " + strings.ToUpper(key) + " " + version)
 }
 
-// searchImages looks for images that may be used commercially and
-// changed. Only the search words leave the CMS.
-func searchImages(ctx context.Context, query string) ([]externalImage, error) {
-	params := url.Values{
-		"q": {query}, "license_type": {"commercial,modification"}, "mature": {"false"},
-		"category": {"photograph"}, "page_size": {"20"},
-	}
-	var result struct {
-		Results []struct {
-			Title    string `json:"title"`
-			URL      string `json:"url"`
-			Creator  string `json:"creator"`
-			License  string `json:"license"`
-			Version  string `json:"license_version"`
-			Page     string `json:"foreign_landing_url"`
-			FileType string `json:"filetype"`
-			Width    int    `json:"width"`
-			Height   int    `json:"height"`
-			Mature   bool   `json:"mature"`
-		} `json:"results"`
-	}
-	if err := getImageJSON(ctx, openverseURL+"?"+params.Encode(), &result); err != nil {
-		return nil, fmt.Errorf("Bildsuche: %w", err)
-	}
-	var out []externalImage
-	for _, hit := range result.Results {
-		// The license decides here, not the filter of the service.
-		if hit.Mature || !slices.Contains([]string{"cc0", "pdm", "by", "by-sa"}, hit.License) || strings.EqualFold(hit.FileType, "svg") {
-			continue
-		}
-		if max(hit.Width, hit.Height) > imageImportMaxSide || (hit.Width > 0 && max(hit.Width, hit.Height) < imageImportMinSide) {
-			continue
-		}
-		out = append(out, externalImage{
-			URL: hit.URL, Title: pageBuilderPlain(hit.Title, 150), Creator: pageBuilderPlain(hit.Creator, 120),
-			License: licenseName(hit.License, hit.Version), Page: webURL(hit.Page),
-			Free: hit.License == "cc0" || hit.License == "pdm", Width: hit.Width, Height: hit.Height,
-		})
-	}
-	return out, nil
-}
-
 // commonsFile matches a Wikimedia Commons file, as page or as image
 // address (also the thumbnail form).
 var commonsFile = regexp.MustCompile(`^https://(?:commons\.wikimedia\.org/wiki/File:([^?#/]+)|upload\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^?#/]+))`)
@@ -146,44 +111,63 @@ func imageFromURL(ctx context.Context, address string) (externalImage, error) {
 	if err != nil {
 		return externalImage{}, fmt.Errorf("ungültige Adresse")
 	}
+	images, err := commonsImages(ctx, url.Values{"titles": {"File:" + name}})
+	if err != nil {
+		return externalImage{}, fmt.Errorf("Wikimedia Commons: %w", err)
+	}
+	if len(images) == 0 {
+		return externalImage{}, fmt.Errorf("das Bild gibt es auf Wikimedia Commons nicht")
+	}
+	return images[0], nil
+}
+
+// commonsImages describes the files a query of Wikimedia Commons selects,
+// in its order. With iiurlwidth the address is a scaled copy.
+func commonsImages(ctx context.Context, params url.Values) ([]externalImage, error) {
 	type value struct {
 		Value string `json:"value"`
 	}
+	type commonsPage struct {
+		Index     int `json:"index"`
+		ImageInfo []struct {
+			URL    string `json:"url"`
+			Thumb  string `json:"thumburl"`
+			Page   string `json:"descriptionurl"`
+			Width  int    `json:"width"`
+			Height int    `json:"height"`
+			Meta   struct {
+				Name    value `json:"ObjectName"`
+				Artist  value `json:"Artist"`
+				License value `json:"LicenseShortName"`
+			} `json:"extmetadata"`
+		} `json:"imageinfo"`
+	}
 	var result struct {
 		Query struct {
-			Pages map[string]struct {
-				ImageInfo []struct {
-					URL    string `json:"url"`
-					Page   string `json:"descriptionurl"`
-					Width  int    `json:"width"`
-					Height int    `json:"height"`
-					Meta   struct {
-						Name    value `json:"ObjectName"`
-						Artist  value `json:"Artist"`
-						License value `json:"LicenseShortName"`
-					} `json:"extmetadata"`
-				} `json:"imageinfo"`
-			} `json:"pages"`
+			Pages map[string]commonsPage `json:"pages"`
 		} `json:"query"`
 	}
-	params := url.Values{"action": {"query"}, "format": {"json"}, "prop": {"imageinfo"}, "iiprop": {"url|size|extmetadata"}, "titles": {"File:" + name}}
-	if err := getImageJSON(ctx, commonsURL+"?"+params.Encode(), &result); err != nil {
-		return externalImage{}, fmt.Errorf("Wikimedia Commons: %w", err)
+	for name, value := range map[string]string{"action": "query", "format": "json", "prop": "imageinfo", "iiprop": "url|size|extmetadata"} {
+		params.Set(name, value)
 	}
-	for _, page := range result.Query.Pages {
+	if err := getImageJSON(ctx, commonsURL+"?"+params.Encode(), "", &result); err != nil {
+		return nil, err
+	}
+	var out []externalImage
+	for _, page := range slices.SortedFunc(maps.Values(result.Query.Pages), func(a, b commonsPage) int { return a.Index - b.Index }) {
 		if len(page.ImageInfo) == 0 {
 			continue
 		}
 		info := page.ImageInfo[0]
 		license := pageBuilderPlain(info.Meta.License.Value, 60)
-		return externalImage{
-			URL: info.URL, Title: pageBuilderPlain(info.Meta.Name.Value, 150),
+		out = append(out, externalImage{
+			URL: orDefault(info.Thumb, info.URL), Title: pageBuilderPlain(info.Meta.Name.Value, 150),
 			Creator: strings.Join(strings.Fields(pageBuilderPlain(info.Meta.Artist.Value, 120)), " "),
 			License: license, Page: webURL(info.Page), Width: info.Width, Height: info.Height,
 			Free: strings.HasPrefix(license, "CC0") || strings.EqualFold(license, "Public domain"),
-		}, nil
+		})
 	}
-	return externalImage{}, fmt.Errorf("das Bild gibt es auf Wikimedia Commons nicht")
+	return out, nil
 }
 
 func webURL(value string) string {
@@ -194,7 +178,9 @@ func webURL(value string) string {
 	return parsed.String()
 }
 
-func getExternal(ctx context.Context, address, accept string) (*http.Response, error) {
+// getExternal loads an address. The client decides which targets and
+// redirects are allowed.
+func getExternal(ctx context.Context, client *http.Client, address, accept, authorization string) (*http.Response, error) {
 	parsed := webURL(address)
 	if parsed == "" {
 		return nil, fmt.Errorf("nur http- und https-Adressen sind erlaubt")
@@ -205,7 +191,10 @@ func getExternal(ctx context.Context, address, accept string) (*http.Response, e
 	}
 	request.Header.Set("User-Agent", imageImportAgent)
 	request.Header.Set("Accept", accept)
-	response, err := imageImportClient().Do(request)
+	if authorization != "" {
+		request.Header.Set("Authorization", authorization)
+	}
+	response, err := client.Do(request)
 	if err != nil {
 		var failure *url.Error
 		if errors.As(err, &failure) {
@@ -215,26 +204,46 @@ func getExternal(ctx context.Context, address, accept string) (*http.Response, e
 	}
 	if response.StatusCode != http.StatusOK {
 		_ = response.Body.Close()
-		return nil, fmt.Errorf("HTTP-Status %d", response.StatusCode)
+		return nil, newStatusError(response)
 	}
 	return response, nil
 }
 
-func getImageJSON(ctx context.Context, address string, target any) error {
-	response, err := getExternal(ctx, address, "application/json")
+// getImageJSON asks a library. A key goes along in the header and is not
+// sent on to another address.
+func getImageJSON(ctx context.Context, address, key string, target any) error {
+	if key != "" {
+		return getJSON(ctx, withoutRedirects(imageImportClient()), address, key, target)
+	}
+	return getJSON(ctx, imageImportClient(), address, "", target)
+}
+
+// getSecretJSON is getImageJSON for an address that contains the key.
+func getSecretJSON(ctx context.Context, address string, target any) error {
+	return getJSON(ctx, withoutRedirects(imageImportClient()), address, "", target)
+}
+
+func withoutRedirects(client *http.Client) *http.Client {
+	copied := *client
+	copied.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &copied
+}
+
+func getJSON(ctx context.Context, client *http.Client, address, authorization string, target any) error {
+	response, err := getExternal(ctx, client, address, "application/json", authorization)
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	return json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(target)
 }
 
 func downloadImage(ctx context.Context, address string) ([]byte, error) {
-	response, err := getExternal(ctx, address, "image/jpeg,image/png,image/webp,image/gif")
+	response, err := getExternal(ctx, imageImportClient(), address, "image/jpeg,image/png,image/webp,image/gif", "")
 	if err != nil {
 		return nil, err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(response.Body, imageImportMaxBytes+1))
 	if err != nil {
 		return nil, err
@@ -247,6 +256,50 @@ func downloadImage(ctx context.Context, address string) ([]byte, error) {
 		return nil, fmt.Errorf("die Adresse liefert kein Bild (nötig ist die direkte Bildadresse)")
 	}
 	return data, nil
+}
+
+// importVideo streams a video into an asset. The bytes decide about the
+// type, not the header.
+func (i *imageImporter) importVideo(ctx context.Context, video externalImage, wish imageWish) (*bundle.Asset, error) {
+	client := *imageImportClient()
+	client.Timeout = videoImportTimeout
+	response, err := getExternal(ctx, &client, video.URL, "video/mp4,video/webm", "")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.ContentLength > videoImportMaxBytes {
+		return nil, fmt.Errorf("das Video ist größer als %d MB", videoImportMaxBytes>>20)
+	}
+	content := bufio.NewReader(response.Body)
+	head, _ := content.Peek(512)
+	if !strings.HasPrefix(http.DetectContentType(head), "video/") {
+		return nil, fmt.Errorf("die Adresse liefert kein Video")
+	}
+	asset, err := i.videoHost.ImportVideo(ctx, i.access, bundle.VideoImport{
+		Folder: videoImportFolder, Filename: imageFilename(video, wish), Content: content,
+		Language: i.language, Title: orDefault(wish.Alt, video.Title), Copyright: video.copyright(), SourceURL: orDefault(video.Page, video.URL),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errImageStore, err)
+	}
+	return asset, nil
+}
+
+func (i *imageImporter) importImage(ctx context.Context, image externalImage, wish imageWish) (*bundle.Asset, error) {
+	data, err := downloadImage(ctx, image.URL)
+	if err != nil {
+		return nil, err
+	}
+	asset, err := i.host.ImportImage(ctx, i.access, bundle.ImageImport{
+		Folder: imageImportFolder, Filename: imageFilename(image, wish), Data: data,
+		Language: i.language, Alt: orDefault(wish.Alt, image.Title), Title: image.Title,
+		Copyright: image.copyright(), SourceURL: orDefault(image.Page, image.URL),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errImageStore, err)
+	}
+	return asset, nil
 }
 
 // imageWish is what the model asks for in an image field.
@@ -281,14 +334,19 @@ type importedImage struct {
 	Credit  string // to show with the image ("" = none needed)
 }
 
-// imageImporter resolves the image wishes of one request.
+// imageImporter resolves the image and video wishes of one request.
 type imageImporter struct {
-	host     bundle.ImageImportHost
-	access   bundle.Access
-	prompt   string // the editor's request: only its addresses are loaded
-	language string
-	count    int
-	used     map[string]bool
+	host bundle.ImageImportHost
+	// videoHost is nil when videos cannot be imported.
+	videoHost bundle.VideoImportHost
+	sources   []mediaSource
+	search    *mediaSearch
+	videos    int
+	access    bundle.Access
+	prompt    string // the editor's request: only its addresses are loaded
+	language  string
+	count     int
+	used      map[string]bool
 	// present are the assets the page already shows: a search for "another
 	// picture" must not find the same one again.
 	present map[int64]bool
@@ -300,7 +358,31 @@ func (b *aiBundle) newImageImporter(access bundle.Access, req pageBuilderRequest
 	if !ok || !hasAI(access, permImport) {
 		return nil
 	}
-	return &imageImporter{host: host, access: access, prompt: req.Prompt, language: language, used: map[string]bool{}}
+	videoHost, _ := b.host.(bundle.VideoImportHost)
+	return &imageImporter{
+		host: host, videoHost: videoHost, sources: mediaSources(), search: &b.media,
+		access: access, prompt: req.Prompt, language: language, used: map[string]bool{},
+	}
+}
+
+// offers tells which kinds of fields can be filled.
+func (i *imageImporter) offers(media string) bool {
+	if i == nil || (media == mediaVideo && i.videoHost == nil) {
+		return false
+	}
+	// An address in the request works without any library.
+	return media == mediaImage || slices.ContainsFunc(i.sources, func(source mediaSource) bool { return source.offers(media) })
+}
+
+// sourceProblems lists the sources that are set up wrongly.
+func (i *imageImporter) sourceProblems() []string {
+	var problems []string
+	for _, source := range i.sources {
+		if source.Problem != "" {
+			problems = append(problems, source.Name+": "+source.Problem)
+		}
+	}
+	return problems
 }
 
 // pageAssets collects the assets in the blocks of a page.
@@ -364,15 +446,19 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 			if field.Type == "asset" && len(wishes) > 1 {
 				wishes = wishes[:1]
 			}
+			media, label := mediaImage, "Bild"
+			if isVideoField(catalog[brickType], field) {
+				media, label = mediaVideo, "Video"
+			}
 			var images []importedImage
 			for _, entry := range wishes {
 				wish, ok := parseImageWish(entry)
 				if !ok {
 					continue
 				}
-				image, err := i.load(ctx, wish)
+				image, err := i.load(ctx, media, wish)
 				if err != nil {
-					i.notes = append(i.notes, fmt.Sprintf("Bild „%s“ nicht geladen: %s.", orDefault(wish.Search, pageBuilderCut(wish.URL, 120)), err))
+					i.notes = append(i.notes, fmt.Sprintf("%s „%s“ nicht geladen: %s.", label, orDefault(wish.Search, pageBuilderCut(wish.URL, 120)), err))
 					continue
 				}
 				images = append(images, image)
@@ -382,7 +468,7 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 				continue
 			}
 			item.Fields[field.Name] = images
-			i.addCredit(item.Fields, catalog[brickType], images)
+			i.addCredit(item.Fields, catalog[brickType], media, images)
 		}
 	}
 	// A new block that only had an image which failed would stay empty.
@@ -398,7 +484,7 @@ func hasImageField(brick pageBuilderBrick) bool {
 // creditFields are text fields of a block that can show the credit.
 var creditFields = []string{"copyright", "credit", "caption"}
 
-func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick, images []importedImage) {
+func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick, media string, images []importedImage) {
 	var credits []string
 	for _, image := range images {
 		if image.Credit != "" && !slices.Contains(credits, image.Credit) {
@@ -408,7 +494,7 @@ func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick,
 	if len(credits) == 0 {
 		return
 	}
-	credit := "Foto: " + strings.Join(credits, "; ")
+	credit := map[string]string{mediaImage: "Foto: ", mediaVideo: "Video: "}[media] + strings.Join(credits, "; ")
 	for _, name := range creditFields {
 		index := slices.IndexFunc(brick.Fields, func(field pageBuilderField) bool { return field.Name == name })
 		if index < 0 || pageBuilderTextTypes[brick.Fields[index].Type] == 0 {
@@ -421,57 +507,93 @@ func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick,
 		fields[name] = credit
 		return
 	}
-	i.notes = append(i.notes, "Dieser Block zeigt keinen Bildnachweis. Bitte auf der Seite nennen: "+credit+".")
+	i.notes = append(i.notes, "Dieser Block zeigt keinen Urhebernachweis. Bitte auf der Seite nennen: "+credit+".")
 }
 
-func (i *imageImporter) load(ctx context.Context, wish imageWish) (importedImage, error) {
+func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) (importedImage, error) {
+	if media == mediaVideo {
+		if i.videos >= videoImportMax {
+			return importedImage{}, fmt.Errorf("höchstens %d Videos pro Auftrag", videoImportMax)
+		}
+		i.videos++
+		if wish.Search == "" {
+			return importedImage{}, errors.New("Videos gibt es nur über die Suche")
+		}
+		return i.find(ctx, media, wish)
+	}
 	if i.count >= imageImportMax {
 		return importedImage{}, fmt.Errorf("höchstens %d Bilder pro Auftrag", imageImportMax)
 	}
 	i.count++
-	if wish.URL != "" {
-		// The model must not choose addresses: neither invented ones nor
-		// any from texts of the page.
-		if webURL(wish.URL) == "" || !containsAddress(i.prompt, wish.URL) {
-			return importedImage{}, fmt.Errorf("die Adresse steht nicht im Auftrag")
-		}
-		image, err := imageFromURL(ctx, wish.URL)
-		if err != nil {
-			return importedImage{}, err
-		}
-		if image.License == "" && wish.Credit != "" && strings.Contains(strings.ToLower(i.prompt), strings.ToLower(wish.Credit)) {
-			image.Creator = wish.Credit
-		}
-		return i.store(ctx, image, wish)
+	if wish.URL == "" {
+		return i.find(ctx, media, wish)
 	}
-	images, err := searchImages(ctx, wish.Search)
+	// The model must not choose addresses: neither invented ones nor any
+	// from texts of the page.
+	if webURL(wish.URL) == "" || !containsAddress(i.prompt, wish.URL) {
+		return importedImage{}, fmt.Errorf("die Adresse steht nicht im Auftrag")
+	}
+	image, err := imageFromURL(ctx, wish.URL)
 	if err != nil {
 		return importedImage{}, err
 	}
-	err = errors.New("kein passendes Bild mit freier Lizenz gefunden")
-	tries := 0
-	for _, image := range images {
-		if i.used[image.URL] {
+	if image.License == "" && wish.Credit != "" && strings.Contains(strings.ToLower(i.prompt), strings.ToLower(wish.Credit)) {
+		image.Creator = wish.Credit
+	}
+	return i.store(ctx, media, image, wish)
+}
+
+// find asks the sources in their order until one has a usable hit.
+func (i *imageImporter) find(ctx context.Context, media string, wish imageWish) (importedImage, error) {
+	label, maxTries := "Bild", 8
+	if media == mediaVideo {
+		label, maxTries = "Video", 3
+	}
+	var problems []string
+	present := false
+	for _, source := range i.sources {
+		if !source.offers(media) {
 			continue
 		}
-		if tries++; tries > 8 || ctx.Err() != nil {
-			break
-		}
-		var imported importedImage
-		if imported, err = i.store(ctx, image, wish); err == nil {
-			return imported, nil
-		}
-		if errors.Is(err, errImagePresent) {
-			i.used[image.URL] = true
-			err = errors.New("kein weiteres passendes Bild gefunden")
+		hits, err := i.search.find(ctx, source, media, wish.Search)
+		if err != nil {
+			problems = append(problems, err.Error())
 			continue
 		}
-		// Rights or storage problems do not get better with another image.
-		if errors.Is(err, errImageStore) {
-			break
+		tries := 0
+		var failure error
+		for _, hit := range hits {
+			if i.used[hit.URL] {
+				continue
+			}
+			if tries++; tries > maxTries || ctx.Err() != nil {
+				break
+			}
+			imported, err := i.store(ctx, media, hit, wish)
+			switch {
+			case err == nil:
+				return imported, nil
+			case errors.Is(err, errImagePresent):
+				i.used[hit.URL], present = true, true
+			case errors.Is(err, errImageStore):
+				// Rights or storage problems do not get better with another hit.
+				return importedImage{}, err
+			default:
+				failure = err
+			}
+		}
+		if failure != nil {
+			problems = append(problems, source.Name+": "+failure.Error())
 		}
 	}
-	return importedImage{}, err
+	text := "kein passendes " + label + " mit freier Lizenz gefunden"
+	if present {
+		text = "kein weiteres passendes " + label + " gefunden"
+	}
+	if problems = append(problems, i.sourceProblems()...); len(problems) > 0 {
+		text += " (" + strings.Join(problems, "; ") + ")"
+	}
+	return importedImage{}, errors.New(text)
 }
 
 // containsAddress looks for a whole address in the request, so that the
@@ -489,24 +611,20 @@ var errImagePresent = errors.New("das Bild ist schon auf der Seite")
 
 var errImageStore = errors.New("Asset anlegen")
 
-func (i *imageImporter) store(ctx context.Context, image externalImage, wish imageWish) (importedImage, error) {
-	data, err := downloadImage(ctx, image.URL)
+func (i *imageImporter) store(ctx context.Context, media string, image externalImage, wish imageWish) (importedImage, error) {
+	load, label := i.importImage, "Bild"
+	if media == mediaVideo {
+		load, label = i.importVideo, "Video"
+	}
+	asset, err := load(ctx, image, wish)
 	if err != nil {
 		return importedImage{}, err
-	}
-	asset, err := i.host.ImportImage(ctx, i.access, bundle.ImageImport{
-		Folder: imageImportFolder, Filename: imageFilename(image, wish), Data: data,
-		Language: i.language, Alt: orDefault(wish.Alt, image.Title), Title: image.Title,
-		Copyright: image.copyright(), SourceURL: orDefault(image.Page, image.URL),
-	})
-	if err != nil {
-		return importedImage{}, fmt.Errorf("%w: %w", errImageStore, err)
 	}
 	if wish.URL == "" && i.present[asset.ID] {
 		return importedImage{}, errImagePresent
 	}
 	i.used[image.URL] = true
-	note := "Bild als Asset " + asset.Path + " angelegt"
+	note := label + " als Asset " + asset.Path + " angelegt"
 	if credit := image.credit(); credit != "" {
 		note += " (" + credit + ")"
 	}
@@ -545,4 +663,19 @@ func isImageField(brick pageBuilderBrick, field pageBuilderField) bool {
 	}
 	name := strings.ToLower(brick.Key + " " + field.Name + " " + field.Label)
 	return !slices.ContainsFunc([]string{"video", "audio", "download", "file", "document", "datei"}, func(word string) bool { return strings.Contains(name, word) })
+}
+
+// isVideoField reports whether an asset field of a block takes a video.
+func isVideoField(brick pageBuilderBrick, field pageBuilderField) bool {
+	if field.Type != "asset" || isImageField(brick, field) {
+		return false
+	}
+	if len(field.AssetTypes) > 0 {
+		return slices.Contains(field.AssetTypes, "video")
+	}
+	has := func(text string, words ...string) bool {
+		return slices.ContainsFunc(words, func(word string) bool { return strings.Contains(strings.ToLower(text), word) })
+	}
+	return has(brick.Key+" "+field.Name+" "+field.Label, "video") &&
+		!has(field.Name+" "+field.Label, "poster", "thumb", "image", "bild", "audio", "subtitle", "caption")
 }

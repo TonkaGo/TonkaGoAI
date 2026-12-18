@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "name": "Pexels",
+      "kind": "pexels",
+      "api_key_env": "PEXELS_API_KEY",
+      "types": ["image", "video"]
+    },
+    {
+      "name": "Pixabay",
+      "kind": "pixabay",
+      "api_key_env": "PIXABAY_API_KEY",
+      "types": ["image", "video"]
+    },
+    {
+      "name": "Openverse",
+      "kind": "openverse"
+    },
+    {
+      "name": "Wikimedia Commons",
+      "kind": "commons"
+    }
+  ]
+}

@@ -104,11 +104,14 @@ Mehrere Aufträge entwickeln den Inhalt weiter:
   enthält. „Lösche alles“ leert nur die gewählten Bereiche dieser Seite.
 - Die Antwort nennt, was sich geändert hat: „2 neu, 1 geändert“.
 
-**Externe Bilder** (Recht `ai.image_import`, dazu Hochladen und Erstellen bei Assets), z. B. „Füge eine
+**Externe Bilder und Videos** (Recht `ai.image_import`, dazu Hochladen und Erstellen bei Assets), z. B. „Füge eine
 Galerie mit drei Bildern einer Kaffeerösterei ein“ oder „Nimm dieses Bild: https://…“:
 
-- **Suche:** nur Bilder mit Lizenz CC0, Public Domain, CC BY oder CC BY-SA über
-  [Openverse](https://openverse.org). Nach aussen gehen nur die Suchwörter.
+- **Suche:** über die Quellen in `config/ai/media-sources.json`, siehe [docs/media-sources.md](docs/media-sources.md).
+  Ohne Datei sind das [Openverse](https://openverse.org) und Wikimedia Commons, nur mit Lizenz CC0, Public
+  Domain, CC BY oder CC BY-SA. Nach aussen gehen nur die Suchwörter.
+- **Videos:** für Blöcke mit einem Videofeld, sobald Pexels oder Pixabay eingerichtet ist. Höchstens 2 pro
+  Auftrag, 60 Sekunden, Full HD und 100 MB. Sie liegen unter `/external-videos`.
 - **Adresse im Auftrag:** die direkte Bildadresse oder eine Dateiseite von Wikimedia Commons. Die KI kann
   keine eigenen Adressen laden. Bei Commons kommen Urheber und Lizenz automatisch dazu; bei anderen
   Adressen steht „Rechte ungeprüft“ im Copyright, und der Verlauf weist darauf hin.
