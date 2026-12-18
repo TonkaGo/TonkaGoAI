@@ -77,6 +77,12 @@ func NewHTTPClient(timeout time.Duration) *HTTPClient {
 // the provider so the studio can show "Modell antwortet nicht"
 // instead of spinning.
 func (c *HTTPClient) Complete(ctx context.Context, config Config, request Complete) (string, error) {
+	meter := MeterFrom(ctx)
+	if meter != nil {
+		if err := meter.Allow(ctx, config, false); err != nil {
+			return "", err
+		}
+	}
 	if err := WaitForProvider(ctx, config.Name); err != nil {
 		return "", err
 	}
@@ -84,23 +90,26 @@ func (c *HTTPClient) Complete(ctx context.Context, config Config, request Comple
 	if request.Timeout > 0 {
 		limit = request.Timeout
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	callCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	text, err := c.complete(ctx, config, request)
-	if err != nil && ctx.Err() == context.DeadlineExceeded {
+	text, usage, err := c.complete(callCtx, config, request)
+	if err != nil && callCtx.Err() == context.DeadlineExceeded {
 		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell überlastet oder ausgefallen)", config.Name, limit)
+	}
+	if err == nil && meter != nil {
+		meter.Record(ctx, config, firstNonEmpty(request.Model, config.Model), completeUsage(usage, request, text))
 	}
 	return text, err
 }
 
-func (c *HTTPClient) complete(ctx context.Context, config Config, request Complete) (string, error) {
+func (c *HTTPClient) complete(ctx context.Context, config Config, request Complete) (string, Usage, error) {
 	switch config.Kind {
 	case "openai", "ollama":
 		return c.completeOpenAI(ctx, config, request)
 	case "anthropic":
 		return c.completeAnthropic(ctx, config, request)
 	default:
-		return "", fmt.Errorf("provider %q: unsupported kind %q", config.Name, config.Kind)
+		return "", Usage{}, fmt.Errorf("provider %q: unsupported kind %q", config.Name, config.Kind)
 	}
 }
 
@@ -175,12 +184,16 @@ type openAIResponse struct {
 	Error *struct {
 		Message string `json:"message"`
 	} `json:"error"`
+	Usage *struct {
+		PromptTokens     int `json:"prompt_tokens"`
+		CompletionTokens int `json:"completion_tokens"`
+	} `json:"usage"`
 }
 
-func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request Complete) (string, error) {
+func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request Complete) (string, Usage, error) {
 	model := firstNonEmpty(request.Model, config.Model)
 	if model == "" {
-		return "", fmt.Errorf("provider %q: no model configured", config.Name)
+		return "", Usage{}, fmt.Errorf("provider %q: no model configured", config.Name)
 	}
 	messages := []openAIMsg{}
 	if strings.TrimSpace(request.System) != "" {
@@ -208,19 +221,23 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	}
 	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/chat/completions"), payload)
 	if err != nil {
-		return "", fmt.Errorf("provider %q: %w", config.Name, err)
+		return "", Usage{}, fmt.Errorf("provider %q: %w", config.Name, err)
 	}
 	var result openAIResponse
 	if err := json.Unmarshal(body, &result); err != nil {
-		return "", fmt.Errorf("provider %q: invalid response: %w", config.Name, err)
+		return "", Usage{}, fmt.Errorf("provider %q: invalid response: %w", config.Name, err)
 	}
 	if result.Error != nil {
-		return "", fmt.Errorf("provider %q: %s", config.Name, result.Error.Message)
+		return "", Usage{}, fmt.Errorf("provider %q: %s", config.Name, result.Error.Message)
 	}
 	if len(result.Choices) == 0 {
-		return "", fmt.Errorf("provider %q: empty response", config.Name)
+		return "", Usage{}, fmt.Errorf("provider %q: empty response", config.Name)
 	}
-	return stripThinking(result.Choices[0].Message.Content), nil
+	var usage Usage
+	if result.Usage != nil {
+		usage = Usage{InputTokens: result.Usage.PromptTokens, OutputTokens: result.Usage.CompletionTokens}
+	}
+	return stripThinking(result.Choices[0].Message.Content), usage, nil
 }
 
 // thinkBlock removes <think>…</think> reasoning that some open models
@@ -246,12 +263,16 @@ type anthropicResponse struct {
 	Error *struct {
 		Message string `json:"message"`
 	} `json:"error"`
+	Usage *struct {
+		InputTokens  int `json:"input_tokens"`
+		OutputTokens int `json:"output_tokens"`
+	} `json:"usage"`
 }
 
-func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, request Complete) (string, error) {
+func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, request Complete) (string, Usage, error) {
 	model := firstNonEmpty(request.Model, config.Model)
 	if model == "" {
-		return "", fmt.Errorf("provider %q: no model configured", config.Name)
+		return "", Usage{}, fmt.Errorf("provider %q: no model configured", config.Name)
 	}
 	maxTokens := request.MaxTokens
 	if maxTokens <= 0 {
@@ -265,14 +286,14 @@ func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, reque
 	}
 	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/messages"), payload)
 	if err != nil {
-		return "", fmt.Errorf("provider %q: %w", config.Name, err)
+		return "", Usage{}, fmt.Errorf("provider %q: %w", config.Name, err)
 	}
 	var result anthropicResponse
 	if err := json.Unmarshal(body, &result); err != nil {
-		return "", fmt.Errorf("provider %q: invalid response: %w", config.Name, err)
+		return "", Usage{}, fmt.Errorf("provider %q: invalid response: %w", config.Name, err)
 	}
 	if result.Error != nil {
-		return "", fmt.Errorf("provider %q: %s", config.Name, result.Error.Message)
+		return "", Usage{}, fmt.Errorf("provider %q: %s", config.Name, result.Error.Message)
 	}
 	var parts []string
 	for _, block := range result.Content {
@@ -280,7 +301,11 @@ func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, reque
 			parts = append(parts, block.Text)
 		}
 	}
-	return strings.TrimSpace(strings.Join(parts, "")), nil
+	var usage Usage
+	if result.Usage != nil {
+		usage = Usage{InputTokens: result.Usage.InputTokens, OutputTokens: result.Usage.OutputTokens}
+	}
+	return strings.TrimSpace(strings.Join(parts, "")), usage, nil
 }
 
 // ListModels asks the provider for its model ids (OpenAI style

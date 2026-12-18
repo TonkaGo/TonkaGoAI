@@ -1,0 +1,35 @@
+{{ define "content" }}
+<section class="studio-card">
+  <header><span class="material-symbol" aria-hidden="true">data_usage</span><h2>Mein KI-Verbrauch</h2></header>
+  <p class="hint">Gezählt wird jeder erfolgreiche Aufruf eines KI-Anbieters, mit den Tokens aus der Antwort des Anbieters (sonst geschätzt: etwa 4 Zeichen pro Token). Zeiträume laufen nach Kalender: diese Stunde, heute, diese Woche (ab Montag), diesen Monat.</p>
+  <div class="usage-periods" id="usage-mine"><p class="hint">Lade Verbrauch…</p></div>
+  <div id="usage-my-limits"></div>
+</section>
+
+<section class="studio-card" id="usage-admin" hidden>
+  <header><span class="material-symbol" aria-hidden="true">group</span><h2>Verbrauch aller Benutzer (dieser Monat)</h2></header>
+  <table class="provider-table">
+    <thead><tr><th>Benutzer</th><th>Anfragen</th><th>Tokens</th><th>Bilder</th><th>Tokens nach Funktion</th></tr></thead>
+    <tbody id="usage-month"></tbody>
+  </table>
+</section>
+
+<section class="studio-card" id="usage-limits-card" hidden>
+  <header><span class="material-symbol" aria-hidden="true">speed</span><h2>Limits</h2></header>
+  <p class="hint">Begrenzt Anfragen, Tokens und Bilder pro Stunde, Tag, Woche oder Monat, für alle, eine Rolle oder eine Person, für alle KI-Funktionen oder nur eine. Pro Funktion und Zeitraum gilt: Person vor Rolle vor „Alle“. Mehrere Rollen: der großzügigste Wert. 0 bedeutet unbegrenzt; eine Zeile mit lauter 0 hebt für diese Person oder Rolle das Limit auf. Admins sind ausgenommen.</p>
+  <table class="provider-table usage-limits">
+    <thead><tr><th>Gilt für</th><th>Person / Rolle</th><th>Funktion</th><th>Zeitraum</th><th>Max. Anfragen</th><th>Max. Tokens</th><th>Max. Bilder</th><th></th></tr></thead>
+    <tbody id="usage-limits"></tbody>
+  </table>
+  <div class="plugin-actions is-end">
+    <button type="button" id="usage-limit-add">Limit hinzufügen</button>
+    <button type="button" id="usage-limits-save" class="primary">Limits speichern</button>
+  </div>
+</section>
+
+<section class="studio-card" id="usage-code-card" hidden>
+  <header><span class="material-symbol" aria-hidden="true">lock</span><h2>Code-Sperre</h2></header>
+  <label class="checkbox"><input type="checkbox" id="usage-code-lock"> KI darf Code (Layout, Seiten-Templates, Theme-CSS/JS, Bricks) nur für Admins schreiben</label>
+  <p class="hint">Aktiv (Standard): Das Recht „Code mit KI schreiben“ wirkt nur zusammen mit Admin-Rechten. Aus: alle mit diesem Recht (und dem Recht „Theme-Dateien bearbeiten“) dürfen. Inhalte schreiben bleibt davon unberührt.</p>
+</section>
+{{ end }}

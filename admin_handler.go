@@ -30,6 +30,11 @@ type aiTab struct {
 // from Integration() (integration.go).
 func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
+	// Fine-grained AI rights and usage meter (permissions.go).
+	r, ok := b.authorize(w, r)
+	if !ok {
+		return
+	}
 
 	// Handle API endpoints (page route /providers itself is exact-match
 	// below; the API lives under /providers/api and /providers/test).
@@ -61,13 +66,17 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		b.serveImages(w, r)
 		return
 	}
+	if strings.HasPrefix(path, "/admin/plugins/ai/usage/") {
+		b.serveUsage(w, r)
+		return
+	}
 	// (The automation webhook lives outside this session-guarded
 	// handler as a public route, /b/ai/webhook/{token} — see
 	// PublicRoutes in bundle.go.)
 	if strings.HasPrefix(path, "/admin/plugins/ai/static/") {
 		name := strings.TrimPrefix(path, "/admin/plugins/ai/static/")
 		switch name {
-		case "admin.js", "admin.css", "automations.js", "automations.css", "providers.js":
+		case "admin.js", "admin.css", "automations.js", "automations.css", "providers.js", "usage.js":
 			data, err := fs.ReadFile(aiadmin.Files, "static/"+name)
 			if err != nil {
 				http.Error(w, "failed to load AI asset", http.StatusInternalServerError)
@@ -100,6 +109,8 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		section = "checks"
 	case strings.HasPrefix(path, "/admin/plugins/ai/automations"):
 		section = "automations"
+	case path == "/admin/plugins/ai/usage":
+		section = "usage"
 	}
 	tmpl, err := template.ParseFS(aiadmin.Files,
 		"templates/layout.html", "templates/"+section+".html")
@@ -111,14 +122,15 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	if err := tmpl.ExecuteTemplate(&output, "layout.html", map[string]any{
 		"Version": BundleManifest.Version,
 		"Section": section,
-		"Tabs": []aiTab{
+		"Tabs": visibleTabs(func(permission string) bool { return b.can(r, permission) }, []aiTab{
 			{Key: "overview", Label: "Übersicht", Icon: "grid_view", Route: "/admin/plugins/ai"},
 			{Key: "providers", Label: "Anbieter", Icon: "settings", Route: "/admin/plugins/ai/providers"},
 			{Key: "translate", Label: "Übersetzung", Icon: "translate", Route: "/admin/plugins/ai/translate"},
 			{Key: "generate", Label: "Seitenbau", Icon: "auto_awesome", Route: "/admin/plugins/ai/generate"},
 			{Key: "checks", Label: "Seitenprüfung", Icon: "fact_check", Route: "/admin/plugins/ai/checks"},
 			{Key: "automations", Label: "Automatisierungen", Icon: "bolt", Route: "/admin/plugins/ai/automations"},
-		},
+			{Key: "usage", Label: "Verbrauch & Limits", Icon: "data_usage", Route: "/admin/plugins/ai/usage"},
+		}),
 	}); err != nil {
 		http.Error(w, "failed to render AI page", http.StatusInternalServerError)
 		return

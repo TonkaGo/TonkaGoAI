@@ -38,6 +38,10 @@ type aiBundle struct {
 	// triggers caches which element events enabled flows listen to
 	// (flow_events.go).
 	triggers triggerIndex
+
+	// permit replaces the rights check in package tests (which have no
+	// host to issue an access). Never set in production code.
+	permit func(permission string) bool
 }
 
 func (b *aiBundle) Manifest() tonkago.BundleManifest {
