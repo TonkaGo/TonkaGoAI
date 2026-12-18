@@ -13,12 +13,12 @@ import (
 	"github.com/tonkago/tonkago/bundle"
 )
 
-// Element triggers: the bundle registers one after hook (observe only,
-// it can never block or change a mutation). The hook writes the event
-// to the bundle's own queue table when at least one enabled flow
-// listens for that kind and action; the worker claims queued events and
-// runs the matching flows with the rights of their owners. The queue is
-// lossless across restarts (an event is deleted when it is claimed).
+// Event triggers: the bundle subscribes to the host event bus (durable,
+// in order, retried). The subscription writes an event to the bundle's
+// own queue table when at least one enabled flow listens for it
+// (element trigger: kind and action; event trigger: name pattern); the
+// worker claims queued events and runs the matching flows with the
+// rights of their owners. security.* events never reach automations.
 
 const (
 	workerInterval  = 5 * time.Second
@@ -27,34 +27,44 @@ const (
 	maxChainDepth   = 3
 )
 
-var _ tonkago.HookProvider = (*aiBundle)(nil)
+var _ tonkago.EventSubscriber = (*aiBundle)(nil)
 
-// Hooks registers the automation event hook (after hook, observe only).
-func (b *aiBundle) Hooks() []tonkago.HookRegistration {
-	return []tonkago.HookRegistration{{Name: "ai.automations", Observe: true, Hook: b.onElementEvent}}
+// EventSubscriptions subscribes the automations to every bus event.
+func (b *aiBundle) EventSubscriptions() []tonkago.EventSubscription {
+	return []tonkago.EventSubscription{{Name: "ai.automations", Pattern: "*", Handle: b.onBusEvent}}
 }
 
-// triggerIndex caches which kind:action pairs enabled flows listen to.
+// triggerIndex caches what enabled flows listen to: "kind:action" of
+// element triggers and the name patterns of event triggers.
 type triggerIndex struct {
-	mu     sync.RWMutex
-	ready  bool
-	listen map[string]bool
-	wake   chan struct{}
+	mu       sync.RWMutex
+	ready    bool
+	listen   map[string]bool
+	patterns []string
+	wake     chan struct{}
 }
 
-func (t *triggerIndex) set(listen map[string]bool) {
+func (t *triggerIndex) set(listen map[string]bool, patterns []string) {
 	t.mu.Lock()
-	t.listen, t.ready = listen, true
+	t.listen, t.patterns, t.ready = listen, patterns, true
 	t.mu.Unlock()
 }
 
-func (t *triggerIndex) wants(kind, action string) bool {
+func (t *triggerIndex) wants(name, kind, action string) bool {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	if !t.ready {
 		return true // not loaded yet: queue, the worker filters
 	}
-	return t.listen[kind+":"+action]
+	if kind != "" && t.listen[kind+":"+action] {
+		return true
+	}
+	for _, pattern := range t.patterns {
+		if tonkago.MatchEventPattern(pattern, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func (t *triggerIndex) signal() {
@@ -64,22 +74,42 @@ func (t *triggerIndex) signal() {
 	}
 }
 
-func (b *aiBundle) onElementEvent(ctx context.Context, event tonkago.HookEvent) error {
-	if !b.triggers.wants(event.Kind, event.Action) {
+// elementParts splits an element event ("object.save") into kind and
+// action; other events give empty strings.
+func elementParts(event tonkago.Event) (string, string) {
+	kind, action, ok := strings.Cut(event.Name, ".")
+	if !ok || event.Kind != kind {
+		return "", ""
+	}
+	switch kind {
+	case "object", "document", "asset":
+		return kind, action
+	}
+	return "", ""
+}
+
+func (b *aiBundle) onBusEvent(ctx context.Context, event tonkago.Event) error {
+	kind, action := elementParts(event)
+	if !b.triggers.wants(event.Name, kind, action) {
 		return nil
 	}
 	if _, err := b.Store(); err != nil {
 		return nil
 	}
-	origin, _ := originFrom(ctx)
-	if origin.Depth >= maxChainDepth {
+	if event.Depth >= maxChainDepth {
 		return nil
 	}
-	insertCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	data, err := json.Marshal(event.Data)
+	if err != nil || event.Data == nil {
+		data = []byte("{}")
+	}
+	insertCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	_, err := b.db.Exec(insertCtx, `INSERT INTO ai_flow_events (kind, action, element_id, path, actor_id, origin_flow, depth)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)`, event.Kind, event.Action, event.ID, event.Path, event.UserID, origin.FlowID, origin.Depth)
-	if err != nil {
+	// An error makes the bus deliver the event again (durable).
+	if _, err := b.db.Exec(insertCtx, `INSERT INTO ai_flow_events (kind, action, element_id, path, actor_id, origin_flow, depth, name, data, bus_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (bus_id) WHERE bus_id > 0 DO NOTHING`,
+		kind, action, event.ElementID, event.Path, event.UserID, flowFromOrigin(event.Origin), event.Depth,
+		event.Name, data, event.ID); err != nil {
 		return err
 	}
 	b.triggers.signal()
@@ -89,19 +119,23 @@ func (b *aiBundle) onElementEvent(ctx context.Context, event tonkago.HookEvent) 
 // refreshTriggers rebuilds the trigger index from the enabled flows.
 func (b *aiBundle) refreshTriggers(flows []automationFlow) {
 	listen := map[string]bool{}
+	var patterns []string
 	for _, f := range flows {
 		if !f.Enabled || f.Graph == nil {
 			continue
 		}
 		trigger := f.Graph.trigger()
-		if trigger == nil || trigger.Type != "trigger.element" {
-			continue
-		}
-		for _, action := range splitList(trigger.Params["actions"]) {
-			listen[trigger.Params["kind"]+":"+action] = true
+		switch {
+		case trigger == nil:
+		case trigger.Type == "trigger.element":
+			for _, action := range splitList(trigger.Params["actions"]) {
+				listen[trigger.Params["kind"]+":"+action] = true
+			}
+		case trigger.Type == "trigger.event":
+			patterns = append(patterns, trigger.Params["events"])
 		}
 	}
-	b.triggers.set(listen)
+	b.triggers.set(listen, patterns)
 }
 
 // --- worker ----------------------------------------------------------------
@@ -158,6 +192,8 @@ func (w *automationWorker) tick(ctx context.Context) {
 
 type queuedEvent struct {
 	ID         int64
+	Name       string
+	Data       map[string]any
 	Kind       string
 	Action     string
 	ElementID  int64
@@ -170,7 +206,7 @@ type queuedEvent struct {
 func (b *aiBundle) claimEvents(ctx context.Context) ([]queuedEvent, error) {
 	rows, err := b.db.Query(ctx, `DELETE FROM ai_flow_events WHERE id IN (
 			SELECT id FROM ai_flow_events ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
-		RETURNING id, kind, action, element_id, path, actor_id, origin_flow, depth`, eventBatch)
+		RETURNING id, name, data, kind, action, element_id, path, actor_id, origin_flow, depth`, eventBatch)
 	if err != nil {
 		return nil, err
 	}
@@ -178,8 +214,12 @@ func (b *aiBundle) claimEvents(ctx context.Context) ([]queuedEvent, error) {
 	var out []queuedEvent
 	for rows.Next() {
 		var e queuedEvent
-		if err := rows.Scan(&e.ID, &e.Kind, &e.Action, &e.ElementID, &e.Path, &e.ActorID, &e.OriginFlow, &e.Depth); err != nil {
+		var data []byte
+		if err := rows.Scan(&e.ID, &e.Name, &data, &e.Kind, &e.Action, &e.ElementID, &e.Path, &e.ActorID, &e.OriginFlow, &e.Depth); err != nil {
 			return nil, err
+		}
+		if len(data) > 2 {
+			_ = json.Unmarshal(data, &e.Data)
 		}
 		out = append(out, e)
 	}
@@ -214,17 +254,26 @@ func (b *aiBundle) processEvents(ctx context.Context, flows []automationFlow) {
 // eventMatches applies the static trigger filters (kind, action, path,
 // chain rules); class and field filters need the element and run later.
 func eventMatches(trigger *flowNode, flowID int64, event queuedEvent) bool {
-	if trigger.Type != "trigger.element" || trigger.Params["kind"] != event.Kind {
-		return false
-	}
-	matched := false
-	for _, action := range splitList(trigger.Params["actions"]) {
-		if action == event.Action {
-			matched = true
-			break
+	switch trigger.Type {
+	case "trigger.element":
+		if trigger.Params["kind"] != event.Kind {
+			return false
 		}
-	}
-	if !matched {
+		matched := false
+		for _, action := range splitList(trigger.Params["actions"]) {
+			if action == event.Action {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	case "trigger.event":
+		if event.Name == "" || !tonkago.MatchEventPattern(trigger.Params["events"], event.Name) {
+			return false
+		}
+	default:
 		return false
 	}
 	if prefix := strings.TrimSpace(trigger.Params["path_prefix"]); prefix != "" && !strings.HasPrefix(event.Path, prefix) {
@@ -251,9 +300,13 @@ func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigge
 			return
 		}
 	}
+	eventData := event.Data
+	if eventData == nil {
+		eventData = map[string]any{}
+	}
 	data := map[string]any{"event": map[string]any{
-		"kind": event.Kind, "action": event.Action, "id": float64(event.ElementID), "path": event.Path,
-		"actor_id": float64(event.ActorID), "by_automation": event.Depth > 0,
+		"name": event.Name, "kind": event.Kind, "action": event.Action, "id": float64(event.ElementID), "path": event.Path,
+		"actor_id": float64(event.ActorID), "by_automation": event.Depth > 0, "data": eventData,
 	}}
 	classKey := strings.TrimSpace(trigger.Params["class_key"])
 	switch event.Kind {

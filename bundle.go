@@ -22,7 +22,7 @@ var (
 	_ bundle.WorkerProvider       = (*aiBundle)(nil)
 	_ bundle.PublicRouteProvider  = (*aiBundle)(nil)
 	_ tonkago.IntegrationProvider = (*aiBundle)(nil)
-	_ tonkago.HookProvider        = (*aiBundle)(nil)
+	_ tonkago.EventSubscriber     = (*aiBundle)(nil)
 )
 
 type aiBundle struct {
