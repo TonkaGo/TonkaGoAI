@@ -3,22 +3,26 @@
     {
       "name": "Pexels",
       "kind": "pexels",
+      "url": "https://api.pexels.com/v1",
       "api_key_env": "PEXELS_API_KEY",
       "types": ["image", "video"]
     },
     {
       "name": "Pixabay",
       "kind": "pixabay",
+      "url": "https://pixabay.com/api/",
       "api_key_env": "PIXABAY_API_KEY",
       "types": ["image", "video"]
     },
     {
       "name": "Openverse",
-      "kind": "openverse"
+      "kind": "openverse",
+      "url": "https://api.openverse.org/v1/images/"
     },
     {
       "name": "Wikimedia Commons",
-      "kind": "commons"
+      "kind": "commons",
+      "url": "https://commons.wikimedia.org/w/api.php"
     }
   ]
 }

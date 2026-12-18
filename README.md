@@ -108,8 +108,8 @@ Mehrere Aufträge entwickeln den Inhalt weiter:
 Galerie mit drei Bildern einer Kaffeerösterei ein“ oder „Nimm dieses Bild: https://…“:
 
 - **Suche:** über die Quellen in `config/ai/media-sources.json`, siehe [docs/media-sources.md](docs/media-sources.md).
-  Ohne Datei sind das [Openverse](https://openverse.org) und Wikimedia Commons, nur mit Lizenz CC0, Public
-  Domain, CC BY oder CC BY-SA. Nach aussen gehen nur die Suchwörter.
+  Dort stehen auch die Adressen; ohne Datei gibt es keine Suche. Bei Openverse und Wikimedia Commons zählen
+  nur Bilder mit Lizenz CC0, Public Domain, CC BY oder CC BY-SA. Nach aussen gehen nur die Suchwörter.
 - **Videos:** für Blöcke mit einem Videofeld, sobald Pexels oder Pixabay eingerichtet ist. Höchstens 2 pro
   Auftrag, 60 Sekunden, Full HD und 100 MB. Sie liegen unter `/external-videos`.
 - **Adresse im Auftrag:** die direkte Bildadresse oder eine Dateiseite von Wikimedia Commons. Die KI kann

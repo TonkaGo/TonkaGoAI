@@ -16,13 +16,8 @@ import (
 	"time"
 )
 
-// Search in the free image and video libraries. The addresses are fixed
-// here, so a key is never sent anywhere else.
-
-var (
-	pexelsURL  = "https://api.pexels.com/v1"
-	pixabayURL = "https://pixabay.com/api/"
-)
+// Search in the image and video libraries of the project file. This code
+// knows the formats of the libraries; "json" is described in the file.
 
 const (
 	mediaCacheEntries = 500
@@ -33,7 +28,7 @@ const (
 	videoImportMaxSeconds = 60
 )
 
-type mediaSearchFunc func(ctx context.Context, key, query string) ([]externalImage, error)
+type mediaSearchFunc func(ctx context.Context, source mediaSource, query string) ([]externalImage, error)
 
 type mediaLibrary struct {
 	types    []string
@@ -49,6 +44,7 @@ var mediaLibraries = map[string]mediaLibrary{
 	"pexels":    {types: []string{mediaImage, mediaVideo}, needsKey: true, cache: 6 * time.Hour, images: searchPexels, videos: searchPexelsVideos},
 	// Pixabay asks for a cache of 24 hours.
 	"pixabay": {types: []string{mediaImage, mediaVideo}, needsKey: true, cache: 24 * time.Hour, images: searchPixabay, videos: searchPixabayVideos},
+	"json":    {types: []string{mediaImage, mediaVideo}, cache: 6 * time.Hour, images: searchJSON, videos: searchJSON},
 }
 
 // mediaSearch remembers results and the limits of the libraries. The zero
@@ -75,8 +71,8 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 	if search == nil {
 		return nil, fmt.Errorf("%s: keine Suche für diese Art", source.Name)
 	}
-	account := source.Kind + "|" + source.key
-	entry := strings.Join([]string{source.Kind, media, strings.ToLower(query)}, "|")
+	account := source.URL + "|" + source.key
+	entry := fmt.Sprintf("%+v|%s|%s", source, media, strings.ToLower(query))
 	now := time.Now()
 	m.mu.Lock()
 	cached, known := m.cache[entry]
@@ -88,7 +84,7 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 	if now.Before(paused) {
 		return nil, limitError(source.Name, paused.Sub(now))
 	}
-	hits, err := search(ctx, source.key, query)
+	hits, err := search(ctx, source, query)
 	var status *httpStatusError
 	if errors.As(err, &status) {
 		switch status.code {
@@ -102,7 +98,7 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 			m.mu.Unlock()
 			return nil, limitError(source.Name, wait)
 		case http.StatusUnauthorized, http.StatusForbidden:
-			if library.needsKey {
+			if source.key != "" {
 				return nil, fmt.Errorf("%s lehnt den API-Key ab", source.Name)
 			}
 		}
@@ -164,7 +160,7 @@ func usableImageSize(width, height int) bool {
 
 // searchOpenverse looks for images that may be used commercially and
 // changed.
-func searchOpenverse(ctx context.Context, _, query string) ([]externalImage, error) {
+func searchOpenverse(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
 	params := url.Values{
 		"q": {query}, "license_type": {"commercial,modification"}, "mature": {"false"},
 		"category": {"photograph"}, "page_size": {"20"},
@@ -183,7 +179,7 @@ func searchOpenverse(ctx context.Context, _, query string) ([]externalImage, err
 			Mature   bool   `json:"mature"`
 		} `json:"results"`
 	}
-	if err := getImageJSON(ctx, openverseURL+"?"+params.Encode(), "", &result); err != nil {
+	if err := source.get(ctx, source.URL+"?"+params.Encode(), nil, &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -208,8 +204,8 @@ func searchOpenverse(ctx context.Context, _, query string) ([]externalImage, err
 // also has files under other ones.
 var commonsLicense = regexp.MustCompile(`(?i)^(CC0|Public domain|CC BY(-SA)? [0-9.]+)( [a-z-]+)?$`)
 
-func searchCommons(ctx context.Context, _, query string) ([]externalImage, error) {
-	found, err := commonsImages(ctx, url.Values{
+func searchCommons(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
+	found, err := commonsImages(ctx, source, url.Values{
 		"generator": {"search"}, "gsrnamespace": {"6"}, "gsrlimit": {"20"}, "gsrsearch": {query + " filetype:bitmap"},
 		"iiurlwidth": {"1920"},
 	})
@@ -224,7 +220,7 @@ func searchCommons(ctx context.Context, _, query string) ([]externalImage, error
 // The licenses of Pexels and Pixabay allow commercial use and changes
 // without a credit; both ask for one, so it is shown.
 
-func searchPexels(ctx context.Context, key, query string) ([]externalImage, error) {
+func searchPexels(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
 	var result struct {
 		Photos []struct {
 			Width  int    `json:"width"`
@@ -238,7 +234,7 @@ func searchPexels(ctx context.Context, key, query string) ([]externalImage, erro
 		} `json:"photos"`
 	}
 	params := url.Values{"query": {query}, "per_page": {"20"}}
-	if err := getImageJSON(ctx, pexelsURL+"/search?"+params.Encode(), key, &result); err != nil {
+	if err := source.get(ctx, strings.TrimRight(source.URL, "/")+"/search?"+params.Encode(), source.auth(), &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -255,7 +251,7 @@ func searchPexels(ctx context.Context, key, query string) ([]externalImage, erro
 	return out, nil
 }
 
-func searchPexelsVideos(ctx context.Context, key, query string) ([]externalImage, error) {
+func searchPexelsVideos(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
 	var result struct {
 		Videos []struct {
 			Page     string `json:"url"`
@@ -272,7 +268,7 @@ func searchPexelsVideos(ctx context.Context, key, query string) ([]externalImage
 		} `json:"videos"`
 	}
 	params := url.Values{"query": {query}, "per_page": {"20"}}
-	if err := getImageJSON(ctx, pexelsURL+"/videos/search?"+params.Encode(), key, &result); err != nil {
+	if err := source.get(ctx, strings.TrimRight(source.URL, "/")+"/videos/search?"+params.Encode(), source.auth(), &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -293,11 +289,19 @@ func searchPexelsVideos(ctx context.Context, key, query string) ([]externalImage
 	return out, nil
 }
 
+// auth is the header with the key.
+func (s mediaSource) auth() http.Header {
+	if s.key == "" {
+		return nil
+	}
+	return http.Header{http.CanonicalHeaderKey(s.AuthHeader): {s.AuthPrefix + s.key}}
+}
+
 func pixabayParams(key, query string) url.Values {
 	return url.Values{"key": {key}, "q": {query}, "safesearch": {"true"}, "per_page": {"20"}}
 }
 
-func searchPixabay(ctx context.Context, key, query string) ([]externalImage, error) {
+func searchPixabay(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
 	var result struct {
 		Hits []struct {
 			Page   string `json:"pageURL"`
@@ -308,9 +312,9 @@ func searchPixabay(ctx context.Context, key, query string) ([]externalImage, err
 			Height int    `json:"imageHeight"`
 		} `json:"hits"`
 	}
-	params := pixabayParams(key, query)
+	params := pixabayParams(source.key, query)
 	params.Set("image_type", "photo")
-	if err := getSecretJSON(ctx, pixabayURL+"?"+params.Encode(), &result); err != nil {
+	if err := source.get(ctx, strings.TrimRight(source.URL, "/")+"/?"+params.Encode(), nil, &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -326,7 +330,7 @@ func searchPixabay(ctx context.Context, key, query string) ([]externalImage, err
 	return out, nil
 }
 
-func searchPixabayVideos(ctx context.Context, key, query string) ([]externalImage, error) {
+func searchPixabayVideos(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
 	var result struct {
 		Hits []struct {
 			Page     string `json:"pageURL"`
@@ -341,7 +345,7 @@ func searchPixabayVideos(ctx context.Context, key, query string) ([]externalImag
 			} `json:"videos"`
 		} `json:"hits"`
 	}
-	if err := getSecretJSON(ctx, pixabayURL+"videos/?"+pixabayParams(key, query).Encode(), &result); err != nil {
+	if err := source.get(ctx, strings.TrimRight(source.URL, "/")+"/videos/?"+pixabayParams(source.key, query).Encode(), nil, &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -361,4 +365,75 @@ func searchPixabayVideos(ctx context.Context, key, query string) ([]externalImag
 		}
 	}
 	return out, nil
+}
+
+// searchJSON asks a library that is described in the project file.
+func searchJSON(ctx context.Context, source mediaSource, query string) ([]externalImage, error) {
+	address := strings.ReplaceAll(source.URL, "{query}", url.QueryEscape(query))
+	header := source.auth()
+	if strings.Contains(address, "{key}") {
+		address, header = strings.ReplaceAll(address, "{key}", url.QueryEscape(source.key)), nil
+	}
+	var result any
+	if err := source.get(ctx, address, header, &result); err != nil {
+		return nil, err
+	}
+	hits, ok := jsonPath(result, source.Results).([]any)
+	if !ok {
+		return nil, fmt.Errorf("results: unter %q steht keine Liste", source.Results)
+	}
+	var out []externalImage
+	for _, hit := range hits {
+		text := func(path string, maxLen int) string {
+			if path == "" {
+				return ""
+			}
+			switch value := jsonPath(hit, path).(type) {
+			case string:
+				return pageBuilderPlain(value, maxLen)
+			case float64:
+				return strconv.FormatFloat(value, 'f', -1, 64)
+			}
+			return ""
+		}
+		number := func(path string) int {
+			value, _ := strconv.ParseFloat(text(path, 20), 64)
+			return int(value)
+		}
+		file, _ := jsonPath(hit, source.Fields.URL).(string)
+		width, height := number(source.Fields.Width), number(source.Fields.Height)
+		if webURL(file) == "" || number(source.Fields.Duration) > videoImportMaxSeconds || (source.offers(mediaImage) && !usableImageSize(width, height)) {
+			continue
+		}
+		out = append(out, externalImage{
+			URL: webURL(file), Title: text(source.Fields.Title, 150), Creator: text(source.Fields.Creator, 120),
+			License: source.License, Page: webURL(text(source.Fields.Page, 2000)), Width: width, Height: height,
+		})
+	}
+	if len(out) == 0 && len(hits) > 0 {
+		return nil, errors.New("kein Treffer ist verwendbar (fields prüfen)")
+	}
+	return out, nil
+}
+
+// jsonPath follows a path like "files.0.link"; "" is the value itself.
+func jsonPath(value any, path string) any {
+	if path == "" {
+		return value
+	}
+	for _, step := range strings.Split(path, ".") {
+		switch current := value.(type) {
+		case map[string]any:
+			value = current[step]
+		case []any:
+			index, err := strconv.Atoi(step)
+			if err != nil || index < 0 || index >= len(current) {
+				return nil
+			}
+			value = current[index]
+		default:
+			return nil
+		}
+	}
+	return value
 }

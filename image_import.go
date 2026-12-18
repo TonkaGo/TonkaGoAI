@@ -39,17 +39,13 @@ const (
 	videoImportTimeout  = 3 * time.Minute
 )
 
-// Endpoints of the free image libraries (variables for the tests).
-var (
-	openverseURL = "https://api.openverse.org/v1/images/"
-	commonsURL   = "https://commons.wikimedia.org/w/api.php"
-	// imageImportClient refuses every internal target (SSRF guard).
-	imageImportClient = func() *http.Client {
-		client := safeHTTPClient(false)
-		client.Timeout = 60 * time.Second
-		return client
-	}
-)
+// imageImportClient refuses every internal target (SSRF guard). It is a
+// variable for the tests.
+var imageImportClient = func() *http.Client {
+	client := safeHTTPClient(false)
+	client.Timeout = 60 * time.Second
+	return client
+}
 
 // externalImage is an image outside the CMS with its rights.
 type externalImage struct {
@@ -96,34 +92,54 @@ func licenseName(key, version string) string {
 	return strings.TrimSpace("CC " + strings.ToUpper(key) + " " + version)
 }
 
-// commonsFile matches a Wikimedia Commons file, as page or as image
-// address (also the thumbnail form).
-var commonsFile = regexp.MustCompile(`^https://(?:commons\.wikimedia\.org/wiki/File:([^?#/]+)|upload\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^?#/]+))`)
+// commonsFile matches the path of a file in Wikimedia Commons, as page or
+// as image address (also the thumbnail form).
+var commonsFile = regexp.MustCompile(`^(?:/wiki/File:([^/]+)|/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/]+))`)
 
-// imageFromURL describes an address the editor gave. Wikimedia Commons
-// knows creator and license; for every other address they are unknown.
-func imageFromURL(ctx context.Context, address string) (externalImage, error) {
-	match := commonsFile.FindStringSubmatch(address)
+// commonsFileName is the file an address of the Commons of the source
+// points to: on its own host or a sister host, where the images lie.
+func commonsFileName(source mediaSource, address string) string {
+	api, err := url.Parse(source.URL)
+	target, targetErr := url.Parse(address)
+	if source.Kind != "commons" || source.Problem != "" || err != nil || targetErr != nil {
+		return ""
+	}
+	_, domain, _ := strings.Cut(api.Hostname(), ".")
+	if target.Host != api.Host && (!strings.Contains(domain, ".") || !strings.HasSuffix(target.Hostname(), "."+domain)) {
+		return ""
+	}
+	match := commonsFile.FindStringSubmatch(target.EscapedPath())
 	if match == nil {
+		return ""
+	}
+	return orDefault(match[1], match[2])
+}
+
+// imageFromURL describes an address the editor gave. Wikimedia Commons, if
+// it is a source, knows creator and license; for every other address they
+// are unknown.
+func imageFromURL(ctx context.Context, sources []mediaSource, address string) (externalImage, error) {
+	index := slices.IndexFunc(sources, func(source mediaSource) bool { return commonsFileName(source, address) != "" })
+	if index < 0 {
 		return externalImage{URL: address}, nil
 	}
-	name, err := url.PathUnescape(orDefault(match[1], match[2]))
+	name, err := url.PathUnescape(commonsFileName(sources[index], address))
 	if err != nil {
 		return externalImage{}, fmt.Errorf("ungültige Adresse")
 	}
-	images, err := commonsImages(ctx, url.Values{"titles": {"File:" + name}})
+	images, err := commonsImages(ctx, sources[index], url.Values{"titles": {"File:" + name}})
 	if err != nil {
-		return externalImage{}, fmt.Errorf("Wikimedia Commons: %w", err)
+		return externalImage{}, fmt.Errorf("%s: %w", sources[index].Name, err)
 	}
 	if len(images) == 0 {
-		return externalImage{}, fmt.Errorf("das Bild gibt es auf Wikimedia Commons nicht")
+		return externalImage{}, fmt.Errorf("%s kennt das Bild nicht", sources[index].Name)
 	}
 	return images[0], nil
 }
 
 // commonsImages describes the files a query of Wikimedia Commons selects,
 // in its order. With iiurlwidth the address is a scaled copy.
-func commonsImages(ctx context.Context, params url.Values) ([]externalImage, error) {
+func commonsImages(ctx context.Context, source mediaSource, params url.Values) ([]externalImage, error) {
 	type value struct {
 		Value string `json:"value"`
 	}
@@ -150,7 +166,7 @@ func commonsImages(ctx context.Context, params url.Values) ([]externalImage, err
 	for name, value := range map[string]string{"action": "query", "format": "json", "prop": "imageinfo", "iiprop": "url|size|extmetadata"} {
 		params.Set(name, value)
 	}
-	if err := getImageJSON(ctx, commonsURL+"?"+params.Encode(), "", &result); err != nil {
+	if err := source.get(ctx, source.URL+"?"+params.Encode(), nil, &result); err != nil {
 		return nil, err
 	}
 	var out []externalImage
@@ -180,7 +196,7 @@ func webURL(value string) string {
 
 // getExternal loads an address. The client decides which targets and
 // redirects are allowed.
-func getExternal(ctx context.Context, client *http.Client, address, accept, authorization string) (*http.Response, error) {
+func getExternal(ctx context.Context, client *http.Client, address, accept string, header http.Header) (*http.Response, error) {
 	parsed := webURL(address)
 	if parsed == "" {
 		return nil, fmt.Errorf("nur http- und https-Adressen sind erlaubt")
@@ -189,11 +205,9 @@ func getExternal(ctx context.Context, client *http.Client, address, accept, auth
 	if err != nil {
 		return nil, fmt.Errorf("ungültige Adresse")
 	}
+	maps.Copy(request.Header, header)
 	request.Header.Set("User-Agent", imageImportAgent)
 	request.Header.Set("Accept", accept)
-	if authorization != "" {
-		request.Header.Set("Authorization", authorization)
-	}
 	response, err := client.Do(request)
 	if err != nil {
 		var failure *url.Error
@@ -209,28 +223,14 @@ func getExternal(ctx context.Context, client *http.Client, address, accept, auth
 	return response, nil
 }
 
-// getImageJSON asks a library. A key goes along in the header and is not
-// sent on to another address.
-func getImageJSON(ctx context.Context, address, key string, target any) error {
-	if key != "" {
-		return getJSON(ctx, withoutRedirects(imageImportClient()), address, key, target)
+// get asks the library. A request with a key never follows a redirect, so
+// the key only goes to the address in the file.
+func (s mediaSource) get(ctx context.Context, address string, header http.Header, target any) error {
+	client := *imageImportClient()
+	if s.key != "" {
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
-	return getJSON(ctx, imageImportClient(), address, "", target)
-}
-
-// getSecretJSON is getImageJSON for an address that contains the key.
-func getSecretJSON(ctx context.Context, address string, target any) error {
-	return getJSON(ctx, withoutRedirects(imageImportClient()), address, "", target)
-}
-
-func withoutRedirects(client *http.Client) *http.Client {
-	copied := *client
-	copied.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &copied
-}
-
-func getJSON(ctx context.Context, client *http.Client, address, authorization string, target any) error {
-	response, err := getExternal(ctx, client, address, "application/json", authorization)
+	response, err := getExternal(ctx, &client, address, "application/json", header)
 	if err != nil {
 		return err
 	}
@@ -239,7 +239,7 @@ func getJSON(ctx context.Context, client *http.Client, address, authorization st
 }
 
 func downloadImage(ctx context.Context, address string) ([]byte, error) {
-	response, err := getExternal(ctx, imageImportClient(), address, "image/jpeg,image/png,image/webp,image/gif", "")
+	response, err := getExternal(ctx, imageImportClient(), address, "image/jpeg,image/png,image/webp,image/gif", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +263,7 @@ func downloadImage(ctx context.Context, address string) ([]byte, error) {
 func (i *imageImporter) importVideo(ctx context.Context, video externalImage, wish imageWish) (*bundle.Asset, error) {
 	client := *imageImportClient()
 	client.Timeout = videoImportTimeout
-	response, err := getExternal(ctx, &client, video.URL, "video/mp4,video/webm", "")
+	response, err := getExternal(ctx, &client, video.URL, "video/mp4,video/webm", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -533,7 +533,7 @@ func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) 
 	if webURL(wish.URL) == "" || !containsAddress(i.prompt, wish.URL) {
 		return importedImage{}, fmt.Errorf("die Adresse steht nicht im Auftrag")
 	}
-	image, err := imageFromURL(ctx, wish.URL)
+	image, err := imageFromURL(ctx, i.sources, wish.URL)
 	if err != nil {
 		return importedImage{}, err
 	}
@@ -550,11 +550,12 @@ func (i *imageImporter) find(ctx context.Context, media string, wish imageWish) 
 		label, maxTries = "Video", 3
 	}
 	var problems []string
-	present := false
+	present, asked := false, false
 	for _, source := range i.sources {
 		if !source.offers(media) {
 			continue
 		}
+		asked = true
 		hits, err := i.search.find(ctx, source, media, wish.Search)
 		if err != nil {
 			problems = append(problems, err.Error())
@@ -589,6 +590,12 @@ func (i *imageImporter) find(ctx context.Context, media string, wish imageWish) 
 	text := "kein passendes " + label + " mit freier Lizenz gefunden"
 	if present {
 		text = "kein weiteres passendes " + label + " gefunden"
+	}
+	if !asked {
+		text = "keine Quelle für " + label + "er eingerichtet (" + mediaFilePath() + ")"
+		if media == mediaVideo {
+			text = "keine Quelle für Videos eingerichtet (" + mediaFilePath() + ")"
+		}
 	}
 	if problems = append(problems, i.sourceProblems()...); len(problems) > 0 {
 		text += " (" + strings.Join(problems, "; ") + ")"

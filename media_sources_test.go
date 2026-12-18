@@ -30,38 +30,51 @@ func writeMediaFile(t *testing.T, content string) string {
 func TestMediaSourcesFile(t *testing.T) {
 	t.Setenv("TEST_PEXELS_KEY", " secret ")
 	path := writeMediaFile(t, `{"sources": [
-		{"name": "Pexels", "kind": "pexels", "api_key_env": "TEST_PEXELS_KEY"},
+		{"name": "Pexels", "kind": "pexels", "url": "https://p.example/v1", "api_key_env": "TEST_PEXELS_KEY"},
 		{"name": "Aus", "kind": "openverse", "disabled": true},
-		{"name": "Openverse", "kind": "openverse"},
-		{"name": "Ohne Variable", "kind": "pixabay", "api_key_env": "TEST_MISSING_KEY"},
-		{"name": "Klartext", "kind": "pexels", "api_key": "plain"},
+		{"name": "Openverse", "kind": "openverse", "url": "https://o.example/images/"},
+		{"name": "Ohne Variable", "kind": "pixabay", "url": "https://p.example", "api_key_env": "TEST_MISSING_KEY"},
+		{"name": "Klartext", "kind": "pexels", "url": "https://p.example", "api_key": "plain"},
 		{"name": "Unsplash", "kind": "unsplash", "api_key_env": "TEST_PEXELS_KEY"},
 		{"name": "Splitshire", "kind": "splitshire"},
-		{"name": "Filme", "kind": "openverse", "types": ["video"]},
-		{"name": "Openverse", "kind": "openverse"},
-		{"kind": "openverse"}
+		{"name": "Filme", "kind": "openverse", "url": "https://o.example", "types": ["video"]},
+		{"name": "Openverse", "kind": "openverse", "url": "https://o.example"},
+		{"kind": "openverse", "url": "https://o.example"},
+		{"name": "Ohne URL", "kind": "commons"},
+		{"name": "Unsicher", "kind": "pexels", "url": "http://p.example", "api_key_env": "TEST_PEXELS_KEY"},
+		{"name": "J1", "kind": "json", "url": "https://j.example/s"},
+		{"name": "J2", "kind": "json", "url": "https://{query}.example/s"},
+		{"name": "J3", "kind": "json", "url": "https://j.example/s?q={query}", "license": "X"},
+		{"name": "J4", "kind": "json", "url": "https://j.example/s?q={query}", "fields": {"url": "u"}},
+		{"name": "J5", "kind": "json", "url": "https://j.example/s?q={query}", "fields": {"url": "u"}, "license": "X", "types": ["image", "video"]}
 	]}`)
 	sources, err := loadMediaSources(path)
-	if err != nil || len(sources) != 9 {
+	if err != nil || len(sources) != 16 {
 		t.Fatalf("sources = %+v, %v", sources, err)
 	}
 	if !sources[0].offers(mediaVideo) || sources[0].key != "secret" || !sources[1].offers(mediaImage) || sources[1].offers(mediaVideo) {
 		t.Errorf("sources = %+v", sources[:2])
 	}
-	for i, want := range map[int]string{2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "nur verlinkte", 5: "unbekannt", 6: "video", 7: "doppelt", 8: "name fehlt"} {
+	for i, want := range map[int]string{
+		2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "nur verlinkte", 5: "unbekannt", 6: "video", 7: "doppelt", 8: "name fehlt",
+		9: "url fehlt", 10: "https://", 11: "{query}", 12: "ungültig", 13: "fields.url", 14: "license fehlt", 15: "zwei Einträge",
+	} {
 		if !strings.Contains(sources[i].Problem, want) || sources[i].offers(mediaImage) {
 			t.Errorf("entry %d: problem = %q, want %q", i, sources[i].Problem, want)
 		}
 	}
 	for _, content := range []string{`{`, `{"sources": [{"name": "x", "kid": "typo"}]}`} {
 		path := writeMediaFile(t, content)
-		if _, err := loadMediaSources(path); err == nil || len(mediaSources()) != 2 {
-			t.Errorf("%s: %v", content, err)
+		if sources := mediaSources(); len(sources) != 1 || sources[0].Problem == "" {
+			t.Errorf("%s in %s: %+v", content, path, sources)
 		}
 	}
 	t.Setenv(mediaFileEnv, filepath.Join(t.TempDir(), "missing.json"))
-	if len(mediaSources()) != 2 {
-		t.Error("no default sources")
+	if len(mediaSources()) != 0 {
+		t.Error("sources without a file")
+	}
+	if _, err := (&imageImporter{search: &mediaSearch{}}).find(t.Context(), mediaImage, imageWish{Search: "x"}); err == nil || !strings.Contains(err.Error(), "keine Quelle für Bilder eingerichtet") {
+		t.Errorf("without sources: %v", err)
 	}
 	// The shipped example must stay valid.
 	sources, err = loadMediaSources("docs/media-sources.example.json")
@@ -156,17 +169,23 @@ func mediaServer(t *testing.T, calls map[string]int, limited *bool) *httptest.Se
 	return server
 }
 
-const allSources = `{"sources": [
-	{"name": "Pexels", "kind": "pexels", "api_key_env": "TEST_PEXELS_KEY"},
-	{"name": "Pixabay", "kind": "pixabay", "api_key_env": "TEST_PIXABAY_KEY"}
-]}`
+// useSources writes a media file; $ stands for the test server.
+func useSources(t *testing.T, server *httptest.Server, sources string) {
+	t.Helper()
+	writeMediaFile(t, `{"sources": [`+strings.ReplaceAll(sources, "$", server.URL)+`]}`)
+}
+
+const (
+	pexelsSource  = `{"name": "Pexels", "kind": "pexels", "url": "$/pexels", "api_key_env": "TEST_PEXELS_KEY"}`
+	pixabaySource = `{"name": "Pixabay", "kind": "pixabay", "url": "$/pixabay/", "api_key_env": "TEST_PIXABAY_KEY"}`
+)
 
 // A library at its limit is skipped and left alone, equal searches are
 // answered from the cache.
 func TestMediaSearchLimitAndCache(t *testing.T) {
 	calls, limited := map[string]int{}, true
-	mediaServer(t, calls, &limited)
-	writeMediaFile(t, allSources)
+	server := mediaServer(t, calls, &limited)
+	useSources(t, server, pexelsSource+","+pixabaySource)
 	host := &videoHost{}
 	b := &aiBundle{host: host}
 	load := func(query string) (importedImage, error) {
@@ -184,8 +203,7 @@ func TestMediaSearchLimitAndCache(t *testing.T) {
 	if got := host.images[0]; got.Copyright != "Cem, Pixabay – https://pixabay.example/1" || got.SourceURL != "https://pixabay.example/1" {
 		t.Errorf("import = %+v", got)
 	}
-	writeMediaFile(t, `{"sources": [{"name": "Pexels", "kind": "pexels", "api_key_env": "TEST_PEXELS_KEY"},
-		{"name": "Pixabay", "kind": "pixabay", "api_key_env": "TEST_MISSING_KEY"}]}`)
+	useSources(t, server, pexelsSource+","+strings.Replace(pixabaySource, "PIXABAY", "MISSING", 1))
 	if _, err := load("tea"); err == nil || !strings.Contains(err.Error(), "Suchlimit von Pexels erreicht, wieder möglich in etwa 2 Stunden") || !strings.Contains(err.Error(), "TEST_MISSING_KEY") {
 		t.Errorf("limit: %v", err)
 	}
@@ -203,12 +221,13 @@ func TestMediaSearchLimitAndCache(t *testing.T) {
 	}
 }
 
-// Without a file: Openverse fails, Wikimedia Commons answers.
+// Openverse fails, Wikimedia Commons answers.
 func TestMediaSearchCommons(t *testing.T) {
 	limited := false
 	server := mediaServer(t, map[string]int{}, &limited)
-	t.Setenv(mediaFileEnv, filepath.Join(t.TempDir(), "missing.json"))
-	hits, err := searchCommons(t.Context(), "", "coffee")
+	commons := `{"name": "Commons", "kind": "commons", "url": "$/commons"}`
+	useSources(t, server, `{"name": "Openverse", "kind": "openverse", "url": "$/search"},`+commons)
+	hits, err := searchCommons(t.Context(), mediaSources()[1], "coffee")
 	if err != nil || len(hits) != 2 || hits[0].URL != server.URL+"/c2" || hits[0].credit() != "Dora, CC BY-SA 4.0" || !hits[1].Free {
 		t.Fatalf("hits = %+v, %v", hits, err)
 	}
@@ -232,8 +251,8 @@ func TestMediaKeyStaysWithTheLibrary(t *testing.T) {
 	}))
 	defer server.Close()
 	useServer(t, server)
-	for kind, search := range map[string]mediaSearchFunc{"pexels": searchPexels, "pixabay": searchPixabay, "pixabay videos": searchPixabayVideos} {
-		if _, err := search(t.Context(), "secret", "coffee"); err == nil || strings.Contains(err.Error(), "secret") || leaked {
+	for kind, search := range map[string]mediaSearchFunc{"pexels": searchPexels, "pixabay": searchPixabay, "pixabay videos": searchPixabayVideos, "json": searchJSON} {
+		if _, err := search(t.Context(), mediaSource{URL: server.URL + "?k={key}", AuthHeader: "X-Key", key: "secret"}, "coffee"); err == nil || strings.Contains(err.Error(), "secret") || leaked {
 			t.Errorf("%s: %v, leaked %v", kind, err, leaked)
 		}
 	}
@@ -241,8 +260,8 @@ func TestMediaKeyStaysWithTheLibrary(t *testing.T) {
 
 func TestVideoSearchCreatesAsset(t *testing.T) {
 	limited := false
-	mediaServer(t, map[string]int{}, &limited)
-	writeMediaFile(t, allSources)
+	server := mediaServer(t, map[string]int{}, &limited)
+	useSources(t, server, pexelsSource+","+pixabaySource)
 	bricks := []pageBuilderBrick{
 		{Key: "video", Fields: []pageBuilderField{{Name: "asset_id", Type: "asset"}, {Name: "poster_id", Type: "asset"}, {Name: "caption", Type: "input"}}},
 		{Key: "hero", Fields: []pageBuilderField{{Name: "background", Type: "asset", AssetTypes: []string{"video"}}, {Name: "file", Type: "asset"}}},
@@ -280,6 +299,65 @@ func TestVideoSearchCreatesAsset(t *testing.T) {
 	}
 	if !strings.Contains(notes, "höchstens 2 Videos") {
 		t.Errorf("notes = %s", notes)
+	}
+}
+
+// A library this code does not know is described in the file.
+func TestMediaSourceJSON(t *testing.T) {
+	var request *http.Request
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/photo" {
+			_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n"))
+			return
+		}
+		request = r
+		_, _ = fmt.Fprintf(w, `{"data": {"items": [
+			{"files": [{"link": "javascript:alert(1)"}], "w": 2000, "h": 1000},
+			{"files": [{"link": "%s/tiny"}], "w": 100, "h": 100},
+			{"files": [{"link": "%s/photo"}], "w": "2000", "h": 1000, "by": {"name": "<b>Eva</b>"}, "link": "https://j.example/7", "text": "Kaffee"}
+		]}}`, server.URL, server.URL)
+	}))
+	defer server.Close()
+	useServer(t, server)
+	t.Setenv("TEST_JSON_KEY", "json-key")
+	rest := `"kind": "json", "api_key_env": "TEST_JSON_KEY", "license": "J-Lizenz", "results": "data.items",
+		"fields": {"url": "files.0.link", "width": "w", "height": "h", "creator": "by.name", "page": "link", "title": "text"}}`
+	load := func(query string) (importedImage, *importHost, error) {
+		host := &importHost{}
+		image, err := (&aiBundle{host: host}).newImageImporter(bundletest.UserAccess(t, 1, true), pageBuilderRequest{}, "de").load(t.Context(), mediaImage, imageWish{Search: query})
+		return image, host, err
+	}
+	useSources(t, server, `{"name": "J", "url": "$/find?q={query}&n=5", "auth_header": "x-api-key", "auth_prefix": "Key ", `+rest)
+	image, host, err := load("coffee & tea")
+	if err != nil || image.Credit != "Eva, J-Lizenz" || host.images[0].SourceURL != "https://j.example/7" || host.images[0].Title != "Kaffee" {
+		t.Fatalf("image = %+v, %v", image, err)
+	}
+	if request.URL.Query().Get("q") != "coffee & tea" || request.URL.Query().Get("n") != "5" || request.Header.Get("X-Api-Key") != "Key json-key" {
+		t.Errorf("request = %s %v", request.URL, request.Header)
+	}
+	useSources(t, server, `{"name": "J", "url": "$/find?q={query}&key={key}", `+rest)
+	if _, _, err := load("coffee"); err != nil || request.URL.Query().Get("key") != "json-key" || request.Header.Get("Authorization") != "" {
+		t.Errorf("key in the address: %v, %s", err, request.URL)
+	}
+	useSources(t, server, `{"name": "J", "url": "$/find?q={query}", `+strings.Replace(rest, "data.items", "data", 1))
+	if _, _, err := load("coffee"); err == nil || !strings.Contains(err.Error(), "keine Liste") {
+		t.Errorf("wrong path: %v", err)
+	}
+}
+
+func TestCommonsFileName(t *testing.T) {
+	commons := mediaSource{Kind: "commons", URL: "https://commons.example.org/w/api.php"}
+	for address, want := range map[string]string{
+		"https://commons.example.org/wiki/File:A_b.jpg":                                "A_b.jpg",
+		"https://upload.example.org/wikipedia/commons/thumb/1/1a/C%C3%A9.jpg/80px.jpg": "C%C3%A9.jpg",
+		"https://evil.org/wiki/File:A.jpg":                                             "",
+		"https://commons.example.org.evil.org/wiki/File:A.jpg":                         "",
+		"https://commons.example.org/other.jpg":                                        "",
+	} {
+		if got := commonsFileName(commons, address); got != want {
+			t.Errorf("%s: %q, want %q", address, got, want)
+		}
 	}
 }
 

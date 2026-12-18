@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,8 +45,6 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 			_ = json.NewEncoder(w).Encode(map[string]any{"results": []any{
 				hit("noncommercial", "by-nc", 1200), hit("small", "by", 300), hit("html", "by", 1200), hit("one", "by", 1200), hit("two", "cc0", 1200),
 			}})
-		case r.URL.Path == "/commons":
-			_, _ = w.Write([]byte("{}"))
 		case r.URL.Path == "/html":
 			_, _ = w.Write([]byte("<html>login</html>"))
 		default:
@@ -57,17 +56,13 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 	return server
 }
 
-// useServer sends every library to the test server.
+// useServer allows the local test server and makes it the only library.
 func useServer(t *testing.T, server *httptest.Server) {
 	t.Helper()
-	old := []string{openverseURL, commonsURL, pexelsURL, pixabayURL}
-	oldClient := imageImportClient
-	openverseURL, commonsURL, pexelsURL, pixabayURL = server.URL+"/search", server.URL+"/commons", server.URL+"/pexels", server.URL+"/pixabay/"
+	old := imageImportClient
 	imageImportClient = func() *http.Client { return server.Client() }
-	t.Cleanup(func() {
-		openverseURL, commonsURL, pexelsURL, pixabayURL = old[0], old[1], old[2], old[3]
-		imageImportClient = oldClient
-	})
+	t.Cleanup(func() { imageImportClient = old })
+	writeMediaFile(t, `{"sources": [{"name": "Openverse", "kind": "openverse", "url": "`+server.URL+`/search"}]}`)
 }
 
 func importInto(t *testing.T, host *importHost, prompt, raw string, current []pageBuilderStored) ([]pageBuilderStored, int, string) {
@@ -160,12 +155,19 @@ func TestImageImportLive(t *testing.T) {
 	if os.Getenv("TONKAGO_AI_LIVE_IMAGES") == "" {
 		t.Skip("TONKAGO_AI_LIVE_IMAGES not set")
 	}
-	images, err := searchOpenverse(t.Context(), "", "coffee shop interior")
+	sources, err := loadMediaSources("docs/media-sources.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	library := func(kind string) mediaSource {
+		return sources[slices.IndexFunc(sources, func(source mediaSource) bool { return source.Kind == kind })]
+	}
+	images, err := searchOpenverse(t.Context(), library("openverse"), "coffee shop interior")
 	if err != nil || len(images) == 0 {
 		t.Fatalf("search: %v, %d hits", err, len(images))
 	}
 	t.Logf("%d hits", len(images))
-	page, err := imageFromURL(t.Context(), "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg")
+	page, err := imageFromURL(t.Context(), sources, strings.Replace(library("commons").URL, "/w/api.php", "/wiki/File:Latte_and_dark_coffee.jpg", 1))
 	if err != nil || page.License == "" || page.Creator == "" {
 		t.Fatalf("commons: %v %+v", err, page)
 	}
