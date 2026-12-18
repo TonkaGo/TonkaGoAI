@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -51,6 +52,8 @@ func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
 		b.generateTextAction(w, r)
 	case "build-page":
 		b.buildPage(w, r)
+	case "theme-dev":
+		b.themeDev(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -96,17 +99,35 @@ func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, ma
 	if err != nil {
 		return "", fmt.Errorf("Anbieter-Konfiguration nicht lesbar: %v", err)
 	}
-	cfg, ok := registry.ForTask(task)
-	if !ok {
+	candidates := registry.Candidates(task)
+	if len(candidates) == 0 {
 		return "", fmt.Errorf("Kein Anbieter für die Aufgabe %q konfiguriert.", task)
 	}
 	ctx, cancel := context.WithTimeout(ctx, actionsAssistantTimeout)
 	defer cancel()
-	result, err := provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
-		System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens,
-	})
-	if err != nil {
-		return "", err
+	// Fallback chain: when a provider fails (down, quota, timeout), the
+	// next candidate for the task answers instead.
+	var result string
+	var failures []string
+	for _, cfg := range candidates {
+		if ctx.Err() != nil {
+			break
+		}
+		answer, cerr := provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
+			System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens,
+		})
+		if cerr == nil {
+			result = answer
+			failures = nil
+			break
+		}
+		failures = append(failures, cerr.Error())
+	}
+	if failures != nil || result == "" && ctx.Err() != nil {
+		if len(failures) == 0 {
+			return "", ctx.Err()
+		}
+		return "", errors.New(strings.Join(failures, " | "))
 	}
 	if task == provider.TaskTranslate {
 		b.storeTranslation(ctx, prompt, result)

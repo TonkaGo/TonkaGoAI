@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Task names a capability that can be routed to a provider.
@@ -61,7 +62,7 @@ func NewRegistry(configs []Config) (*Registry, error) {
 		default:
 			return nil, fmt.Errorf("provider %q: unknown kind %q", config.Name, config.Kind)
 		}
-		if config.Kind != "ollama" && strings.TrimSpace(config.APIKey) == "" {
+		if NeedsAPIKey(config) && strings.TrimSpace(config.APIKey) == "" {
 			return nil, fmt.Errorf("provider %q: api key is required", config.Name)
 		}
 		for _, task := range config.Tasks {
@@ -90,6 +91,48 @@ func (r *Registry) Providers() []Config {
 	result := make([]Config, len(r.providers))
 	copy(result, r.providers)
 	return result
+}
+
+// NeedsAPIKey reports whether a provider cannot work without a key:
+// Anthropic and the OpenAI cloud do; local or self-hosted
+// OpenAI-compatible servers (own base URL) and Ollama may run open.
+func NeedsAPIKey(config Config) bool {
+	switch config.Kind {
+	case "ollama":
+		return false
+	case "openai":
+		return strings.TrimSpace(config.BaseURL) == ""
+	default:
+		return true
+	}
+}
+
+// Candidates lists the enabled providers for a task in the order they
+// are tried: providers assigned to the task by priority, then the
+// catch-all providers (no task list). A caller falls back to the next
+// candidate when one fails, so a second provider keeps the studio
+// working while the first one is down.
+func (r *Registry) Candidates(task string) []Config {
+	if !validTask(task) {
+		return nil
+	}
+	var assigned, fallback []Config
+	for _, provider := range r.providers {
+		if provider.Disabled {
+			continue
+		}
+		if len(provider.Tasks) == 0 {
+			fallback = append(fallback, provider)
+			continue
+		}
+		for _, t := range provider.Tasks {
+			if t == task {
+				assigned = append(assigned, provider)
+				break
+			}
+		}
+	}
+	return append(assigned, fallback...)
 }
 
 // ForTask resolves the provider for a task: the highest-priority
@@ -131,6 +174,9 @@ type Complete struct {
 	Model       string
 	Temperature float64
 	MaxTokens   int
+	// Timeout replaces PerCallTimeout for long generations (e.g. whole
+	// templates on a local model); 0 keeps the default.
+	Timeout time.Duration
 }
 
 // Client performs one completion for a provider config.
