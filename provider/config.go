@@ -3,6 +3,7 @@ package provider
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -49,8 +50,26 @@ func Validate(c Config) error {
 	default:
 		return fmt.Errorf("unknown kind %q (want openai, anthropic or ollama)", c.Kind)
 	}
-	if c.Kind != "ollama" && strings.TrimSpace(c.APIKey) == "" {
-		return fmt.Errorf("api key is required for kind %q", c.Kind)
+	if NeedsAPIKey(c) && strings.TrimSpace(c.APIKey) == "" {
+		return fmt.Errorf("API-Key fehlt für %q (bei eigener Base-URL eines OpenAI-kompatiblen Servers optional)", c.Name)
+	}
+	for key := range c.Extra {
+		known := false
+		for _, k := range ExtraKeys() {
+			if k == key {
+				known = true
+				break
+			}
+		}
+		if !known {
+			return fmt.Errorf("unbekannte Zusatzeinstellung %q", key)
+		}
+	}
+	if raw := strings.TrimSpace(c.BaseURL); raw != "" {
+		parsed, err := url.Parse(raw)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+			return fmt.Errorf("Base-URL muss mit http:// oder https:// beginnen")
+		}
 	}
 	for _, task := range c.Tasks {
 		if !validTask(task) {

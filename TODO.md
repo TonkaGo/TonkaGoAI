@@ -51,6 +51,12 @@ Regeln:
 - [x] Prioritäten und Deaktivierung
 - [x] API-Keys sicher speichern (Environment oder verschlüsselte DB)
 - [x] Verbindungstest pro Provider
+- [x] Offene Schnittstelle: Presets für 18 Anbieter, erweiterte Optionen (Pfade, Auth-Header, Query, Header, max_completion_tokens, Temperatur)
+- [x] Modell-Liste vom Anbieter laden, Test des ungespeicherten Dialogs, Key bleibt bei leerem Feld/Umbenennung
+- [x] Fallback-Kette: bei Fehler automatisch nächster Anbieter
+- [ ] Verbrauch/Kosten pro Anbieter und Aufgabe protokollieren (Tokens aus `usage`)
+- [ ] Streaming-Antworten für lange Generierungen
+- [ ] Embeddings-Anbieter (semantische Suche/RAG über Inhalte)
 
 ### 2. Auto-Übersetzung von Seiten
 - [x] Dokument-Translation-API nutzen (bereits im Core vorhanden)
@@ -77,6 +83,15 @@ Regeln:
 - [x] Beispiel: neuer Objekt-Trigger + mail-Schritt
 - [x] Beispiel: Neue Seite → automatisch übersetzen — Trigger `document_published` + Schritt `translate_page`
 - [x] Visueller Workflow-Editor: n8n-artiges Canvas im Bundle (/automations)
+- [x] v2: Knoten-Graph mit Verzweigungen, Fehlerpfaden, Schleifen, Weiche, Variablen, Ausdrücken mit Filtern
+- [x] v2: Element-Ereignisse über Core-Hooks (create/save/publish/unpublish/delete/move/rename, Feld-Wächter), Webhook, Zeitplan täglich/wöchentlich
+- [x] v2: Objekte/Seiten anlegen, ändern, veröffentlichen, löschen; KI-Knoten (Text, Zusammenfassen, Klassifizieren, Extrahieren, Übersetzen); HTTP-Knoten mit SSRF-Schutz
+- [x] v2: Editor mit Drag & Drop, Zoom, Schnellsuche, Undo/Redo, Variablen-Auswahl, Testlauf, Lauf-Protokoll, Vorlagen, KI-Entwurf, Export/Import
+- [ ] Freigabe-Knoten (Human-in-the-loop: Lauf pausiert bis zur Bestätigung im Studio)
+- [ ] Lange Wartezeiten (Stunden/Tage) mit Fortsetzung aus der DB
+- [ ] Asset-Knoten (Alt-Text per KI) – braucht `Host.UpdateAsset` im Core
+- [ ] Flow-Versionen mit Vergleich/Wiederherstellen
+- [ ] Rate-Limit pro Flow, Unter-Flows (ein Flow ruft einen anderen auf)
 
 ### 6. Website-Fehlerprüfung
 - [x] Tote interne Links finden (/_tonkago/document/…, Link-Dokumente)

@@ -9,38 +9,47 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/provider"
 )
 
-// providersAPI handles CRUD for the AI provider configuration.
-// It is mounted under /admin/plugins/ai/providers and requires the
-// ai.manage permission (enforced by the plugin router middleware).
+// providersAPI handles the AI provider configuration. It is mounted
+// under /admin/plugins/ai/providers and requires the ai.manage
+// permission (enforced by the plugin router middleware). API keys are
+// write-only: they are stored encrypted (TONKAGO_AI_SECRET_KEY) and
+// never sent back to the browser.
 type providersAPI struct {
 	bundle *aiBundle
 }
 
-// providerStore abstracts reading and writing the provider config
-// from the settings table. The bundle implements this via the core
-// store layer (see bundle.go BindHost).
+// providerStore abstracts reading and writing the provider config.
 type providerStore interface {
 	Load(ctx context.Context) (*provider.StoreConfig, error)
 	Save(ctx context.Context, cfg *provider.StoreConfig) error
 }
 
-// ServeHTTP dispatches to the individual handlers (full paths):
-// GET/PUT …/providers/api, POST …/providers/test.
+// ServeHTTP dispatches (full paths):
+//
+//	GET  …/providers/api      list (without keys)
+//	PUT  …/providers/api      replace the list (empty key = keep stored key)
+//	GET  …/providers/presets  vendor presets for the dialog
+//	POST …/providers/test     test one provider (saved or unsaved)
+//	POST …/providers/models   list the models of one provider
 func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.list(w, r)
 	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.replace(w, r)
+	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/presets"):
+		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks()})
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/test"):
 		a.test(w, r)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/models"):
+		a.models(w, r)
 	default:
 		http.Error(w, "not found", http.StatusNotFound)
 	}
 }
 
-// providerResponse is the JSON shape sent to the client. API keys are
-// never included; instead a boolean flag indicates whether a key is set.
+// providerResponse is the JSON shape sent to the client: never the key,
+// only whether one is set.
 type providerResponse struct {
 	Name      string            `json:"name"`
 	Kind      string            `json:"kind"`
@@ -55,25 +64,25 @@ type providerResponse struct {
 
 func toResponse(c provider.Config) providerResponse {
 	return providerResponse{
-		Name:      c.Name,
-		Kind:      c.Kind,
-		BaseURL:   c.BaseURL,
-		Model:     c.Model,
-		Tasks:     c.Tasks,
-		Extra:     c.Extra,
-		Disabled:  c.Disabled,
-		Priority:  c.Priority,
-		HasAPIKey: strings.TrimSpace(c.APIKey) != "",
+		Name: c.Name, Kind: c.Kind, BaseURL: c.BaseURL, Model: c.Model, Tasks: c.Tasks, Extra: c.Extra,
+		Disabled: c.Disabled, Priority: c.Priority, HasAPIKey: strings.TrimSpace(c.APIKey) != "",
 	}
 }
 
-func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
+func (a *providersAPI) load(ctx context.Context) (*provider.StoreConfig, providerStore, error) {
 	store, err := a.bundle.Store()
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+		return nil, nil, err
 	}
-	cfg, err := store.Load(r.Context())
+	cfg, err := store.Load(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return cfg, store, nil
+}
+
+func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
+	cfg, _, err := a.load(r.Context())
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -85,35 +94,74 @@ func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// replaceRequest is the PUT body: the full provider list.
-type replaceRequest struct {
-	Providers []provider.Config `json:"providers"`
+// providerInput is one provider as the dialog sends it. An empty
+// api_key keeps the stored key of the provider named previous_name (or
+// name); clear_api_key removes it.
+type providerInput struct {
+	provider.Config
+	PreviousName string `json:"previous_name,omitempty"`
+	ClearAPIKey  bool   `json:"clear_api_key,omitempty"`
+}
+
+// resolveInput fills the stored key into an input that left it empty.
+func resolveInput(stored []provider.Config, in providerInput) provider.Config {
+	cfg := in.Config
+	cfg.Name = strings.TrimSpace(cfg.Name)
+	cfg.APIKey = strings.TrimSpace(cfg.APIKey)
+	if in.ClearAPIKey {
+		cfg.APIKey = ""
+		return cfg
+	}
+	if cfg.APIKey == "" {
+		lookup := firstNonEmpty(in.PreviousName, cfg.Name)
+		for _, s := range stored {
+			if s.Name == lookup {
+				cfg.APIKey = s.APIKey
+				break
+			}
+		}
+	}
+	for key, value := range cfg.Extra {
+		if strings.TrimSpace(value) == "" {
+			delete(cfg.Extra, key)
+		}
+	}
+	return cfg
 }
 
 func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
-	var req replaceRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	var req struct {
+		Providers []providerInput `json:"providers"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
 		return
 	}
-	// Validate every entry before persisting.
-	for _, p := range req.Providers {
-		if err := provider.Validate(p); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-	}
-	cfg := &provider.StoreConfig{Providers: req.Providers}
-	store, err := a.bundle.Store()
+	current, store, err := a.load(r.Context())
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	providers := make([]provider.Config, 0, len(req.Providers))
+	for _, in := range req.Providers {
+		cfg := resolveInput(current.Providers, in)
+		if err := provider.Validate(cfg); err != nil {
+			http.Error(w, cfg.Name+": "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		providers = append(providers, cfg)
+	}
+	if _, err := provider.NewRegistry(providers); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	cfg := &provider.StoreConfig{Providers: providers}
 	if err := store.Save(r.Context(), cfg); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	// Return the saved list (without keys) so the UI can refresh.
+	// The next AI call reads the new configuration.
+	a.bundle.resetRegistry()
 	resp := make([]providerResponse, len(cfg.Providers))
 	for i, p := range cfg.Providers {
 		resp[i] = toResponse(p)
@@ -121,67 +169,122 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
-}
-
-// testRequest is the POST body for connection testing.
-type testRequest struct {
-	Name string `json:"name"`
-}
-
-// testResponse is the JSON response for connection testing.
 type testResponse struct {
-	OK      bool   `json:"ok"`
-	Message string `json:"message,omitempty"`
+	OK      bool     `json:"ok"`
+	Message string   `json:"message,omitempty"`
+	Answer  string   `json:"answer,omitempty"`
+	Models  []string `json:"models,omitempty"`
 }
 
-// test verifies that a provider can be reached and responds.
-func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
-	var req testRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+// targetConfig reads the provider of a test/models request: either a
+// saved one by name or an unsaved dialog state (key from the store when
+// left empty).
+func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (provider.Config, bool) {
+	var req struct {
+		Name     string         `json:"name"`
+		Provider *providerInput `json:"provider"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
-		return
+		return provider.Config{}, false
 	}
-
-	store, err := a.bundle.Store()
+	cfg, _, err := a.load(r.Context())
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+		return provider.Config{}, false
 	}
-	cfg, err := store.Load(r.Context())
-	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+	if req.Provider != nil {
+		target := resolveInput(cfg.Providers, *req.Provider)
+		if target.Name == "" {
+			target.Name = "test"
+		}
+		if err := provider.Validate(target); err != nil {
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+			return provider.Config{}, false
+		}
+		return target, true
 	}
-
-	// Find the provider by name.
-	var target *provider.Config
-	for i := range cfg.Providers {
-		if cfg.Providers[i].Name == req.Name {
-			target = &cfg.Providers[i]
-			break
+	for _, p := range cfg.Providers {
+		if p.Name == req.Name {
+			return p, true
 		}
 	}
-	if target == nil {
-		writeJSON(w, http.StatusNotFound, testResponse{OK: false, Message: "provider not found"})
+	writeJSON(w, http.StatusNotFound, testResponse{OK: false, Message: "Anbieter nicht gefunden"})
+	return provider.Config{}, false
+}
+
+// test sends a minimal prompt to the provider.
+func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
+	target, ok := a.targetConfig(w, r)
+	if !ok {
 		return
 	}
-
-	// Try to complete a minimal request.
-	client := provider.NewHTTPClient(0)
-	_, err = client.Complete(r.Context(), *target, provider.Complete{
-		System:      "You are a test assistant.",
-		Prompt:      "Reply with exactly: OK",
-		Temperature: 0,
-		MaxTokens:   10,
+	answer, err := provider.NewHTTPClient(0).Complete(r.Context(), target, provider.Complete{
+		System: "You are a connection test.", Prompt: "Reply with exactly: OK", MaxTokens: 10,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
 		return
 	}
+	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Verbindung erfolgreich", Answer: truncateRunes(answer, 80)})
+}
 
-	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Connection successful"})
+// models lists the models the provider offers (for the model picker).
+func (a *providersAPI) models(w http.ResponseWriter, r *http.Request) {
+	target, ok := a.targetConfig(w, r)
+	if !ok {
+		return
+	}
+	models, err := provider.NewHTTPClient(0).ListModels(r.Context(), target)
+	if err != nil {
+		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, testResponse{OK: true, Models: models, Message: ""})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// providerPreset fills the provider dialog for a known vendor. Every
+// OpenAI-compatible service works with kind "openai" and the right
+// base URL; the model is only an example (use "Modelle laden").
+type providerPreset struct {
+	Key     string            `json:"key"`
+	Label   string            `json:"label"`
+	Kind    string            `json:"kind"`
+	BaseURL string            `json:"base_url,omitempty"`
+	Model   string            `json:"model,omitempty"`
+	Extra   map[string]string `json:"extra,omitempty"`
+	KeyHint string            `json:"key_hint,omitempty"`
+	Local   bool              `json:"local,omitempty"`
+	Note    string            `json:"note,omitempty"`
+}
+
+var providerPresets = []providerPreset{
+	{Key: "openai", Label: "OpenAI", Kind: "openai", Model: "gpt-4o-mini", KeyHint: "sk-…"},
+	{Key: "anthropic", Label: "Anthropic (Claude)", Kind: "anthropic", Model: "claude-sonnet-4-5", KeyHint: "sk-ant-…"},
+	{Key: "gemini", Label: "Google Gemini", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-2.5-flash", KeyHint: "AIza…"},
+	{Key: "azure", Label: "Azure OpenAI", Kind: "openai", BaseURL: "https://RESSOURCE.openai.azure.com/openai/v1", Model: "Deployment-Name",
+		Extra: map[string]string{provider.ExtraAuthHeader: "api-key"}, Note: "RESSOURCE durch den Namen der Azure-Ressource ersetzen; als Modell den Deployment-Namen eintragen."},
+	{Key: "mistral", Label: "Mistral AI", Kind: "openai", BaseURL: "https://api.mistral.ai/v1", Model: "mistral-large-latest"},
+	{Key: "groq", Label: "Groq", Kind: "openai", BaseURL: "https://api.groq.com/openai/v1", Model: "llama-3.3-70b-versatile", KeyHint: "gsk_…"},
+	{Key: "openrouter", Label: "OpenRouter (viele Modelle)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1", Model: "openai/gpt-4o-mini", KeyHint: "sk-or-…"},
+	{Key: "deepseek", Label: "DeepSeek", Kind: "openai", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"},
+	{Key: "xai", Label: "xAI (Grok)", Kind: "openai", BaseURL: "https://api.x.ai/v1", Model: "grok-3-mini"},
+	{Key: "together", Label: "Together AI", Kind: "openai", BaseURL: "https://api.together.xyz/v1", Model: "meta-llama/Llama-3.3-70B-Instruct-Turbo"},
+	{Key: "fireworks", Label: "Fireworks AI", Kind: "openai", BaseURL: "https://api.fireworks.ai/inference/v1", Model: "accounts/fireworks/models/llama-v3p3-70b-instruct"},
+	{Key: "perplexity", Label: "Perplexity", Kind: "openai", BaseURL: "https://api.perplexity.ai", Model: "sonar",
+		Extra: map[string]string{provider.ExtraChatPath: "/chat/completions", provider.ExtraModelsPath: "/models"}},
+	{Key: "cohere", Label: "Cohere", Kind: "openai", BaseURL: "https://api.cohere.ai/compatibility/v1", Model: "command-r-plus"},
+	{Key: "huggingface", Label: "Hugging Face Inference", Kind: "openai", BaseURL: "https://router.huggingface.co/v1", Model: "meta-llama/Llama-3.3-70B-Instruct", KeyHint: "hf_…"},
+	{Key: "ollama", Label: "Ollama (lokal)", Kind: "ollama", BaseURL: "http://127.0.0.1:11434", Model: "llama3.2", Local: true,
+		Note: "Läuft TonkaGo in Docker, ist der Host meist unter http://host.docker.internal:11434 erreichbar."},
+	{Key: "lmstudio", Label: "LM Studio (lokal)", Kind: "openai", BaseURL: "http://127.0.0.1:1234/v1", Model: "local-model", Local: true},
+	{Key: "vllm", Label: "vLLM / LocalAI / colibri (lokal)", Kind: "openai", BaseURL: "http://127.0.0.1:8000/v1", Model: "", Local: true},
+	{Key: "custom", Label: "Eigener OpenAI-kompatibler Server", Kind: "openai", BaseURL: "https://", Model: "",
+		Note: "Pfad, Auth-Header, Query und Zusatz-Header unter „Erweitert“ anpassen."},
 }

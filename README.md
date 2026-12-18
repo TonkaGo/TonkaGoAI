@@ -29,12 +29,22 @@ Studio-Modul aus der Deklaration des Bundles.
    tote interne Links, fehlende SEO-Titel/-Beschreibungen, leere
    Text-Editables, kaputte Bild-Referenzen, fehlende Alt-Texte,
    mehrere H1. Bericht mit Schweregrad und Code.
-4. **Automatisierungen (n8n-Stil)** — Flows als Trigger → Schritt-Kette.
-   Trigger: Zeitplan, neues Objekt (Klasse), Seite veröffentlicht,
-   manuell. Schritte: `ai_text`, `site_check`, `mail`,
-   `translate_object`, `translate_page`. Visueller Canvas-Editor im
-   Bundle; Ausführung per Worker-Polling, Status/Letzte Ausführung im
-   Studio sichtbar.
+4. **Automatisierungen (Knoten-Editor im n8n-Stil)** — Vollbreiter
+   Canvas mit Drag & Drop, Zoom, Schnellsuche, Undo/Redo, Variablen-
+   Auswahl, Testlauf und Lauf-Protokoll.
+   - **Auslöser:** manuell, Zeitplan (Intervall, täglich, wöchentlich,
+     Zeitzone), Element-Ereignisse (Objekt, Seite oder Asset: angelegt,
+     gespeichert, veröffentlicht, zurückgezogen, gelöscht, verschoben,
+     umbenannt; Filter auf Klasse, Pfad und geänderte Felder) und
+     Webhook.
+   - **Knoten:** 36 Knoten (davon 4 Auslöser) für Logik (Wenn/Dann, Filter, Weiche,
+     Schleife, Variablen, Warten), Objekte und Seiten (lesen, suchen,
+     anlegen, ändern, veröffentlichen, löschen, übersetzen), KI (Text,
+     Zusammenfassen, Klassifizieren, Extrahieren, Übersetzen,
+     Website-Prüfung) und Ausgabe (E-Mail, HTTP, Protokoll).
+   - Fehlerpfade, Vorlagen und KI-Entwurf aus einer Beschreibung.
+   - Schutz vor Endlosschleifen; Läufe arbeiten mit den Rechten des
+     Besitzers.
 5. **WYSIWYG-KI** — Toolbar-Aktionen im Rich-Text-Editor: Umschreiben,
    Korrigieren, Kürzen, Erweitern und Text aus Prompt generieren.
    Der Host sanitisiert die Antworten serverseitig.
@@ -65,10 +75,20 @@ Sicherheit:
 
 ## Anbieter
 
-Mehrere Provider (OpenAI-kompatibel, Anthropic, lokal/Ollama/Colibri)
-mit Aufgaben-Routing (`translate`, `generate`, `check`, `automate`,
-`rewrite`, `default`), Prioritäten und Deaktivierung:
+Offene Schnittstelle für jedes OpenAI-kompatible Modell und die
+Anthropic API:
 
+- **Vorlagen:** OpenAI, Anthropic, Gemini, Azure, Mistral, Groq,
+  OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere,
+  Hugging Face, Ollama, LM Studio, vLLM bzw. colibri, eigener
+  Endpunkt.
+- **Routing:** Aufgaben-Routing (`translate`, `generate`, `check`,
+  `automate`, `rewrite`, `default`), Prioritäten und automatischer
+  Rückfall auf den nächsten Anbieter bei Fehlern.
+- **Modelle laden:** Die Modell-Liste kommt direkt vom Anbieter.
+- **Verbindungstest:** auch vor dem Speichern.
+- **Erweitert:** Pfade, Auth-Header und Präfix, Query, Zusatz-Header,
+  `max_completion_tokens`, Temperatur.
 - Konfiguration in der eigenen Tabelle `ai_providers` (JSONB).
 - API-Keys werden verschlüsselt gespeichert, wenn
   `TONKAGO_AI_SECRET_KEY` gesetzt ist (AES-GCM, `enc:v1:`-Präfix);

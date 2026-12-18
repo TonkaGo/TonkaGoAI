@@ -1,52 +1,111 @@
 # Provider-Konfiguration (TonkaGoAI)
 
-Mehrere KI-Anbieter können parallel konfiguriert sein; jeder Aufgabe
-wird über ein Routing der passende Anbieter zugeordnet.
+Die KI-Schnittstelle ist offen für jedes Modell, das eine
+OpenAI-kompatible Chat-API (`/chat/completions`) oder die Anthropic
+Messages API spricht. Das sind praktisch alle kommerziellen Anbieter,
+Gateways und lokalen Server. Mehrere Anbieter laufen parallel; jede
+Aufgabe wird über Routing und Priorität zugeordnet.
 
-## Aufgaben (Tasks)
+## Aufgaben (Tasks) und Fallback-Kette
 
 `translate`, `generate`, `check`, `automate`, `rewrite`, `default`.
-Ein Anbieter kann mehrere Aufgaben übernehmen; ohne Zuweisung gilt er
-für alle Aufgaben (Fallback). Bei mehreren Kandidaten gewinnt die
-höhere Priorität; deaktivierte Anbieter werden übersprungen.
 
-## Anbieter-Typen
+- Ein Anbieter kann mehrere Aufgaben übernehmen. Ohne Zuweisung
+  springt er für alle Aufgaben ein (Rückfall).
+- Für jeden KI-Aufruf bildet `Registry.Candidates(task)` eine Kette:
+  zuerst die Anbieter, die der Aufgabe zugewiesen sind (nach
+  Priorität), danach die Rückfall-Anbieter.
+- Schlägt ein Aufruf fehl (Timeout, 5xx, falscher Key), wird
+  automatisch der nächste Kandidat versucht. Erst wenn alle scheitern,
+  gibt es einen Fehler mit allen Meldungen (getrennt durch ` | `).
+- Deaktivierte Anbieter werden übersprungen.
 
-| Typ | API | Hinweise |
+## Schnittstellen (`kind`)
+
+| Typ | API | Key |
 |---|---|---|
-| `openai` | OpenAI-kompatibel (`/v1/chat/completions`) | Auch Gateways; Basis-URL anpassbar |
-| `anthropic` | Anthropic Messages (`/v1/messages`) | `x-api-key`-Header |
-| `ollama` | OpenAI-kompatibel | Kein API-Key nötig; lokal (z. B. Colibri auf Port 8000, Modell `qwen4-35b-a3b-colibri`) |
+| `openai` | OpenAI-kompatibel (`…/chat/completions`, `…/models`) | Pflicht bei api.openai.com. Mit eigener Base-URL optional, z. B. für Gateways oder lokale Server |
+| `anthropic` | Anthropic Messages (`/v1/messages`), Header `x-api-key` und `anthropic-version` | Pflicht |
+| `ollama` | OpenAI-kompatibel. Standard-URL `http://127.0.0.1:11434` | nie nötig |
 
-Jeder Anbieter hat: Name, Typ, Basis-URL, API-Key (nur serverseitig),
-Modell, Aufgaben, Priorität, Aktiv-Flag.
+**Endpunkt-Bildung** (`endpoint()`):
+
+1. Ein expliziter Pfad (`chat_path`, `models_path`) gewinnt immer.
+2. Endet die Base-URL schon auf die Operation (`…/chat/completions`),
+   wird sie unverändert benutzt.
+3. Endet sie auf ein Versions-Segment (`/v1`, `/v1beta`, `/v4`, auch
+   `/api/v1` oder `/compatibility/v1`) oder auf `/openai`, wird nur
+   `/chat/completions` angehängt.
+4. Sonst wird `/v1/chat/completions` angehängt.
+5. `query` wird als Query-String ergänzt (z. B. Azure `api-version`).
+
+Antworten mit `<think>…</think>`-Blöcken (Reasoning-Modelle wie
+DeepSeek R1 oder Qwen) werden vor der Weiterverarbeitung bereinigt.
+
+## Vorlagen (Presets)
+
+Im Dialog füllt **Vorlage** alle Felder vor
+(`GET /admin/plugins/ai/providers/presets`):
+
+OpenAI, Anthropic, Google Gemini (OpenAI-Endpunkt), Azure OpenAI
+(`api-key`-Header und `api-version`), Mistral, Groq, OpenRouter,
+DeepSeek, xAI Grok, Together, Fireworks, Perplexity, Cohere
+(Compatibility-API), Hugging Face Router, Ollama, LM Studio, vLLM
+bzw. colibri, sowie **Eigener Endpunkt** für alles andere.
+
+Bei den meisten Vorlagen reichen Key und Modell. Mit **Modelle laden**
+(`POST …/providers/models`) holt das Formular die Modell-Liste des
+Anbieters (`/models`; liest `data[].id` oder `models[].name`) und bietet
+sie zur Auswahl an.
+
+## Erweiterte Optionen (`extra`)
+
+| Schlüssel | Wirkung |
+|---|---|
+| `chat_path` | eigener Pfad für Completions |
+| `models_path` | eigener Pfad für die Modell-Liste |
+| `auth_header` | Header für den Key (Standard `Authorization`; Azure `api-key`) |
+| `auth_prefix` | Präfix vor dem Key (Standard `Bearer `; `none` = ohne) |
+| `query` | Query-Parameter, z. B. `api-version=2024-10-21` |
+| `headers` | zusätzliche Header, eine Zeile `Name: Wert` pro Header (keine Geheimnisse, sie liegen unverschlüsselt; der Key-Header wird danach gesetzt und gewinnt) |
+| `max_tokens_field` | `max_tokens` (Standard), `max_completion_tokens` (neuere OpenAI-Modelle) oder `none` |
+| `temperature` | feste Temperatur (Zahl) oder `omit` für Modelle, die keine annehmen |
+| `anthropic_version` | Wert des `anthropic-version`-Headers (Standard `2023-06-01`) |
+
+Unbekannte Schlüssel lehnt die Validierung ab. Leere Werte werden
+beim Speichern entfernt.
 
 ## Speicherung & Sicherheit
 
-- Die Konfiguration liegt in der bundle-eigenen Tabelle
-  `ai_providers` (JSONB, Schlüssel `ai_providers`).
-- **Verschlüsselung:** Mit gesetzter Env-Variable
-  `TONKAGO_AI_SECRET_KEY` werden API-Keys AES-GCM-verschlüsselt
-  gespeichert (`enc:v1:`-Präfix). Ohne Schlüssel bleibt Klartext —
-  dann warnt das Bundle im Log. Laden akzeptiert beide Formen;
-  Speichern aktualisiert auf verschlüsselt.
-- Die Admin-API gibt Keys nie an den Client zurück (nur
-  `has_api_key`); im Browser-Formular bleibt das Key-Feld leer, ein
-  leerer Wert behält den gespeicherten Key.
-- Verwaltung erfordert das Recht `ai.manage` (Plugin-Guard des Core).
-
-## Limits
-
-- **Timeouts:** Transport 45 s, harte Per-Call-Grenze 50 s — bei
-  Überlastung (lokale Modelle) kommt eine klare Fehlermeldung statt
-  hängender Requests.
-- **Rate-Limit:** Pro Anbieter Token-Bucket
-  (`TONKAGO_AI_RATE_PER_MINUTE`, Default 60/Min, `0` = aus).
-- **Übersetzungs-Cache:** Exakte Übersetzungen werden in
-  `ai_translation_cache` zwischengespeichert (SHA-256 über den Prompt).
+- Die Konfiguration liegt in der bundle-eigenen Tabelle `ai_providers`
+  (JSONB).
+- **Verschlüsselung:** Ist `TONKAGO_AI_SECRET_KEY` gesetzt, werden
+  API-Keys mit AES-GCM verschlüsselt (`enc:v1:`-Präfix). Ohne den
+  Schlüssel bleiben sie im Klartext, und das Bundle warnt im Log.
+- Die Admin-API gibt Keys nie an den Browser zurück, nur
+  `has_api_key`.
+  - Ein leeres Key-Feld behält den gespeicherten Key. Das gilt auch
+    nach einer Umbenennung, weil der Dialog `previous_name` mitsendet.
+  - Mit `clear_api_key` wird der Key entfernt.
+- Nach dem Speichern wird die Registry sofort neu geladen. Der nächste
+  KI-Aufruf nutzt also schon die neue Konfiguration.
+- Base-URLs müssen `http(s)` sein. Verwaltung erfordert das Recht
+  `ai.manage` (Plugin-Guard des Core).
 
 ## Verbindungstest
 
-Die Anbieter-Seite hat pro Zeile einen **Test**-Button:
-`POST /admin/plugins/ai/providers/test` sendet ein minimales
-„Reply with exactly: OK" an den Anbieter und zeigt das Ergebnis.
+`POST /admin/plugins/ai/providers/test` testet entweder einen
+gespeicherten Anbieter (`{name}`) oder den **ungespeicherten**
+Dialog-Zustand (`{provider: {...}}`). Dabei wird ein gespeicherter
+Key ergänzt. Der Test sendet „Reply with exactly: OK“ und gibt
+`{ok, message, answer}` zurück.
+
+## Limits
+
+- **Timeouts:** Transport 45 s, harte Grenze pro Aufruf 50 s. Einzelne
+  Funktionen (z. B. der Theme-Assistent) dürfen für lange
+  Generierungen eine längere Grenze setzen (`Request.Timeout`).
+- **Rate-Limit:** Token-Bucket pro Anbieter
+  (`TONKAGO_AI_RATE_PER_MINUTE`, Standard 60/Min, `0` = aus).
+- **Übersetzungs-Cache:** Exakte Übersetzungen landen in
+  `ai_translation_cache` (SHA-256 über den Prompt).

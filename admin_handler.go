@@ -63,7 +63,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(path, "/admin/plugins/ai/static/") {
 		name := strings.TrimPrefix(path, "/admin/plugins/ai/static/")
 		switch name {
-		case "admin.js", "admin.css":
+		case "admin.js", "admin.css", "automations.js", "automations.css", "providers.js":
 			data, err := fs.ReadFile(aiadmin.Files, "static/"+name)
 			if err != nil {
 				http.Error(w, "failed to load AI asset", http.StatusInternalServerError)

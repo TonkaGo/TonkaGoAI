@@ -1,66 +1,82 @@
 package tonkagoai
 
 import (
-	"github.com/tonkago/tonkago/bundle"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/tonkago/tonkago/bundle"
 )
 
-// Automations must never touch accounts, login data, passwords or
-// roles — neither at creation time (validateFlow) nor at execution
-// time (executeStep defense in depth).
-func TestValidateFlowForbidsProtectedAreas(t *testing.T) {
-	forbidden := []automationFlow{
-		{Name: "x", TriggerType: triggerManual, Steps: []automationStep{{Type: "create_user", Params: map[string]string{}}}},
-		{Name: "x", TriggerType: triggerManual, Steps: []automationStep{{Type: "update_password", Params: map[string]string{}}}},
-		{Name: "x", TriggerType: triggerManual, Steps: []automationStep{{Type: stepMail, Params: map[string]string{"user_id": "1"}}}},
-		{Name: "x", TriggerType: triggerManual, Steps: []automationStep{{Type: stepAIText, Params: map[string]string{"prompt": "x", "api_key": "y"}}}},
-		{Name: "x", TriggerType: triggerManual, Steps: []automationStep{{Type: "assign_role", Params: map[string]string{}}}},
+func manualGraph(nodes ...flowNode) *flowGraph {
+	g := &flowGraph{Nodes: append([]flowNode{{ID: "start", Type: "trigger.manual"}}, nodes...)}
+	previous := "start"
+	for _, node := range nodes {
+		g.Connections = append(g.Connections, flowConnection{From: previous, To: node.ID})
+		previous = node.ID
 	}
-	for i, flow := range forbidden {
-		if msg := validateFlow(&flow); msg == "" {
-			t.Fatalf("forbidden flow %d accepted: %+v", i, flow)
+	return g
+}
+
+// Automations must never touch accounts, login data, passwords or
+// roles — neither in node types nor in parameter keys.
+func TestValidateGraphForbidsProtectedAreas(t *testing.T) {
+	forbidden := []*flowGraph{
+		manualGraph(flowNode{ID: "a", Type: "create_user"}),
+		manualGraph(flowNode{ID: "a", Type: "update_password"}),
+		manualGraph(flowNode{ID: "a", Type: "mail.send", Params: map[string]string{"document_id": "1", "recipients": "a@example.com", "user_id": "1"}}),
+		manualGraph(flowNode{ID: "a", Type: "ai.text", Params: map[string]string{"prompt": "x", "api_key": "y"}}),
+		manualGraph(flowNode{ID: "a", Type: "assign_role"}),
+	}
+	for i, g := range forbidden {
+		if msg := validateGraph(g); msg == "" {
+			t.Fatalf("forbidden graph %d accepted", i)
 		}
 	}
-	allowed := automationFlow{Name: "ok", TriggerType: triggerManual, Steps: []automationStep{
-		{Type: stepCreateObject, Params: map[string]string{"class_key": "artikel", "key": "x"}},
-		{Type: stepMail, Params: map[string]string{"document_id": "1", "recipients": "a@example.com"}},
-	}}
-	if msg := validateFlow(&allowed); msg != "" {
-		t.Fatalf("allowed flow rejected: %s", msg)
+	allowed := manualGraph(
+		flowNode{ID: "a", Type: "object.create", Params: map[string]string{"class_key": "artikel", "key": "x"}},
+		flowNode{ID: "b", Type: "mail.send", Params: map[string]string{"document_id": "1", "recipients": "a@example.com"}},
+	)
+	if msg := validateGraph(allowed); msg != "" {
+		t.Fatalf("allowed graph rejected: %s", msg)
 	}
 }
 
-func TestValidateFlowWebhookToken(t *testing.T) {
-	short := automationFlow{Name: "x", TriggerType: triggerWebhook,
-		TriggerData: map[string]any{"webhook_token": "tooshort"},
-		Steps:       []automationStep{{Type: stepLog, Params: map[string]string{"message": "hi"}}}}
-	if msg := validateFlow(&short); msg == "" {
+func TestValidateGraphStructure(t *testing.T) {
+	cases := map[string]*flowGraph{
+		"no trigger":  {Nodes: []flowNode{{ID: "a", Type: "util.log", Params: map[string]string{"message": "x"}}}},
+		"two trigger": {Nodes: []flowNode{{ID: "a", Type: "trigger.manual"}, {ID: "b", Type: "trigger.manual"}}},
+		"cycle": {Nodes: []flowNode{{ID: "s", Type: "trigger.manual"}, {ID: "a", Type: "util.log", Params: map[string]string{"message": "x"}}, {ID: "b", Type: "util.log", Params: map[string]string{"message": "x"}}},
+			Connections: []flowConnection{{From: "s", To: "a"}, {From: "a", To: "b"}, {From: "b", To: "a"}}},
+		"bad port": {Nodes: []flowNode{{ID: "s", Type: "trigger.manual"}, {ID: "a", Type: "util.log", Params: map[string]string{"message": "x"}}},
+			Connections: []flowConnection{{From: "s", Port: "true", To: "a"}}},
+		"into trigger": {Nodes: []flowNode{{ID: "s", Type: "trigger.manual"}, {ID: "a", Type: "util.log", Params: map[string]string{"message": "x"}}},
+			Connections: []flowConnection{{From: "a", To: "s"}}},
+		"bad id":           manualGraph(flowNode{ID: "a b", Type: "util.log", Params: map[string]string{"message": "x"}}),
+		"missing required": manualGraph(flowNode{ID: "a", Type: "object.get"}),
+		"unknown type":     manualGraph(flowNode{ID: "a", Type: "shell.exec"}),
+	}
+	for name, g := range cases {
+		if msg := validateGraph(g); msg == "" {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestValidateGraphWebhookToken(t *testing.T) {
+	short := &flowGraph{Nodes: []flowNode{{ID: "s", Type: "trigger.webhook", Params: map[string]string{"webhook_token": "tooshort"}}}}
+	if validateGraph(short) == "" {
 		t.Fatal("short webhook token accepted")
 	}
-	badChars := automationFlow{Name: "x", TriggerType: triggerWebhook,
-		TriggerData: map[string]any{"webhook_token": strings.Repeat("a", 31) + "!"},
-		Steps:       []automationStep{{Type: stepLog, Params: map[string]string{"message": "hi"}}}}
-	if msg := validateFlow(&badChars); msg == "" {
+	bad := &flowGraph{Nodes: []flowNode{{ID: "s", Type: "trigger.webhook", Params: map[string]string{"webhook_token": strings.Repeat("a", 31) + "!"}}}}
+	if validateGraph(bad) == "" {
 		t.Fatal("webhook token with invalid characters accepted")
 	}
-	good := automationFlow{Name: "x", TriggerType: triggerWebhook,
-		TriggerData: map[string]any{"webhook_token": strings.Repeat("aB3-_", 8)}, // 40 chars
-		Steps:       []automationStep{{Type: stepLog, Params: map[string]string{"message": "hi"}}}}
-	if msg := validateFlow(&good); msg != "" {
+	good := &flowGraph{Nodes: []flowNode{{ID: "s", Type: "trigger.webhook", Params: map[string]string{"webhook_token": newWebhookToken()}}}}
+	if msg := validateGraph(good); msg != "" {
 		t.Fatalf("valid webhook flow rejected: %s", msg)
-	}
-}
-
-func TestExecuteStepRefusesProtectedAreas(t *testing.T) {
-	b := &aiBundle{}
-	if _, err := b.executeStep(t.Context(), bundle.Access{}, automationStep{Type: "delete_user", Params: map[string]string{}}); err == nil {
-		t.Fatal("executeStep accepted a user step")
-	}
-	if _, err := b.executeStep(t.Context(), bundle.Access{}, automationStep{Type: stepLog, Params: map[string]string{"password": "x"}}); err == nil {
-		t.Fatal("executeStep accepted a password parameter")
 	}
 }
 
@@ -73,16 +89,65 @@ func TestPublicRoutesWebhookIsPostOnlyAndTokenScoped(t *testing.T) {
 	if routes[0].Method != http.MethodPost || !strings.Contains(routes[0].Path, "webhook") {
 		t.Fatalf("route = %+v", routes[0])
 	}
-	// GET must be refused by the handler itself (no trigger-by-link).
 	recorder := httptest.NewRecorder()
 	b.serveWebhook(recorder, httptest.NewRequest(http.MethodGet, "/b/ai/webhook/"+strings.Repeat("a", 40), nil))
 	if recorder.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("GET status = %d, want 405", recorder.Code)
 	}
-	// Short token must be refused before any flow lookup.
 	recorder = httptest.NewRecorder()
 	b.serveWebhook(recorder, httptest.NewRequest(http.MethodPost, "/b/ai/webhook/abc", strings.NewReader("{}")))
 	if recorder.Code != http.StatusNotFound {
 		t.Fatalf("short token status = %d, want 404", recorder.Code)
+	}
+}
+
+func TestHTTPNodeRefusesInternalTargets(t *testing.T) {
+	b := &aiBundle{}
+	for _, target := range []string{"http://127.0.0.1/", "http://localhost:9200/", "http://10.0.0.5/", "http://[::1]/", "http://169.254.169.254/latest", "http://100.64.1.1/", "file:///etc/passwd"} {
+		if _, err := b.executeHTTPNode(t.Context(), bundle.Access{}, map[string]string{"url": target}); err == nil {
+			t.Errorf("internal target %s accepted", target)
+		}
+	}
+	// allow_private is an admin-only switch.
+	if _, err := b.executeHTTPNode(t.Context(), bundle.Access{}, map[string]string{"url": "http://127.0.0.1/", "allow_private": "true"}); err == nil ||
+		!strings.Contains(err.Error(), "Admins") {
+		t.Fatalf("non-admin allow_private: %v", err)
+	}
+	// Names that resolve to internal addresses are refused at dial time
+	// (DNS rebinding): the dialer checks the resolved address.
+	for _, ip := range []string{"127.0.0.1", "10.1.2.3", "192.168.0.1", "172.16.0.1", "::1", "fe80::1", "0.0.0.0"} {
+		if !blockedIP(net.ParseIP(ip)) {
+			t.Errorf("%s not blocked", ip)
+		}
+	}
+	if blockedIP(net.ParseIP("93.184.216.34")) {
+		t.Error("public address blocked")
+	}
+}
+
+func TestLegacyFlowsConvertToGraphs(t *testing.T) {
+	g := legacyGraph(triggerNewObject, map[string]any{"class_key": "news"}, []automationStep{
+		{Type: stepAIText, Params: map[string]string{"prompt": "hi"}},
+		{Type: stepLog, Params: map[string]string{"message": "x"}, ContinueOnError: true},
+	})
+	if msg := validateGraph(g); msg != "" {
+		t.Fatalf("converted legacy flow invalid: %s", msg)
+	}
+	trigger := g.trigger()
+	if trigger.Type != "trigger.element" || trigger.Params["class_key"] != "news" || trigger.Params["actions"] != "create" {
+		t.Fatalf("trigger = %+v", trigger)
+	}
+	if len(g.Nodes) != 3 || g.Nodes[1].Type != "ai.text" || !g.Nodes[2].ContinueOnError {
+		t.Fatalf("nodes = %+v", g.Nodes)
+	}
+}
+
+func TestTemplatesOnlyMissUserSpecificValues(t *testing.T) {
+	for _, tpl := range flowTemplates() {
+		g := tpl.Graph
+		msg := validateGraph(&g)
+		if msg != "" && !strings.Contains(msg, "fehlt") {
+			t.Errorf("template %s: %s", tpl.Key, msg)
+		}
 	}
 }

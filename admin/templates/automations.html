@@ -1,79 +1,132 @@
 {{ define "content" }}
-<section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">bolt</span><h2>Automatisierungen</h2></header>
-  <p class="hint">Wiederkehrende Abläufe im n8n-Stil: ein Trigger links, danach die Schritt-Kette.
-    Wähle einen Schritt, um seine Parameter zu bearbeiten.</p>
-  <p class="hint">Sicherheit: Nur Benutzer mit Admin-Rechten oder der Rolle <code>ai.manage</code> können Flows anlegen, ändern und ausführen.
-    Benutzerkonten, Login-Daten, Passwörter und Rollen können per Automatisierung <strong>grundsätzlich nicht</strong> verändert werden (strikt verboten).
-    Webhook: <code>POST /b/ai/webhook/{token}</code> mit mindestens 32 Zeichen langem Token.</p>
+<div id="flow-app" class="flow-app" data-webhook-base="/b/ai/webhook/">
+  <aside class="flow-side" aria-label="Flows und Bausteine">
+    <div class="flow-tabs" role="tablist">
+      <button type="button" class="flow-tab is-active" data-tab="flows" role="tab"><span class="material-symbol" aria-hidden="true">account_tree</span>Flows</button>
+      <button type="button" class="flow-tab" data-tab="palette" role="tab"><span class="material-symbol" aria-hidden="true">widgets</span>Bausteine</button>
+    </div>
+    <div class="flow-side-panel" data-panel="flows">
+      <div class="flow-side-head">
+        <input type="search" id="flow-search" placeholder="Flows suchen" aria-label="Flows suchen">
+        <button type="button" id="btn-new-flow" class="primary is-small" title="Neuer Flow"><span class="material-symbol" aria-hidden="true">add</span>Neu</button>
+      </div>
+      <ul id="flow-list" class="flow-list"></ul>
+    </div>
+    <div class="flow-side-panel" data-panel="palette" hidden>
+      <div class="flow-side-head">
+        <input type="search" id="palette-search" placeholder="Baustein suchen" aria-label="Baustein suchen">
+      </div>
+      <p class="hint flow-palette-hint">Auf die Fläche ziehen oder anklicken. Mit Klick wird der Baustein an den gewählten Knoten angehängt.</p>
+      <div id="palette" class="flow-palette"></div>
+    </div>
+  </aside>
 
-  <div class="automation-layout">
-    <div class="automation-flows plugin-stack">
-      <h3>Flows</h3>
-      <ul id="flow-list"></ul>
-      <div class="plugin-actions"><button type="button" id="btn-new-flow" class="is-small">Neuer Flow</button></div>
-      <div class="studio-field">
-        <label for="flow-name">Name</label>
-        <input type="text" id="flow-name">
+  <section class="flow-main">
+    <div class="flow-toolbar">
+      <button type="button" id="btn-toggle-side" class="flow-icon-btn" title="Seitenleiste ein/aus"><span class="material-symbol" aria-hidden="true">left_panel_close</span></button>
+      <input type="text" id="flow-name" class="flow-name" placeholder="Name des Flows" aria-label="Name des Flows" maxlength="120">
+      <label class="flow-switch" title="Aktive Flows laufen automatisch"><input type="checkbox" id="flow-enabled"><span class="flow-switch-track"></span><span>Aktiv</span></label>
+      <span id="flow-dirty" class="flow-dirty" hidden>ungespeichert</span>
+      <span class="flow-toolbar-spacer"></span>
+      <button type="button" id="btn-ai-draft" title="Flow aus einer Beschreibung erzeugen"><span class="material-symbol" aria-hidden="true">auto_awesome</span>KI-Entwurf</button>
+      <button type="button" id="btn-test" title="Aktuellen Stand ausführen (Strg+Enter)"><span class="material-symbol" aria-hidden="true">play_arrow</span>Testlauf</button>
+      <button type="button" id="btn-save" class="primary" title="Speichern (Strg+S)"><span class="material-symbol" aria-hidden="true">save</span>Speichern</button>
+      <div class="flow-menu">
+        <button type="button" id="btn-more" class="flow-icon-btn" aria-haspopup="true" title="Weitere Aktionen"><span class="material-symbol" aria-hidden="true">more_vert</span></button>
+        <div id="more-menu" class="flow-menu-list" role="menu" hidden>
+          <button type="button" data-action="layout" role="menuitem"><span class="material-symbol" aria-hidden="true">account_tree</span>Automatisch anordnen</button>
+          <button type="button" data-action="duplicate" role="menuitem"><span class="material-symbol" aria-hidden="true">content_copy</span>Flow duplizieren</button>
+          <button type="button" data-action="export" role="menuitem"><span class="material-symbol" aria-hidden="true">download</span>Exportieren (JSON)</button>
+          <button type="button" data-action="import" role="menuitem"><span class="material-symbol" aria-hidden="true">upload</span>Importieren (JSON)</button>
+          <button type="button" data-action="delete" class="is-danger" role="menuitem"><span class="material-symbol" aria-hidden="true">delete</span>Flow löschen</button>
+        </div>
       </div>
-      <div class="studio-field">
-        <label for="flow-trigger">Trigger</label>
-        <select id="flow-trigger">
-          <option value="manual">Manuell</option>
-          <option value="schedule">Zeitplan</option>
-          <option value="new_object">Neues Objekt</option>
-          <option value="document_published">Seite veröffentlicht</option>
-          <option value="webhook">Webhook (POST mit Token)</option>
-        </select>
-      </div>
-      <div class="studio-field" id="flow-trigger-extra" hidden>
-        <label for="flow-trigger-value">Wert (Minuten / Klasse)</label>
-        <input type="text" id="flow-trigger-value">
-      </div>
-      <label class="checkbox"><input type="checkbox" id="flow-enabled" checked> Aktiv</label>
-      <div class="plugin-actions">
-        <button type="button" id="btn-save-flow" class="primary is-small">Flow speichern</button>
-        <button type="button" id="btn-run-flow" class="is-small">Jetzt ausführen</button>
-      </div>
-      <p id="flow-status" class="hint" hidden></p>
+      <button type="button" id="btn-toggle-inspector" class="flow-icon-btn" title="Eigenschaften ein/aus"><span class="material-symbol" aria-hidden="true">right_panel_close</span></button>
     </div>
 
-    <div class="automation-canvas" id="flow-canvas" aria-label="Flow-Kanvas">
-      <p class="hint" id="canvas-empty">Wähle links einen Flow oder erstelle einen neuen.</p>
-    </div>
-
-    <div class="automation-step-editor plugin-stack" id="step-editor" hidden>
-      <h3>Schritt bearbeiten</h3>
-      <div class="studio-field">
-        <label for="step-type">Typ</label>
-        <select id="step-type">
-          <option value="ai_text">KI-Text generieren</option>
-          <option value="site_check">Website-Prüfung</option>
-          <option value="mail">E-Mail senden</option>
-          <option value="translate_object">Objekt übersetzen</option>
-          <option value="translate_page">Seite übersetzen</option>
-          <option value="create_object">Objekt anlegen</option>
-          <option value="update_object">Objekt aktualisieren</option>
-          <option value="publish_object">Objekt veröffentlichen / zurückziehen</option>
-          <option value="delete_object">Objekt löschen (Papierkorb)</option>
-          <option value="create_document">Seite anlegen</option>
-          <option value="update_document">Seite bearbeiten / speichern</option>
-          <option value="publish_document">Seite veröffentlichen / zurückziehen</option>
-          <option value="delete_document">Seite löschen (Papierkorb)</option>
-          <option value="http_request">HTTP-Anfrage senden</option>
-          <option value="log">Notiz / Log</option>
-        </select>
+    <div class="flow-stage" id="flow-stage" tabindex="0" aria-label="Flow-Fläche">
+      <div class="flow-viewport" id="flow-viewport">
+        <svg class="flow-edges" id="flow-edges" aria-hidden="true"></svg>
+        <div class="flow-nodes" id="flow-nodes"></div>
       </div>
-      <div id="step-params" class="plugin-stack"></div>
-      <label class="checkbox"><input type="checkbox" id="step-continue"> Bei Fehler weitermachen</label>
-      <div class="plugin-actions">
-        <button type="button" id="btn-step-save" class="primary is-small">Übernehmen</button>
-        <button type="button" id="btn-step-delete" class="danger is-small">Schritt entfernen</button>
+      <div class="flow-empty" id="flow-empty">
+        <span class="material-symbol" aria-hidden="true">bolt</span>
+        <p>Wähle links einen Flow oder lege einen neuen an.</p>
+        <button type="button" class="primary" data-action="new">Neuen Flow anlegen</button>
+      </div>
+      <div class="flow-zoom" aria-label="Ansicht">
+        <button type="button" data-zoom="out" title="Verkleinern"><span class="material-symbol" aria-hidden="true">remove</span></button>
+        <span id="zoom-level">100%</span>
+        <button type="button" data-zoom="in" title="Vergrößern"><span class="material-symbol" aria-hidden="true">add</span></button>
+        <button type="button" data-zoom="fit" title="Alles zeigen (F)"><span class="material-symbol" aria-hidden="true">fit_screen</span></button>
+        <button type="button" data-zoom="full" title="Vollbild"><span class="material-symbol" aria-hidden="true">fullscreen</span></button>
+      </div>
+      <div class="flow-quickadd" id="quick-add" hidden>
+        <input type="search" id="quick-add-search" placeholder="Baustein hinzufügen…" aria-label="Baustein hinzufügen">
+        <div id="quick-add-list" class="flow-quickadd-list"></div>
       </div>
     </div>
-  </div>
 
-  <div class="plugin-actions"><button type="button" id="btn-add-step" class="is-small">Schritt hinzufügen</button>
-     <span class="hint">Schritte werden von links nach rechts ausgeführt und mit „Flow speichern“ gesichert.</span></div>
-</section>
+    <div class="flow-runs" id="flow-runs">
+      <div class="flow-runs-head">
+        <button type="button" id="btn-toggle-runs" class="flow-icon-btn" title="Ausführungen ein/aus"><span class="material-symbol" aria-hidden="true">expand_less</span></button>
+        <strong>Ausführungen</strong>
+        <span id="runs-summary" class="hint"></span>
+        <span class="flow-toolbar-spacer"></span>
+        <button type="button" id="btn-clear-run" class="is-small" hidden>Markierung entfernen</button>
+        <button type="button" id="btn-reload-runs" class="is-small"><span class="material-symbol" aria-hidden="true">refresh</span>Aktualisieren</button>
+      </div>
+      <div class="flow-runs-body" id="runs-body" hidden>
+        <ul id="runs-list" class="flow-runs-list"></ul>
+        <div id="run-detail" class="flow-run-detail"><p class="hint">Eine Ausführung wählen, um die Schritte zu sehen.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="flow-inspector" id="flow-inspector" aria-label="Eigenschaften"></aside>
+</div>
+
+<dialog id="dlg-new" class="flow-dialog flow-dialog-wide">
+  <form method="dialog">
+    <h3>Neuer Flow</h3>
+    <p class="hint">Mit einer Vorlage starten oder die KI einen Entwurf bauen lassen.</p>
+    <div id="template-grid" class="flow-template-grid"></div>
+    <div class="plugin-actions is-end"><button value="cancel">Abbrechen</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-ai" class="flow-dialog">
+  <form method="dialog" id="form-ai">
+    <h3><span class="material-symbol" aria-hidden="true">auto_awesome</span> Flow mit KI entwerfen</h3>
+    <p class="hint">Beschreibe in eigenen Worten, wann der Flow starten und was er tun soll. Der Entwurf wird nur geöffnet, nicht gespeichert oder ausgeführt.</p>
+    <textarea id="ai-prompt" rows="6" placeholder="Beispiel: Wenn ein neues Produkt angelegt wird, soll die KI eine kurze Beschreibung schreiben, ins Feld teaser speichern und das Team per Mail informieren."></textarea>
+    <p id="ai-status" class="hint" hidden></p>
+    <div class="plugin-actions is-end">
+      <button value="cancel">Abbrechen</button>
+      <button type="submit" id="btn-ai-go" class="primary" value="go">Entwurf erstellen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-test" class="flow-dialog">
+  <form method="dialog" id="form-test">
+    <h3>Testlauf</h3>
+    <p class="hint" id="test-hint">Der Testlauf führt den aktuellen Stand mit deinen Rechten aus – auch ungespeicherte Änderungen. Aktionen wirken echt (Inhalte werden gespeichert, Mails versendet).</p>
+    <div class="studio-field" id="test-element-field" hidden>
+      <label for="test-element-id">ID des auslösenden Elements</label>
+      <input type="number" id="test-element-id" min="1" placeholder="z. B. 42">
+    </div>
+    <div class="studio-field" id="test-payload-field">
+      <label for="test-payload">Test-Daten (JSON, als {{ "{{" }}trigger.payload{{ "}}" }})</label>
+      <textarea id="test-payload" rows="6" class="flow-code">{}</textarea>
+    </div>
+    <div class="plugin-actions is-end">
+      <button value="cancel">Abbrechen</button>
+      <button type="submit" class="primary" value="run">Ausführen</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+<div id="flow-toast" class="flow-toast" role="status" hidden></div>
 {{ end }}
