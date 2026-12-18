@@ -49,6 +49,10 @@ func (b *aiBundle) Integration() tonkago.Integration {
 			{Key: "ai-page-builder", Label: "Seitenbau mit KI", Icon: "auto_awesome",
 				Description:    "Beschreibe die Seite. Die KI füllt den gewählten Bereich mit Blöcken (Entwurf). Sie erzeugt nur Inhalte, keinen Code.",
 				ActionEndpoint: "/actions/build-page"},
+			{Key: "ai-theme", Label: "Theme & Bricks mit KI", Icon: "design_services",
+				Description:    "Beschreibe Layout-, Template-, CSS/JS- oder Brick-Wünsche. Die KI erstellt einen geprüften Vorschlag; erst „Übernehmen“ ändert Dateien. Kein Zugriff auf Core, Studio oder Go-Code.",
+				Placeholder:    "z. B. „Mach den Header dunkel mit gelbem Akzent“ oder „Neuer Brick Teaser mit Bild, Titel und Button“",
+				ActionEndpoint: "/actions/theme-dev", Mode: "page", Permission: "theme.files"},
 		},
 		WysiwygActions: []tonkago.WysiwygActionSpec{
 			{Key: "rewrite", Label: "Umschreiben", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite"},

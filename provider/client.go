@@ -7,17 +7,48 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
-// HTTPClient talks to OpenAI-compatible chat completion endpoints:
-// OpenAI itself, any OpenAI-compatible gateway and local engines such
-// as colibri (coli serve, /v1/chat/completions). Anthropic uses its
-// own message format.
+// HTTPClient talks to chat completion endpoints:
+//
+//   - kind "openai": every OpenAI-compatible API — OpenAI, Azure OpenAI
+//     (v1 API), Google Gemini (OpenAI endpoint), Mistral, Groq,
+//     OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity,
+//     Cohere (compatibility API), LM Studio, vLLM, LocalAI, colibri …
+//   - kind "ollama": a local Ollama/colibri server (OpenAI-compatible,
+//     no key needed, default http://127.0.0.1:11434)
+//   - kind "anthropic": the Anthropic Messages API
+//
+// Vendor differences are configured in Config.Extra (see ExtraKeys),
+// so a new vendor needs a preset in the UI, not new code.
 type HTTPClient struct {
 	http    *http.Client
 	timeout time.Duration
+}
+
+// Extra settings understood by the client.
+const (
+	ExtraChatPath       = "chat_path"        // path appended to the base URL, e.g. /chat/completions
+	ExtraModelsPath     = "models_path"      // path of the model list, e.g. /models
+	ExtraAuthHeader     = "auth_header"      // header carrying the key (default Authorization / x-api-key)
+	ExtraAuthPrefix     = "auth_prefix"      // prefix before the key (default "Bearer "; "none" = no prefix)
+	ExtraQuery          = "query"            // extra query string, e.g. api-version=2024-10-21
+	ExtraHeaders        = "headers"          // extra headers, one "Name: value" per line (no secrets)
+	ExtraMaxTokensField = "max_tokens_field" // max_tokens | max_completion_tokens | none
+	ExtraTemperature    = "temperature"      // number to force, or "omit" (reasoning models)
+	ExtraAnthropicVer   = "anthropic_version"
+)
+
+// ExtraKeys lists the supported Extra settings for the UI.
+func ExtraKeys() []string {
+	return []string{ExtraChatPath, ExtraModelsPath, ExtraAuthHeader, ExtraAuthPrefix, ExtraQuery, ExtraHeaders,
+		ExtraMaxTokensField, ExtraTemperature, ExtraAnthropicVer}
 }
 
 // DefaultTimeout bounds one completion. Local models (Colibri)
@@ -48,11 +79,15 @@ func (c *HTTPClient) Complete(ctx context.Context, config Config, request Comple
 	if err := WaitForProvider(ctx, config.Name); err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, PerCallTimeout)
+	limit := PerCallTimeout
+	if request.Timeout > 0 {
+		limit = request.Timeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	text, err := c.complete(ctx, config, request)
 	if err != nil && ctx.Err() == context.DeadlineExceeded {
-		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (lokales Modell überlastet oder ausgefallen)", config.Name, PerCallTimeout)
+		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell überlastet oder ausgefallen)", config.Name, limit)
 	}
 	return text, err
 }
@@ -68,11 +103,55 @@ func (c *HTTPClient) complete(ctx context.Context, config Config, request Comple
 	}
 }
 
-func baseURL(config Config, fallback string) string {
-	if strings.TrimSpace(config.BaseURL) != "" {
-		return strings.TrimRight(config.BaseURL, "/")
+// DefaultBaseURL is the base URL used when a provider leaves it empty.
+func DefaultBaseURL(kind string) string {
+	switch kind {
+	case "anthropic":
+		return "https://api.anthropic.com"
+	case "ollama":
+		return "http://127.0.0.1:11434"
+	default:
+		return "https://api.openai.com"
 	}
-	return fallback
+}
+
+func baseURL(config Config) string {
+	if strings.TrimSpace(config.BaseURL) != "" {
+		return strings.TrimRight(strings.TrimSpace(config.BaseURL), "/")
+	}
+	return DefaultBaseURL(config.Kind)
+}
+
+// versionSuffix matches base URLs that already end in an API version
+// (/v1, /v1beta, /openai/v1, /compatibility/v1, /api/v1 …).
+var versionSuffix = regexp.MustCompile(`/v\d+[a-z0-9]*$`)
+
+// endpoint builds base URL + path (+ query) for one operation. Without
+// an explicit path: a base ending in a version segment (or /openai)
+// gets the bare operation (/chat/completions), any other base
+// /v1/<operation>; a base that already is the full endpoint is used
+// as is.
+func endpoint(config Config, explicitPath, operation string) string {
+	base := baseURL(config)
+	var full string
+	switch {
+	case strings.TrimSpace(explicitPath) != "":
+		full = base + "/" + strings.TrimLeft(strings.TrimSpace(explicitPath), "/")
+	case strings.HasSuffix(base, operation):
+		full = base
+	case versionSuffix.MatchString(base) || strings.HasSuffix(base, "/openai"):
+		full = base + operation
+	default:
+		full = base + "/v1" + operation
+	}
+	if q := strings.TrimLeft(strings.TrimSpace(config.Extra[ExtraQuery]), "?"); q != "" {
+		if strings.Contains(full, "?") {
+			full += "&" + q
+		} else {
+			full += "?" + q
+		}
+	}
+	return full
 }
 
 type openAIRequest struct {
@@ -98,26 +177,37 @@ type openAIResponse struct {
 }
 
 func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request Complete) (string, error) {
-	url := baseURL(config, "https://api.openai.com") + "/v1/chat/completions"
-	model := request.Model
-	if model == "" {
-		model = config.Model
-	}
+	model := firstNonEmpty(request.Model, config.Model)
 	if model == "" {
 		return "", fmt.Errorf("provider %q: no model configured", config.Name)
 	}
-	payload := openAIRequest{
-		Model: model,
-		Messages: []openAIMsg{
-			{Role: "system", Content: request.System},
-			{Role: "user", Content: request.Prompt},
-		},
-		Temperature: request.Temperature,
-		MaxTokens:   request.MaxTokens,
+	messages := []openAIMsg{}
+	if strings.TrimSpace(request.System) != "" {
+		messages = append(messages, openAIMsg{Role: "system", Content: request.System})
 	}
-	body, err := c.post(ctx, url, config.APIKey, payload)
+	messages = append(messages, openAIMsg{Role: "user", Content: request.Prompt})
+	payload := map[string]any{"model": model, "messages": messages, "stream": false}
+	switch temperature := strings.TrimSpace(config.Extra[ExtraTemperature]); {
+	case temperature == "omit":
+	case temperature != "":
+		if t, err := strconv.ParseFloat(temperature, 64); err == nil {
+			payload["temperature"] = t
+		}
+	case request.Temperature > 0:
+		payload["temperature"] = request.Temperature
+	}
+	if request.MaxTokens > 0 {
+		switch strings.TrimSpace(config.Extra[ExtraMaxTokensField]) {
+		case "none":
+		case "max_completion_tokens":
+			payload["max_completion_tokens"] = request.MaxTokens
+		default:
+			payload["max_tokens"] = request.MaxTokens
+		}
+	}
+	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/chat/completions"), payload)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("provider %q: %w", config.Name, err)
 	}
 	var result openAIResponse
 	if err := json.Unmarshal(body, &result); err != nil {
@@ -129,7 +219,15 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	if len(result.Choices) == 0 {
 		return "", fmt.Errorf("provider %q: empty response", config.Name)
 	}
-	return strings.TrimSpace(result.Choices[0].Message.Content), nil
+	return stripThinking(result.Choices[0].Message.Content), nil
+}
+
+// thinkBlock removes <think>…</think> reasoning that some open models
+// (DeepSeek-R1, Qwen) put in front of the answer.
+var thinkBlock = regexp.MustCompile(`(?s)<think>.*?</think>`)
+
+func stripThinking(s string) string {
+	return strings.TrimSpace(thinkBlock.ReplaceAllString(s, ""))
 }
 
 type anthropicRequest struct {
@@ -150,11 +248,7 @@ type anthropicResponse struct {
 }
 
 func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, request Complete) (string, error) {
-	url := baseURL(config, "https://api.anthropic.com") + "/v1/messages"
-	model := request.Model
-	if model == "" {
-		model = config.Model
-	}
+	model := firstNonEmpty(request.Model, config.Model)
 	if model == "" {
 		return "", fmt.Errorf("provider %q: no model configured", config.Name)
 	}
@@ -168,9 +262,9 @@ func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, reque
 		Messages:  []openAIMsg{{Role: "user", Content: request.Prompt}},
 		MaxTokens: maxTokens,
 	}
-	body, err := c.postAnthropic(ctx, url, config.APIKey, payload)
+	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/messages"), payload)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("provider %q: %w", config.Name, err)
 	}
 	var result anthropicResponse
 	if err := json.Unmarshal(body, &result); err != nil {
@@ -188,53 +282,116 @@ func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, reque
 	return strings.TrimSpace(strings.Join(parts, "")), nil
 }
 
-func (c *HTTPClient) post(ctx context.Context, url, apiKey string, payload any) ([]byte, error) {
-	body, err := json.Marshal(payload)
+// ListModels asks the provider for its model ids (OpenAI style
+// {"data":[{"id":…}]} or {"models":[{"name":…}]}).
+func (c *HTTPClient) ListModels(ctx context.Context, config Config) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	body, err := c.send(ctx, config, http.MethodGet, endpoint(config, config.Extra[ExtraModelsPath], "/models"), nil)
 	if err != nil {
-		return nil, fmt.Errorf("provider: invalid request: %w", err)
+		return nil, fmt.Errorf("provider %q: %w", config.Name, err)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, fmt.Errorf("provider: invalid request: %w", err)
+	var result struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+		Models []struct {
+			Name string `json:"name"`
+			ID   string `json:"id"`
+		} `json:"models"`
 	}
-	req.Header.Set("Content-Type", "application/json")
-	if apiKey != "" {
-		req.Header.Set("Authorization", "Bearer "+apiKey)
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("provider %q: invalid model list: %w", config.Name, err)
 	}
-	return c.do(req)
+	seen := map[string]bool{}
+	var models []string
+	add := func(id string) {
+		id = strings.TrimPrefix(strings.TrimSpace(id), "models/")
+		if id != "" && !seen[id] {
+			seen[id] = true
+			models = append(models, id)
+		}
+	}
+	for _, m := range result.Data {
+		add(m.ID)
+	}
+	for _, m := range result.Models {
+		add(firstNonEmpty(m.ID, m.Name))
+	}
+	sort.Strings(models)
+	return models, nil
 }
 
-func (c *HTTPClient) postAnthropic(ctx context.Context, url, apiKey string, payload any) ([]byte, error) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return nil, fmt.Errorf("provider: invalid request: %w", err)
+// send performs one request with the provider's auth and extra headers.
+func (c *HTTPClient) send(ctx context.Context, config Config, method, target string, payload any) ([]byte, error) {
+	if _, err := url.Parse(target); err != nil {
+		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, fmt.Errorf("provider: invalid request: %w", err)
+	var body io.Reader
+	if payload != nil {
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return nil, fmt.Errorf("invalid request: %w", err)
+		}
+		body = bytes.NewReader(raw)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", apiKey)
-	req.Header.Set("anthropic-version", "2023-06-01")
-	return c.do(req)
-}
-
-func (c *HTTPClient) do(req *http.Request) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, target, body)
+	if err != nil {
+		return nil, fmt.Errorf("invalid request: %w", err)
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for _, line := range strings.Split(config.Extra[ExtraHeaders], "\n") {
+		name, value, ok := strings.Cut(line, ":")
+		if ok && strings.TrimSpace(name) != "" {
+			req.Header.Set(strings.TrimSpace(name), strings.TrimSpace(value))
+		}
+	}
+	if config.Kind == "anthropic" {
+		req.Header.Set("anthropic-version", firstNonEmpty(config.Extra[ExtraAnthropicVer], "2023-06-01"))
+	}
+	if key := strings.TrimSpace(config.APIKey); key != "" {
+		header, prefix := "Authorization", "Bearer "
+		if config.Kind == "anthropic" {
+			header, prefix = "x-api-key", ""
+		}
+		if h := strings.TrimSpace(config.Extra[ExtraAuthHeader]); h != "" {
+			header, prefix = h, ""
+		}
+		switch p := config.Extra[ExtraAuthPrefix]; p {
+		case "":
+		case "none":
+			prefix = ""
+		default:
+			prefix = p
+		}
+		req.Header.Set(header, prefix+key)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("provider request: %w", err)
+		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
-		return nil, fmt.Errorf("provider response: %w", err)
+		return nil, fmt.Errorf("response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		text := strings.TrimSpace(string(body))
+		text := strings.TrimSpace(string(raw))
 		if len(text) > 300 {
 			text = text[:300]
 		}
-		return nil, fmt.Errorf("provider returned %d: %s", resp.StatusCode, text)
+		return nil, fmt.Errorf("returned %d: %s", resp.StatusCode, text)
 	}
-	return body, nil
+	return raw, nil
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
 }
