@@ -74,10 +74,21 @@ Studio-Modul aus der Deklaration des Bundles.
 KI-Einträge im Rechtsklick-Menü der Bäume (`Seite mit KI prüfen`,
 `Objekt mit KI übersetzen`, …) und in den Editor-Fußleisten.
 
-### Seitenbau mit KI in der Seitenleiste
+### KI-Assistent in der Seitenleiste
 
-Im Seiteneditor gibt es rechts den Abschnitt **Seitenbau mit KI** (`Integration.DocumentPanels`,
-`pagebuilder_api.go`). Auftrag eingeben, Bereich wählen (oder alle). Die Seite wird vorher gespeichert,
+Im Seiteneditor gibt es rechts **einen** Abschnitt **KI-Assistent** mit zwei Modi (Umschalter oben;
+beide Panels tragen `Group: "ai-assistant"`). Wer nur das Recht für einen Modus hat, sieht ihn ohne
+Umschalter.
+
+| Modus | Recht | Endpoint | Ergebnis |
+|---|---|---|---|
+| **Inhalte** | `ai.content` | `/actions/build-page` | Blöcke in den Bereichen (Entwurf) |
+| **Design & Code** | `ai.code` (Standard: nur Admins) | `/actions/theme-dev` | geprüfter Datei-Vorschlag |
+
+#### Modus Inhalte
+
+Der Modus nutzt `Integration.DocumentPanels` und
+`pagebuilder_api.go`. Auftrag eingeben, Bereich wählen (oder alle). Die Seite wird vorher gespeichert,
 dann füllt die KI Bereich für Bereich mit Blöcken, und der Editor lädt nach jedem Bereich neu.
 Bestehende Blöcke kann sie behalten (`keep`).
 
@@ -93,6 +104,22 @@ Sicherheit:
   Event-Attributen/`javascript:`/Template-Syntax werden verworfen, Klartextfelder ohne HTML.
   Danach sanitisiert der Host beim Speichern noch einmal.
 - Ergebnis ist ein **Entwurf** mit Version. Veröffentlichen bleibt beim Redakteur.
+
+#### Modus Design & Code
+
+`theme_api.go`. Die KI schlägt Dateien vor; erst **Übernehmen** schreibt sie, **Rückgängig** stellt
+den vorherigen Stand wieder her. Erlaubte Pfade (Allowlist im Code, sonst verworfen):
+
+| Pfad | Behandlung |
+|---|---|
+| `templates/site/layout.html`, `templates/site/documents/*.html`, `templates/site/assets/*.{css,js}`, `bricks/<key>/{brick.json,render.html,*.css,*.js}` | wird über `bundle.ProjectFilesHost` geschrieben, Templates und Bricks laden neu |
+| `controllers/<name>.go` | **nur Download**: Go-Code muss ins Binary gebaut werden |
+| `frontend/<site>/…/*.{scss,css,js,ts}` | **nur Download**: wirkt erst nach dem Frontend-Build |
+
+Alles andere (Core, Studio, Konfiguration, `..`, Tests, Löschen von Download-Dateien) wird
+abgelehnt. Jeder Vorschlag durchläuft eine statische Prüfung (HTML/JS/CSS; bei Go verbotene
+Imports wie `os`, `os/exec`, `net/http`, `syscall`, `unsafe`, `reflect`, sowie `//go:linkname`/`embed`/`generate`)
+und ein KI-Review. Ein gesperrter Vorschlag bietet keinen Download an.
 
 ## Anbieter
 

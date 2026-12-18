@@ -4,6 +4,9 @@ import (
 	"github.com/tonkago/tonkago"
 )
 
+// aiPanelGroup merges the document panels into one sidebar section.
+const aiPanelGroup = "ai-assistant"
+
 // Integration declares how the AI bundle appears inside the studio:
 // native tabs, extensions navigation, tree context menus, editor
 // actions and WYSIWYG toolbar actions (tonkago.Integration,
@@ -47,11 +50,16 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		// Page builder in the page editor sidebar: content only, as a
 		// draft (pagebuilder_api.go).
 		DocumentPanels: []tonkago.DocumentPanelSpec{
-			{Key: "ai-page-builder", Label: "Seitenbau mit KI", Icon: "auto_awesome",
+			// One sidebar section "KI-Assistent" with a mode switch: content
+			// (areas) and design & code (templates, bricks, assets; controllers
+			// and frontend sources only as download proposals).
+			{Key: "ai-page-builder", Label: "Inhalte", Icon: "auto_awesome",
+				Group: aiPanelGroup, GroupLabel: "KI-Assistent", GroupIcon: "auto_awesome",
 				Description:    "Beschreibe die Seite. Die KI füllt den gewählten Bereich mit Blöcken (Entwurf). Sie erzeugt nur Inhalte, keinen Code.",
 				ActionEndpoint: "/actions/build-page", Permission: anyOf(permContent)},
-			{Key: "ai-theme", Label: "Theme & Bricks mit KI", Icon: "design_services",
-				Description:    "Beschreibe Layout-, Template-, CSS/JS- oder Brick-Wünsche. Die KI erstellt einen geprüften Vorschlag; erst „Übernehmen“ ändert Dateien. Kein Zugriff auf Core, Studio oder Go-Code.",
+			{Key: "ai-theme", Label: "Design & Code", Icon: "design_services",
+				Group: aiPanelGroup, GroupLabel: "KI-Assistent", GroupIcon: "auto_awesome",
+				Description:    "Layout, Templates, CSS/JS, Assets und Bricks. Die KI erstellt einen geprüften Vorschlag; erst „Übernehmen“ ändert Dateien. Controller und Frontend-Quellen gibt es nur als Download. Kein Zugriff auf Core, Studio oder andere Ordner.",
 				Placeholder:    "z. B. „Mach den Header dunkel mit gelbem Akzent“ oder „Neuer Brick Teaser mit Bild, Titel und Button“",
 				ActionEndpoint: "/actions/theme-dev", Mode: "page", Permission: anyOf(permCode)},
 		},
