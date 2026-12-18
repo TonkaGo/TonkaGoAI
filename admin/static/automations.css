@@ -145,6 +145,12 @@ body.flow-wide .studio-page { max-width: none; width: 100%; }
 .flow-icon-btn { padding: 6px; line-height: 1; }
 .flow-dirty { font-size: var(--tonkago-font-size-sm); color: #b45309; }
 .flow-dirty::before { content: "● "; }
+.flow-draft {
+  padding: 2px 8px; border: 1px solid var(--tonkago-color-warning-border); border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-warning-surface); color: var(--tonkago-color-text); font-size: var(--tonkago-font-size-sm); cursor: help;
+}
+.flow-draft[hidden] { display: none; }
+.flow-issue { padding: 8px 10px; border: 1px solid var(--tonkago-color-warning-border); border-radius: var(--tonkago-radius-sm); background: var(--tonkago-color-warning-surface); }
 .is-busy { opacity: .6; pointer-events: none; }
 
 .flow-switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }

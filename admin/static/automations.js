@@ -58,7 +58,9 @@
         const parsed = JSON.parse(text);
         message = (parsed.error && (parsed.error.message || parsed.error)) || parsed.message || text;
       } catch (e) { /* plain text */ }
-      throw new Error(String(message).trim() || res.statusText);
+      const error = new Error(String(message).trim() || res.statusText);
+      error.status = res.status;
+      throw error;
     }
     return text ? JSON.parse(text) : null;
   }
@@ -103,6 +105,17 @@
   function setDirty(dirty) {
     S.dirty = dirty;
     $("flow-dirty").hidden = !dirty;
+  }
+
+  // A paused flow that cannot run yet is a draft (issue: what is missing).
+  function isDraft(flow) {
+    return !!flow && !flow.enabled && !!flow.issue;
+  }
+
+  function renderDraftBadge() {
+    const badge = $("flow-draft");
+    badge.hidden = !isDraft(S.flow);
+    badge.title = badge.hidden ? "" : "Noch offen: " + S.flow.issue;
   }
 
   function graph() {
@@ -250,7 +263,7 @@
       const text = el("span", "flow-list-text");
       text.appendChild(el("strong", "", flow.name));
       const meta = el("small", "");
-      meta.textContent = (t ? t.label : "") + (flow.last_status ? " · " + statusLabel(flow.last_status) : "") +
+      meta.textContent = (isDraft(flow) ? "Entwurf · " : "") + (t ? t.label : "Ohne Auslöser") + (flow.last_status ? " · " + statusLabel(flow.last_status) : "") +
         (flow.last_run_at ? " · " + formatTime(flow.last_run_at) : "");
       text.appendChild(meta);
       main.appendChild(text);
@@ -264,6 +277,10 @@
       const box = el("input");
       box.type = "checkbox";
       box.checked = flow.enabled;
+      if (isDraft(flow)) {
+        box.disabled = true;
+        sw.title = "Entwurf – noch offen: " + flow.issue;
+      }
       box.addEventListener("change", async () => {
         try {
           await request("/" + flow.id + "/enable", { method: "POST", body: { enabled: box.checked } });
@@ -336,19 +353,35 @@
       $("flow-name").focus();
       return;
     }
+    const send = () => request("/save", {
+      method: "POST",
+      body: { id: S.flow.id, name: S.flow.name, description: S.flow.description || "", enabled: S.flow.enabled, graph: S.flow.graph },
+    });
     try {
-      const saved = await request("/save", {
-        method: "POST",
-        body: { id: S.flow.id, name: S.flow.name, description: S.flow.description || "", enabled: S.flow.enabled, graph: S.flow.graph },
-      });
+      let saved;
+      try {
+        saved = await send();
+      } catch (e) {
+        // 422: active, but not complete. Nothing is lost: it can be kept
+        // as a paused draft.
+        if (e.status !== 422) throw e;
+        const ok = await ask("Der Flow kann noch nicht aktiv sein. Noch offen: " + e.message + "\n\nAls pausierten Entwurf speichern?",
+          { title: "Flow unvollständig", confirm_label: "Als Entwurf speichern" });
+        if (!ok) return;
+        S.flow.enabled = false;
+        $("flow-enabled").checked = false;
+        saved = await send();
+      }
       S.flow.id = saved.id;
+      S.flow.issue = saved.issue || "";
       S.flow.owner_id = saved.owner_id;
       S.flow.next_run_at = saved.next_run_at;
       setDirty(false);
-      toast("Gespeichert");
+      toast(isDraft(S.flow) ? "Als Entwurf gespeichert – noch offen: " + S.flow.issue : "Gespeichert");
       await loadFlows();
       renderFlowList();
       history.replaceState(null, "", "#flow-" + saved.id);
+      renderDraftBadge();
       renderInspector();
     } catch (e) {
       toast(e.message, "error");
@@ -431,6 +464,7 @@
     const hasFlow = !!S.flow;
     $("flow-empty").hidden = hasFlow;
     viewport.hidden = !hasFlow;
+    renderDraftBadge();
     ["btn-save", "btn-test", "btn-more", "flow-name", "flow-enabled"].forEach((id) => { $(id).disabled = !hasFlow; });
     renderNodes();
     renderEdges();
@@ -1080,6 +1114,7 @@
 
   function renderFlowInspector() {
     inspector.appendChild(el("h3", "", "Flow"));
+    if (isDraft(S.flow)) inspector.appendChild(el("p", "hint flow-issue", "Entwurf – kann noch nicht aktiviert werden. Noch offen: " + S.flow.issue));
     const desc = el("textarea");
     desc.id = uid();
     desc.rows = 3;

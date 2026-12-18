@@ -22,6 +22,10 @@ type automationFlow struct {
 	LastStatus  string           `json:"last_status,omitempty"`
 	LastMessage string           `json:"last_message,omitempty"`
 	NextRunAt   *time.Time       `json:"next_run_at,omitempty"`
+	// Issue says why the flow cannot run yet (computed on load, empty =
+	// complete). A paused flow with an issue is a draft; it can be saved
+	// and edited, but neither enabled nor run.
+	Issue string `json:"issue,omitempty"`
 	// OwnerID is the studio user whose rights triggered runs use (set
 	// from the saving user, never from the request body).
 	OwnerID int64 `json:"owner_id,omitempty"`
@@ -83,6 +87,7 @@ func scanFlow(row rowScanner) (automationFlow, error) {
 	if f.Graph == nil {
 		f.Graph = legacyGraph(f.TriggerType, f.TriggerData, f.Steps)
 	}
+	f.Issue = validateGraph(f.Graph)
 	return f, nil
 }
 
@@ -111,19 +116,22 @@ func (b *aiBundle) getFlow(ctx context.Context, id int64) (*automationFlow, erro
 	return &f, nil
 }
 
-// saveFlow stores a validated graph flow; next_run_at is recomputed for
-// schedule triggers so a saved schedule never fires immediately.
+// saveFlow stores a graph flow whose structure is validated; a draft may
+// lack the trigger or settings. next_run_at is recomputed for complete
+// schedule flows so a saved schedule never fires immediately.
 func (b *aiBundle) saveFlow(ctx context.Context, flow *automationFlow) (int64, error) {
 	graphRaw, err := json.Marshal(flow.Graph)
 	if err != nil {
 		return 0, err
 	}
-	trigger := flow.Graph.trigger()
-	flow.TriggerType = trigger.Type
 	var next *time.Time
-	if trigger.Type == "trigger.schedule" {
-		t := nextRun(trigger.Params, time.Now())
-		next = &t
+	flow.TriggerType = ""
+	if trigger := flow.Graph.trigger(); trigger != nil {
+		flow.TriggerType = trigger.Type
+		if trigger.Type == "trigger.schedule" && validateGraph(flow.Graph) == "" {
+			t := nextRun(trigger.Params, time.Now())
+			next = &t
+		}
 	}
 	if flow.ID > 0 {
 		tag, err := b.db.Exec(ctx, `

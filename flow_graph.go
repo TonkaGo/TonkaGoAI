@@ -76,12 +76,39 @@ func (g *flowGraph) outgoing(id, port string) []string {
 	return out
 }
 
-// validateGraph checks structure, node types, params and that the graph
-// is acyclic. It never trusts the editor: everything the engine relies
-// on is enforced here.
+// validateGraph checks that a flow can run: the structure
+// (validateStructure) and that it is complete. It never trusts the
+// editor: everything the engine relies on is enforced here.
 func validateGraph(g *flowGraph) string {
 	if g == nil || len(g.Nodes) == 0 {
 		return "Der Flow hat keine Knoten."
+	}
+	if msg := validateStructure(g); msg != "" {
+		return msg
+	}
+	triggers := 0
+	for i := range g.Nodes {
+		n := &g.Nodes[i]
+		nt, _ := lookupNodeType(n.Type) // known: checked with the structure
+		if nt.Category == categoryTrigger {
+			triggers++
+		}
+		if msg := validateNodeParams(n, nt); msg != "" {
+			return msg
+		}
+	}
+	if triggers != 1 {
+		return "Ein Flow braucht genau einen Auslöser."
+	}
+	return ""
+}
+
+// validateStructure is what every stored graph must satisfy, drafts
+// included: limits, known node types, no protected areas and sound,
+// acyclic connections. Missing settings or a missing trigger are fine.
+func validateStructure(g *flowGraph) string {
+	if g == nil {
+		return "Der Flow hat keinen Graphen."
 	}
 	if len(g.Nodes) > maxFlowNodes {
 		return fmt.Sprintf("Höchstens %d Knoten pro Flow.", maxFlowNodes)
@@ -90,7 +117,6 @@ func validateGraph(g *flowGraph) string {
 		return fmt.Sprintf("Höchstens %d Verbindungen pro Flow.", maxFlowConnections)
 	}
 	ids := map[string]string{}
-	triggers := 0
 	for i := range g.Nodes {
 		n := &g.Nodes[i]
 		if !nodeIDPattern.MatchString(n.ID) {
@@ -102,14 +128,10 @@ func validateGraph(g *flowGraph) string {
 		if automationForbidden(n.Type) {
 			return "Knotentyp berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): " + n.Type
 		}
-		nt, ok := lookupNodeType(n.Type)
-		if !ok {
+		if _, ok := lookupNodeType(n.Type); !ok {
 			return "Unbekannter Knotentyp: " + n.Type
 		}
 		ids[n.ID] = n.Type
-		if nt.Category == categoryTrigger {
-			triggers++
-		}
 		if len(n.Name) > 120 || len(n.Notes) > 2000 {
 			return fmt.Sprintf("Name oder Notiz von %q ist zu lang.", n.ID)
 		}
@@ -121,12 +143,6 @@ func validateGraph(g *flowGraph) string {
 				return fmt.Sprintf("Parameter %q von %q ist zu lang.", key, n.ID)
 			}
 		}
-		if msg := validateNodeParams(n, nt); msg != "" {
-			return msg
-		}
-	}
-	if triggers != 1 {
-		return "Ein Flow braucht genau einen Auslöser."
 	}
 	for _, c := range g.Connections {
 		fromType, ok := ids[c.From]

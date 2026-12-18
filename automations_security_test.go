@@ -65,6 +65,38 @@ func TestValidateGraphStructure(t *testing.T) {
 	}
 }
 
+// A draft may be incomplete, but it must pass every structural and
+// security rule of a finished flow.
+func TestDraftStructure(t *testing.T) {
+	drafts := map[string]*flowGraph{
+		"empty":            {},
+		"no trigger":       {Nodes: []flowNode{{ID: "a", Type: "util.log"}}},
+		"missing required": manualGraph(flowNode{ID: "a", Type: "object.get"}),
+		"bad schedule":     {Nodes: []flowNode{{ID: "s", Type: "trigger.schedule", Params: map[string]string{"mode": "daily"}}}},
+	}
+	for name, g := range drafts {
+		if msg := validateStructure(g); msg != "" {
+			t.Errorf("%s: draft rejected: %s", name, msg)
+		}
+		if validateGraph(g) == "" {
+			t.Errorf("%s: incomplete flow counts as runnable", name)
+		}
+	}
+	rejected := map[string]*flowGraph{
+		"nil":             nil,
+		"protected type":  manualGraph(flowNode{ID: "a", Type: "update_password"}),
+		"protected param": manualGraph(flowNode{ID: "a", Type: "ai.text", Params: map[string]string{"api_key": "y"}}),
+		"unknown type":    manualGraph(flowNode{ID: "a", Type: "shell.exec"}),
+		"bad id":          manualGraph(flowNode{ID: "a b", Type: "util.log"}),
+		"unknown target":  {Nodes: []flowNode{{ID: "s", Type: "trigger.manual"}}, Connections: []flowConnection{{From: "s", To: "x"}}},
+	}
+	for name, g := range rejected {
+		if validateStructure(g) == "" {
+			t.Errorf("%s: accepted as draft", name)
+		}
+	}
+}
+
 func TestValidateGraphWebhookToken(t *testing.T) {
 	short := &flowGraph{Nodes: []flowNode{{ID: "s", Type: "trigger.webhook", Params: map[string]string{"webhook_token": "tooshort"}}}}
 	if validateGraph(short) == "" {

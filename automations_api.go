@@ -23,10 +23,12 @@ import (
 //	GET  /automations/catalog        node catalog, classes, languages, templates
 //	GET  /automations/list           all flows
 //	GET  /automations/{id}           one flow
-//	POST /automations/save           create or update (body: flow with graph)
+//	POST /automations/save           create or update (body: flow with graph); an
+//	                                 incomplete flow is stored as a paused draft,
+//	                                 422 when it is to be enabled
 //	POST /automations/{id}/delete
 //	POST /automations/{id}/duplicate
-//	POST /automations/{id}/enable    {"enabled": bool}
+//	POST /automations/{id}/enable    {"enabled": bool}; 422 for a draft
 //	POST /automations/{id}/run       {"payload": any, "element": {"kind","id"}, "graph": unsaved graph}
 //	POST /automations/run            test run of an unsaved flow (id 0)
 //	GET  /automations/{id}/runs      run log (newest first)
@@ -102,6 +104,17 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "invalid JSON", http.StatusBadRequest)
 				return
 			}
+			if body.Enabled {
+				flow, err := b.getFlow(ctx, id)
+				if err != nil {
+					http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+					return
+				}
+				if flow.Issue != "" {
+					http.Error(w, "Entwurf kann nicht aktiviert werden. Noch offen: "+flow.Issue, http.StatusUnprocessableEntity)
+					return
+				}
+			}
 			if err := b.setFlowEnabled(ctx, id, body.Enabled); err != nil {
 				http.Error(w, err.Error(), http.StatusNotFound)
 				return
@@ -167,9 +180,17 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 		// v1 clients still send trigger_type + steps.
 		flow.Graph = legacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
 	}
-	if msg := validateGraph(flow.Graph); msg != "" {
+	if msg := validateStructure(flow.Graph); msg != "" {
 		http.Error(w, msg, http.StatusBadRequest)
 		return
+	}
+	// Incomplete flows are kept as drafts, but never active.
+	if msg := validateGraph(flow.Graph); msg != "" && flow.Enabled {
+		http.Error(w, msg, http.StatusUnprocessableEntity)
+		return
+	}
+	if flow.Graph.Nodes == nil {
+		flow.Graph.Nodes = []flowNode{}
 	}
 	access, err := b.requestAccess(r)
 	if err != nil || access.UserID() == 0 {

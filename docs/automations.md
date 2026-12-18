@@ -43,6 +43,14 @@ besteht aus diesen Bereichen:
   **Testen**, **Speichern** und ein Menü (Automatisch anordnen,
   Duplizieren, Export/Import als JSON, Löschen).
 
+**Entwürfe:** Speichern geht jederzeit, auch ohne Auslöser oder mit
+fehlenden Pflichtfeldern. Ein unvollständiger Flow wird als pausierter
+Entwurf abgelegt, die Anzeige nennt, was noch fehlt. Aktivieren und
+Ausführen sind erst möglich, wenn er vollständig ist. War der Flow aktiv,
+fragt der Editor, ob er als pausierter Entwurf gespeichert werden soll.
+Schutzregeln (gesperrte Bereiche, bekannte Knotentypen, keine Schleifen)
+gelten auch für Entwürfe.
+
 **Neu** bietet Vorlagen sowie „Mit KI beschreiben“ an. Beim
 KI-Entwurf beschreibst du in Worten, was passieren soll. Die KI baut
 daraus einen Graphen aus dem Katalog. Er wird geprüft, Webhook-Tokens
@@ -258,7 +266,7 @@ im neuen Format vor.
 | GET | `…/automations/list` | Flows mit Status |
 | GET | `…/automations/{id}` | ein Flow |
 | GET | `…/automations/{id}/runs` | letzte Läufe |
-| POST | `…/automations/save` | anlegen/ändern (validiert) |
+| POST | `…/automations/save` | anlegen/ändern; unvollständig = pausierter Entwurf mit `issue`, `422` bei `enabled: true` |
 | POST | `…/automations/run` | ungespeicherten Graphen testen |
 | POST | `…/automations/{id}/run` | gespeicherten Flow ausführen (`payload` oder `element`) |
 | POST | `…/automations/{id}/enable` · `/delete` · `/duplicate` | Verwaltung |
