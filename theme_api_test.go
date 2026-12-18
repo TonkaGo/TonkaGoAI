@@ -109,3 +109,50 @@ func TestThemeApplyHints(t *testing.T) {
 		t.Fatalf("hints = %q", hints)
 	}
 }
+
+func TestThemeDownloadOnlyFiles(t *testing.T) {
+	ctrl := "package controllers\n\nimport \"github.com/tonkago/tonkago/site\"\n\ntype Shop struct{ site.Controller }\n\nfunc (Shop) List(c *site.Context) error { return c.Render(site.Vars{\"n\": 3}) }\n"
+	files, problems := themeCollect(themeAnswer{Files: []struct {
+		Path    string `json:"path"`
+		Content string `json:"content"`
+		Delete  bool   `json:"delete"`
+	}{
+		{Path: "controllers/shop.go", Content: ctrl},
+		{Path: "frontend/default/scss/_shop.scss", Content: ".shop{color:red}"},
+		{Path: "controllers/evil.go", Content: "package controllers\nimport \"os/exec\"\n"},
+		{Path: "controllers/shop_test.go", Content: ctrl},
+		{Path: "controllers/../main.go", Content: ctrl},
+		{Path: "controllers/old.go", Delete: true},
+		{Path: "frontend/default/vite.config.mjs", Content: "x"},
+		{Path: "config/app.go", Content: ctrl},
+	}})
+	downloads := map[string]bool{}
+	for _, file := range files {
+		if !file.Download {
+			t.Fatalf("%s not marked download-only", file.Path)
+		}
+		downloads[file.Path] = true
+	}
+	if !downloads["controllers/shop.go"] || !downloads["frontend/default/scss/_shop.scss"] {
+		t.Fatalf("download files missing: %v", downloads)
+	}
+	for _, rejected := range []string{"controllers/shop_test.go", "controllers/../main.go", "controllers/old.go", "frontend/default/vite.config.mjs", "config/app.go"} {
+		if downloads[rejected] {
+			t.Fatalf("%s accepted", rejected)
+		}
+	}
+	joined := strings.Join(problems, "\n")
+	if !strings.Contains(joined, "os/exec") {
+		t.Fatalf("unsafe Go not flagged: %v", problems)
+	}
+	if kept := themeDropUnchanged(files); len(kept) != len(files) {
+		t.Fatal("download files dropped as unchanged")
+	}
+	view := themeView(themeProposal{Files: files})
+	if view.Files[0].Change != "download" || view.Files[0].Content == "" {
+		t.Fatalf("view: %+v", view.Files[0])
+	}
+	if blocked := themeView(themeProposal{Files: files, Blocked: true}); blocked.Files[0].Content != "" {
+		t.Fatal("blocked proposal still offers the download")
+	}
+}
