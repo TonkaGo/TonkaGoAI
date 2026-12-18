@@ -92,6 +92,9 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 	ctx, cancel := context.WithTimeout(ctx, runTimeout)
 	defer cancel()
 	ctx = withFlowOrigin(ctx, flowOrigin{FlowID: flow.ID, Depth: depth + 1})
+	// Provider calls of the flow count (and are limited) as the owner's
+	// automation usage.
+	ctx = b.withMeter(ctx, access, featureOf(permAutomations))
 	graph := flow.Graph
 	if graph == nil {
 		graph = legacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)

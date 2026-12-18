@@ -16,8 +16,8 @@ func TestBundleImplementsContract(t *testing.T) {
 		t.Fatalf("key = %q", bundle.Manifest().Key)
 	}
 	nav := bundle.Manifest().Navigation
-	if len(nav) != 6 || nav[0].Key != "ai" || nav[0].Parent != "" {
-		t.Fatalf("navigation = %+v, want the KI parent plus five section entries", nav)
+	if len(nav) != 7 || nav[0].Key != "ai" || nav[0].Parent != "" {
+		t.Fatalf("navigation = %+v, want the KI parent plus six section entries", nav)
 	}
 	routes := map[string]bool{}
 	for _, route := range bundle.Manifest().Routes {
@@ -33,8 +33,31 @@ func TestBundleImplementsContract(t *testing.T) {
 	}
 }
 
+// allowAll returns the admin handler with the rights check replaced
+// (package tests have no host to issue an access).
+func allowAll() http.Handler {
+	b := Bundle().(*aiBundle)
+	b.permit = func(string) bool { return true }
+	return b.AdminHandler()
+}
+
+func TestAdminHandlerRefusesWithoutAccessOrRight(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	Bundle().AdminHandler().ServeHTTP(recorder, httptest.NewRequest("GET", "/admin/plugins/ai/translate", nil))
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("without host: status = %d, want 403", recorder.Code)
+	}
+	b := Bundle().(*aiBundle)
+	b.permit = func(permission string) bool { return permission == permImages }
+	recorder = httptest.NewRecorder()
+	b.AdminHandler().ServeHTTP(recorder, httptest.NewRequest("POST", "/admin/plugins/ai/actions/theme-dev", nil))
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("images-only user on theme-dev: status = %d, want 403", recorder.Code)
+	}
+}
+
 func TestAdminHandlerRendersFeature(t *testing.T) {
-	handler := Bundle().AdminHandler()
+	handler := allowAll()
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/admin/plugins/ai/translate", nil))
 	if recorder.Code != http.StatusOK {
@@ -54,7 +77,7 @@ func TestAdminHandlerRendersFeature(t *testing.T) {
 }
 
 func TestAdminHandlerServesStaticAssets(t *testing.T) {
-	handler := Bundle().AdminHandler()
+	handler := allowAll()
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/admin/plugins/ai/static/admin.js", nil))
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Header().Get("Content-Type"), "javascript") {
@@ -83,8 +106,8 @@ func TestIntegrationDeclaration(t *testing.T) {
 	}
 	// The menu comes from the manifest (group KI with its pages); the
 	// integration adds only the native tab, no second nav entry.
-	if len(integration.Tabs) != 1 || len(integration.Nav) != 0 || len(BundleManifest.Navigation) != 6 {
-		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want 1 tab, no integration nav, 6 manifest entries", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
+	if len(integration.Tabs) != 1 || len(integration.Nav) != 0 || len(BundleManifest.Navigation) != 7 {
+		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want 1 tab, no integration nav, 7 manifest entries", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
 	}
 	if len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
 		t.Fatalf("menus=%d wysiwyg=%d", len(integration.ContextMenus), len(integration.WysiwygActions))

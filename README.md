@@ -56,6 +56,13 @@ Studio-Modul aus der Deklaration des Bundles.
 6. **WYSIWYG-KI** — Toolbar-Aktionen im Rich-Text-Editor: Umschreiben,
    Korrigieren, Kürzen, Erweitern und Text aus Prompt generieren.
    Der Host sanitisiert die Antworten serverseitig.
+7. **Rechte, Verbrauch und Limits** — Jede KI-Funktion hat ein eigenes
+   Recht (Gruppe „KI“ unter Rollen & Rechte).
+   - Code-Sperre: Code schreibt die KI standardmäßig nur für Admins.
+   - Der Verbrauch pro Person wird erfasst (Tokens, Anfragen, Bilder).
+   - Limits pro Person, Rolle oder alle und pro Stunde, Tag, Woche oder
+     Monat.
+   Details: [docs/permissions.md](docs/permissions.md).
 
 Über die deklarative Integration erscheinen im Studio außerdem
 KI-Einträge im Rechtsklick-Menü der Bäume (`Seite mit KI prüfen`,
@@ -111,7 +118,8 @@ Details: [docs/providers.md](docs/providers.md).
 `Integration()` (`integration.go`) deklariert Tabs, Navigation,
 Kontextmenüs, Editor-Aktionen und WYSIWYG-Aktionen. Die Endpunkte
 (`/admin/plugins/ai/actions/*`) laufen hinter der Plugin-Guard
-(Session, CSRF, Manifest-Recht `ai.manage`). Objekte werden über
+(Session, CSRF, eines der KI-Rechte); jeder Endpunkt prüft sein eigenes
+Recht (`permissions.go`). Objekte werden über
 `bundle.Host` gelesen/geschrieben (Systemzugriff), Dokumente nur
 lesend über den Pool — Schreibwege laufen über die Core-API.
 
@@ -158,5 +166,9 @@ app := tonkago.Run(os.Args[1:], os.Stdout, tonkago.WithBundle(tonkagoai.Bundle()
 
 ## Recht
 
-`ai.manage` (Administratoren haben es automatisch). Ohne Recht oder
-ohne konfigurierten Anbieter startet keine KI-Aktion.
+Einzelne Rechte pro Funktion (`ai.translate`, `ai.content`, `ai.check`,
+`ai.automations`, `ai.images`, `ai.code`, `ai.providers`). `ai.manage`
+schließt alle ein, Administratoren haben alles. `ai.code` braucht bei
+aktiver Code-Sperre zusätzlich Admin-Rechte. Ohne Recht, über dem Limit
+oder ohne konfigurierten Anbieter startet keine KI-Aktion. Details:
+[docs/permissions.md](docs/permissions.md).

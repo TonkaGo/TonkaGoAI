@@ -66,7 +66,7 @@ func imageTools() []tonkago.ImageToolSpec {
 		Key: "ai-image-edit", Label: "KI", Icon: "auto_awesome",
 		Description:    "Bild per Text mit KI bearbeiten",
 		Placeholder:    "Was soll sich ändern? z. B. „Himmel blauer, Person rechts entfernen“",
-		ActionEndpoint: "/images/edit", Permission: "ai.manage", Presets: presets,
+		ActionEndpoint: "/images/edit", Permission: anyOf(permImages), Presets: presets,
 	}}
 }
 
@@ -241,6 +241,10 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 		result, cerr := client.EditImage(ctx, cfg, edit)
 		if cerr == nil {
 			answer, used = result, cfg.Name
+			break
+		}
+		if errors.Is(cerr, provider.ErrLimitReached) {
+			failures = []string{cerr.Error()}
 			break
 		}
 		failures = append(failures, cerr.Error())

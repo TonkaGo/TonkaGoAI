@@ -121,6 +121,9 @@ func (b *aiBundle) complete(ctx context.Context, task, system, prompt string, ma
 			failures = nil
 			break
 		}
+		if errors.Is(cerr, provider.ErrLimitReached) {
+			return "", cerr
+		}
 		failures = append(failures, cerr.Error())
 	}
 	if failures != nil || result == "" && ctx.Err() != nil {

@@ -72,6 +72,22 @@ func (r *Registry) ImageCandidates() []Config {
 
 // EditImage sends one image edit to the provider.
 func (c *HTTPClient) EditImage(ctx context.Context, config Config, request ImageEdit) (ImageResult, error) {
+	meter := MeterFrom(ctx)
+	if meter != nil {
+		if err := meter.Allow(ctx, config, true); err != nil {
+			return ImageResult{}, err
+		}
+	}
+	result, err := c.editImage(ctx, config, request)
+	if err == nil && meter != nil {
+		meter.Record(ctx, config, config.Model, Usage{
+			InputTokens: estimateTokens(request.Prompt), OutputTokens: estimateTokens(result.Text), Images: 1, Estimated: true,
+		})
+	}
+	return result, err
+}
+
+func (c *HTTPClient) editImage(ctx context.Context, config Config, request ImageEdit) (ImageResult, error) {
 	limit := 150 * time.Second
 	if request.Timeout > 0 {
 		limit = request.Timeout

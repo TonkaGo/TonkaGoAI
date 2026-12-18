@@ -335,7 +335,8 @@ func automationForbidden(s string) bool {
 
 // flowAccess resolves the rights a triggered flow runs with: those of
 // its owner, re-read on every run (a revoked role or a disabled user
-// stops the flow). The owner must still hold ai.manage.
+// stops the flow). The owner must still hold ai.automations (or
+// ai.manage).
 func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle.Access, error) {
 	if b.host == nil {
 		return bundle.Access{}, errNoHost
@@ -347,8 +348,8 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 	if err != nil {
 		return bundle.Access{}, fmt.Errorf("Besitzer des Flows ist nicht mehr aktiv")
 	}
-	if !access.Has("ai.manage") {
-		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht ai.manage nicht mehr")
+	if !hasAI(access, permAutomations) {
+		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht „KI-Automationen“ nicht mehr")
 	}
 	return access, nil
 }

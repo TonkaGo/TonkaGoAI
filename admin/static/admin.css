@@ -61,3 +61,14 @@
 .provider-test-inline.is-error { color: var(--tonkago-color-danger); }
 .provider-dialog .plugin-actions { align-items: center; }
 .provider-dialog .flow-toolbar-spacer { flex: 1; }
+
+/* Usage & limits page (usage.js) */
+.usage-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tonkago-space-2); margin-bottom: var(--tonkago-space-3); }
+.usage-period { padding: var(--tonkago-space-2) var(--tonkago-space-3); border: 1px solid var(--tonkago-color-border); border-radius: var(--tonkago-radius-md); background: var(--tonkago-color-surface-alt); }
+.usage-period strong { display: block; font-size: 1.25rem; }
+.usage-period small { color: var(--tonkago-color-text-muted); }
+.usage-meter { height: 6px; border-radius: var(--tonkago-radius-pill); background: var(--tonkago-color-border); overflow: hidden; margin-top: 4px; }
+.usage-meter > span { display: block; height: 100%; background: var(--tonkago-color-primary); }
+.usage-meter.is-full > span { background: var(--tonkago-color-danger); }
+.usage-limits input[type=number] { width: 8rem; }
+.usage-limits select { min-width: 8rem; }

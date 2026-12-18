@@ -17,17 +17,22 @@ var BundleManifest = tonkago.BundleManifest{
 	// No StudioModule: the host generates the studio module from the
 	// declarative Integration() (integration.go) — tabs, nav, tree
 	// context menus, editor and WYSIWYG actions stay in this bundle.
-	Permissions: []string{"ai.manage"},
+	// Fine-grained rights (permissions.go): one of them opens the KI
+	// area; every endpoint checks its own right, ai.manage includes all.
+	AnyPermissions:    aiPermissions,
+	PermissionGroup:   "KI",
+	PermissionCatalog: aiPermissionCatalog,
 	// The parent entry "ai" is the studio menu group "KI" (its overview
 	// page first); every section page hangs below it. The bundle page
 	// keeps its own section tabs as well.
 	Navigation: []tonkago.BundleNavigationItem{
 		{Key: "ai", Label: "KI", Icon: "auto_awesome", Route: "/admin/plugins/ai", Sidebar: true},
-		{Key: "ai-providers", Label: "Anbieter", Icon: "hub", Parent: "ai", Route: "/admin/plugins/ai/providers"},
-		{Key: "ai-translate", Label: "Übersetzung", Icon: "translate", Parent: "ai", Route: "/admin/plugins/ai/translate"},
-		{Key: "ai-generate", Label: "Seitenbau", Icon: "web", Parent: "ai", Route: "/admin/plugins/ai/generate"},
-		{Key: "ai-checks", Label: "Seitenprüfung", Icon: "fact_check", Parent: "ai", Route: "/admin/plugins/ai/checks"},
-		{Key: "ai-automations", Label: "Automatisierungen", Icon: "bolt", Parent: "ai", Route: "/admin/plugins/ai/automations"},
+		{Key: "ai-providers", Label: "Anbieter", Icon: "hub", Parent: "ai", Route: "/admin/plugins/ai/providers", Permission: "ai.providers|ai.manage"},
+		{Key: "ai-translate", Label: "Übersetzung", Icon: "translate", Parent: "ai", Route: "/admin/plugins/ai/translate", Permission: "ai.translate|ai.manage"},
+		{Key: "ai-generate", Label: "Seitenbau", Icon: "web", Parent: "ai", Route: "/admin/plugins/ai/generate", Permission: "ai.content|ai.manage"},
+		{Key: "ai-checks", Label: "Seitenprüfung", Icon: "fact_check", Parent: "ai", Route: "/admin/plugins/ai/checks", Permission: "ai.check|ai.manage"},
+		{Key: "ai-automations", Label: "Automatisierungen", Icon: "bolt", Parent: "ai", Route: "/admin/plugins/ai/automations", Permission: "ai.automations|ai.manage"},
+		{Key: "ai-usage", Label: "Verbrauch & Limits", Icon: "data_usage", Parent: "ai", Route: "/admin/plugins/ai/usage"},
 	},
 	Routes: []tonkago.BundleRoute{
 		{Method: "GET", Path: "/admin/plugins/ai"},
@@ -57,6 +62,10 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/enable"},
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/duplicate"},
 		{Method: "POST", Path: "/admin/plugins/ai/images/edit"},
+		{Method: "GET", Path: "/admin/plugins/ai/usage"},
+		{Method: "GET", Path: "/admin/plugins/ai/usage/api"},
+		{Method: "PUT", Path: "/admin/plugins/ai/usage/limits"},
+		{Method: "PUT", Path: "/admin/plugins/ai/usage/settings"},
 		{Method: "GET", Path: "/admin/plugins/ai/images/preview/{token}"},
 		// Webhook: the only public route (mounted at /b/ai/... outside
 		// the admin session, POST + >=32-char token, see PublicRoutes).
