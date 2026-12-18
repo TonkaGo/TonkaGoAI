@@ -22,6 +22,7 @@ Jede KI-Funktion hat ein eigenes Recht.
 | `ai.check` | Seitenprüfung, Seiten und Objekte prüfen |
 | `ai.automations` | Automationen anlegen, bearbeiten und starten. Flows laufen mit den Rechten ihres Besitzers; verliert er das Recht, stoppen sie |
 | `ai.images` | KI-Werkzeug im Bild-Editor. Speichern braucht zusätzlich das Speichern-Recht auf das Asset |
+| `ai.image_import` | Externe Bilder im Seitenassistenten suchen oder laden und als Assets mit Copyright anlegen. Braucht zusätzlich Hochladen und Erstellen bei Assets |
 | `ai.code` | Layout, Seiten-Templates, Theme-CSS/JS und Bricks erzeugen lassen. Braucht zusätzlich `theme.files` |
 
 **Code oder nur Inhalt:** Wer nur `ai.content` hat, kann Inhalte

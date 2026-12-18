@@ -122,6 +122,12 @@ var aiLabels = map[string][4]string{
 		"Outil IA de l'éditeur d'images (enregistrer exige aussi le droit d'enregistrement sur l'asset).",
 		"Strumento IA nell'editor di immagini (per salvare serve anche il diritto di salvataggio sull'asset).",
 		"Herramienta de IA del editor de imágenes (guardar requiere además el derecho de guardado del asset)."},
+	"Load external images with AI": {"Externe Bilder mit KI laden", "Charger des images externes avec l'IA", "Caricare immagini esterne con l'IA", "Cargar imágenes externas con IA"},
+	"The page assistant may search free images (Openverse, Wikimedia Commons) or load image addresses from the request and create them as assets with copyright. Also needs the rights to upload and create assets.": {
+		"Der Seitenassistent darf freie Bilder suchen (Openverse, Wikimedia Commons) oder Bildadressen aus dem Auftrag laden und als Assets mit Copyright anlegen. Nötig sind auch die Rechte zum Hochladen und Erstellen von Assets.",
+		"L'assistant de page peut chercher des images libres (Openverse, Wikimedia Commons) ou charger des adresses d'images de la demande et les créer comme assets avec copyright. Les droits d'envoi et de création d'assets sont aussi nécessaires.",
+		"L'assistente di pagina può cercare immagini libere (Openverse, Wikimedia Commons) o caricare indirizzi di immagini dalla richiesta e crearle come asset con copyright. Servono anche i diritti di caricare e creare asset.",
+		"El asistente de página puede buscar imágenes libres (Openverse, Wikimedia Commons) o cargar direcciones de imágenes de la petición y crearlas como assets con copyright. También hacen falta los derechos de subir y crear assets."},
 	"Write code with AI": {"Code mit KI schreiben", "Écrire du code avec l'IA", "Scrivere codice con l'IA", "Escribir código con IA"},
 	"Let the AI create layout, page templates, theme CSS/JS and bricks. Only for admins while the code lock is active.": {
 		"Layout, Seiten-Templates, Theme-CSS/JS und Bricks von der KI erzeugen lassen. Bei aktiver Code-Sperre nur für Admins.",

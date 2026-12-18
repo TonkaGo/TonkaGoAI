@@ -20,12 +20,13 @@ const (
 	permCheck       = "ai.check"
 	permAutomations = "ai.automations"
 	permImages      = "ai.images"
+	permImport      = "ai.image_import"
 	permCode        = "ai.code"
 )
 
 // aiPermissions lists every AI right (manifest AnyPermissions: one of
 // them opens the plugin area).
-var aiPermissions = []string{permManage, permProviders, permTranslate, permContent, permCheck, permAutomations, permImages, permCode}
+var aiPermissions = []string{permManage, permProviders, permTranslate, permContent, permCheck, permAutomations, permImages, permImport, permCode}
 
 // aiPermissionCatalog describes the rights for the roles editor.
 var aiPermissionCatalog = []tonkago.BundlePermission{
@@ -36,6 +37,7 @@ var aiPermissionCatalog = []tonkago.BundlePermission{
 	{Key: permCheck, Label: "Check pages with AI", Description: "Page check and checks of single pages and objects."},
 	{Key: permAutomations, Label: "AI automations", Description: "Create, edit and start automations."},
 	{Key: permImages, Label: "Edit images with AI", Description: "AI tool in the image editor (saving also needs the save right on the asset)."},
+	{Key: permImport, Label: "Load external images with AI", Description: "The page assistant may search free images (Openverse, Wikimedia Commons) or load image addresses from the request and create them as assets with copyright. Also needs the rights to upload and create assets."},
 	{Key: permCode, Label: "Write code with AI", Description: "Let the AI create layout, page templates, theme CSS/JS and bricks. Only for admins while the code lock is active."},
 }
 

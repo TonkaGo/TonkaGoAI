@@ -79,7 +79,7 @@ func TestPageBuilderEditsFields(t *testing.T) {
 	if editBlocks()[1].Data["body"] != "<p>Eins</p>" {
 		t.Fatal("the stored block was changed in place")
 	}
-	if change := pageBuilderDiff(editBlocks(), bricks); change != "1 geändert, Reihenfolge geändert (Entwurf gespeichert)" {
+	if change := pageBuilderDiff(editBlocks(), bricks); change != "1 geändert, Reihenfolge geändert (noch nicht gespeichert)" {
 		t.Errorf("change = %q", change)
 	}
 	if change := pageBuilderDiff(editBlocks(), editBlocks()); change != "" {
@@ -193,5 +193,25 @@ gestaltet"}}], "remove": []}`)
 	}
 	if _, err := parsePageBuilderAnswer(`{"message": "x", "bricks": [}`); err == nil {
 		t.Error("broken JSON accepted")
+	}
+}
+
+func TestPageBuilderRemovalOnlyOnRequest(t *testing.T) {
+	for prompt, want := range map[string]bool{
+		"Lösche alles und fang neu an": true, "Ersetze den Titel": true, "Entferne das Bild": true, "Kürzer bitte, nur noch zwei Absätze": true,
+		"Delete everything": true, "Start from scratch": true, "Supprime le texte": true, "Elimina tutto": true, "Borra todo": true,
+		"Baue eine Landingpage für ein Café": false, "Ergänze die Öffnungszeiten": false, "Add a gallery with three pictures": false,
+		"Mach den Titel freundlicher": false, "Ajoute une galerie": false,
+	} {
+		if got := pageBuilderWantsRemoval(prompt); got != want {
+			t.Errorf("%q = %v, want %v", prompt, got, want)
+		}
+	}
+	// "*" empties the area except what the answer places again.
+	if bricks, blocked := buildEdit(t, `{"bricks":[],"remove":["*"]}`, 0); len(bricks) != 0 || blocked != 0 {
+		t.Errorf("delete all left %+v, blocked %d", bricks, blocked)
+	}
+	if bricks, _ := buildEdit(t, `{"bricks":[{"id":"b"},{"type":"headline","fields":{"text":"Neu"}}],"remove":["*"]}`, 0); order(bricks) != "b new" {
+		t.Errorf("start over = %s", order(bricks))
 	}
 }

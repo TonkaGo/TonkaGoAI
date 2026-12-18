@@ -29,7 +29,7 @@ func TestPageBuilderLive(t *testing.T) {
 	}
 	doc := &aiDocument{ID: 4, Path: "/angebot", Type: "document", Language: "de"}
 	current := []pageBuilderStored{{ID: "b1", Type: "headline", Data: map[string]any{"text": "Willkommen bei der Bäckerei Muster"}}}
-	catalog := pageBuilderCatalog(bricks, nil)
+	catalog := pageBuilderCatalog(bricks, nil, false)
 
 	for _, tt := range []struct {
 		name, prompt string
@@ -72,6 +72,58 @@ func TestPageBuilderLive(t *testing.T) {
 			t.Logf("message: %s\nverworfen: %d\nbricks: %s", answer.Message, blocked, out)
 			tt.check(t, answer, built, blocked)
 		})
+	}
+}
+
+// TestPageBuilderLiveImages asks for pictures: the model answers with
+// search words (or the address of the request), never with own addresses.
+func TestPageBuilderLiveImages(t *testing.T) {
+	baseURL := os.Getenv("TONKAGO_AI_LIVE_URL")
+	if baseURL == "" {
+		t.Skip("TONKAGO_AI_LIVE_URL not set")
+	}
+	config := provider.Config{Name: "live", Kind: "ollama", BaseURL: baseURL, Model: os.Getenv("TONKAGO_AI_LIVE_MODEL")}
+	doc := &aiDocument{ID: 4, Path: "/cafe", Type: "document", Language: "de"}
+	for _, prompt := range []string{
+		"Füge ein Bild einer gemütlichen Café-Einrichtung mit Bildunterschrift ein.",
+		"Füge eine Galerie mit drei Bildern einer Kaffeerösterei ein.",
+		"Nimm dieses Bild: https://example.com/cafe.jpg (Foto von Bea Muster)",
+	} {
+		req := pageBuilderRequest{ID: doc.ID, Prompt: prompt, Area: "content", Language: "de"}
+		raw, err := provider.NewHTTPClient(0).Complete(t.Context(), config, provider.Complete{
+			System: pageBuilderSystemPrompt, Prompt: pageBuilderPrompt(req, doc, imageCatalog, nil, nil, 0), Temperature: 0.4, MaxTokens: 4000, Timeout: pageBuilderTimeout,
+		})
+		if err != nil {
+			t.Fatalf("model: %v", err)
+		}
+		answer, err := parsePageBuilderAnswer(raw)
+		if err != nil {
+			t.Fatalf("parse: %v\n%s", err, raw)
+		}
+		wishes := 0
+		for _, brick := range answer.Bricks {
+			for _, value := range brick.Fields {
+				list, ok := value.([]any)
+				if !ok {
+					list = []any{value}
+				}
+				for _, entry := range list {
+					if _, isText := entry.(string); isText {
+						continue
+					}
+					if wish, ok := parseImageWish(entry); ok {
+						wishes++
+						t.Logf("%+v", wish)
+						if wish.URL != "" && !containsAddress(prompt, wish.URL) {
+							t.Errorf("invented address %s", wish.URL)
+						}
+					}
+				}
+			}
+		}
+		if wishes == 0 {
+			t.Errorf("%q: no image\n%s", prompt, raw)
+		}
 	}
 }
 

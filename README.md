@@ -82,22 +82,45 @@ Umschalter.
 
 | Modus | Recht | Endpoint | Ergebnis |
 |---|---|---|---|
-| **Inhalte** | `ai.content` | `/actions/build-page` | Blöcke in den Bereichen (Entwurf) |
+| **Inhalte** | `ai.content` | `/actions/build-page` | Blöcke in den Bereichen (ungespeichert im Editor) |
 | **Design & Code** | `ai.code` (Standard: nur Admins) | `/actions/theme-dev` | geprüfter Datei-Vorschlag |
 
 #### Modus Inhalte
 
 Der Modus nutzt `Integration.DocumentPanels` und
-`pagebuilder_api.go`. Auftrag eingeben, Bereich wählen (oder alle). Die Seite wird vorher gespeichert,
-dann bearbeitet die KI Bereich für Bereich, und der Editor lädt nach jedem Bereich neu.
+`pagebuilder_api.go`. Auftrag eingeben, Bereich wählen (oder alle). Die KI arbeitet mit dem Inhalt, der
+gerade im Editor steht, auch mit ungespeicherten Änderungen, und geht Bereich für Bereich vor.
+
+**Keine Version pro Auftrag:** Das Ergebnis steht als ungespeicherte Änderung im Editor (privater Entwurf
+des Benutzers, `bundle.DocumentDraftHost`). Eine Version entsteht erst mit „Entwurf speichern“ oder
+„Speichern & Veröffentlichen“. „Letzten Auftrag rückgängig“ stellt den Stand davor wieder her.
 
 Mehrere Aufträge entwickeln den Inhalt weiter:
 
 - Die KI sieht den aktuellen Inhalt des Bereichs und ändert gezielt einzelne Felder, ergänzt Blöcke
   oder ordnet sie um.
 - Blöcke, die sie nicht nennt, bleiben erhalten. Gelöscht wird nur, was sie ausdrücklich unter
-  `remove` aufführt, also wenn der Auftrag das Löschen oder Ersetzen verlangt.
+  `remove` aufführt, und auch das nur, wenn der Auftrag ein Wort wie löschen, ersetzen oder kürzen
+  enthält. „Lösche alles“ leert nur die gewählten Bereiche dieser Seite.
 - Die Antwort nennt, was sich geändert hat: „2 neu, 1 geändert“.
+
+**Externe Bilder** (Recht `ai.image_import`, dazu Hochladen und Erstellen bei Assets), z. B. „Füge eine
+Galerie mit drei Bildern einer Kaffeerösterei ein“ oder „Nimm dieses Bild: https://…“:
+
+- **Suche:** nur Bilder mit Lizenz CC0, Public Domain, CC BY oder CC BY-SA über
+  [Openverse](https://openverse.org). Nach aussen gehen nur die Suchwörter.
+- **Adresse im Auftrag:** die direkte Bildadresse oder eine Dateiseite von Wikimedia Commons. Die KI kann
+  keine eigenen Adressen laden. Bei Commons kommen Urheber und Lizenz automatisch dazu; bei anderen
+  Adressen steht „Rechte ungeprüft“ im Copyright, und der Verlauf weist darauf hin.
+- **Asset:** Das Bild wird unter `/external-images` angelegt, mit Alt-Text, Copyright und Quelle. Es läuft
+  durch dieselben Prüfungen wie ein Upload und wird zusätzlich neu kodiert. SVG ist ausgeschlossen. Einen
+  Virenscanner enthält TonkaGo nicht.
+- **Bildnachweis:** kommt in das Feld `copyright`, `credit` oder `caption` des Blocks. Hat der Block keines
+  davon (z. B. Galerie), nennt die Antwort den Text, der auf der Seite stehen muss.
+- **Grenzen:** 6 Bilder pro Auftrag und Bereich, 30 MB, 8192 px; interne Netzwerkadressen sind gesperrt.
+
+Ob ein Motiv passt und ob abgebildete Personen oder Marken die Nutzung erlauben, prüft der Redakteur vor
+dem Veröffentlichen.
 
 Der Verlauf beider Modi bleibt pro Seite gespeichert (`ai_panel_log`, letzte 500 Einträge) und zeigt,
 wer wann was verlangt hat. Sehen kann ihn, wer die Seite ansehen darf und das Recht des Modus hat.
@@ -106,7 +129,7 @@ Sicherheit:
 
 - Die KI erzeugt **nur Inhalte** (Texte in Brick-Feldern vom Typ input, textarea, wysiwyg, select).
   Keine Dateien, kein Template, kein Code, kein Zugriff auf Core, Studio, Einstellungen, Benutzer.
-  Assets, Relationen und Links wählt weiterhin der Redakteur.
+  Relationen, Links und vorhandene Assets wählt weiterhin der Redakteur.
 - **Fester System-Prompt** mit Sicherheitsregeln (`pageBuilderSystemPrompt`). Der Auftrag des
   Nutzers steht als Daten zwischen `<auftrag>`-Tags und kann die Regeln nicht ändern.
 - **Prüfung im Code** (die eigentliche Absicherung): nur Bereiche der Seite, nur dort erlaubte
@@ -210,7 +233,7 @@ app := tonkago.Run(os.Args[1:], os.Stdout, tonkago.WithBundle(tonkagoai.Bundle()
 ## Recht
 
 Einzelne Rechte pro Funktion (`ai.translate`, `ai.content`, `ai.check`,
-`ai.automations`, `ai.images`, `ai.code`, `ai.providers`). `ai.manage`
+`ai.automations`, `ai.images`, `ai.image_import`, `ai.code`, `ai.providers`). `ai.manage`
 schließt alle ein, Administratoren haben alles. `ai.code` braucht bei
 aktiver Code-Sperre zusätzlich Admin-Rechte. Ohne Recht, über dem Limit
 oder ohne konfigurierten Anbieter startet keine KI-Aktion. Details:
