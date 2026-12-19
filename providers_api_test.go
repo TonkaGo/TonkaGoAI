@@ -11,23 +11,23 @@ import (
 // explicit clear removes it.
 func TestProviderInputKeepsStoredKey(t *testing.T) {
 	stored := []provider.Config{{Name: "OpenAI", Kind: "openai", APIKey: "sk-stored"}}
-	kept := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai"}})
+	kept, _ := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai"}})
 	if kept.APIKey != "sk-stored" {
 		t.Fatalf("key lost: %q", kept.APIKey)
 	}
-	renamed := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI prod", Kind: "openai"}, PreviousName: "OpenAI"})
+	renamed, _ := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI prod", Kind: "openai"}, PreviousName: "OpenAI"})
 	if renamed.APIKey != "sk-stored" {
 		t.Fatalf("key lost on rename: %q", renamed.APIKey)
 	}
-	replaced := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai", APIKey: " sk-new "}})
+	replaced, _ := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai", APIKey: " sk-new "}})
 	if replaced.APIKey != "sk-new" {
 		t.Fatalf("new key not used: %q", replaced.APIKey)
 	}
-	cleared := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai"}, ClearAPIKey: true})
+	cleared, _ := resolveInput(stored, providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai"}, ClearAPIKey: true})
 	if cleared.APIKey != "" {
 		t.Fatal("key not cleared")
 	}
-	other := resolveInput(stored, providerInput{Config: provider.Config{Name: "Other", Kind: "openai"}})
+	other, _ := resolveInput(stored, providerInput{Config: provider.Config{Name: "Other", Kind: "openai"}})
 	if other.APIKey != "" {
 		t.Fatal("key of another provider copied")
 	}

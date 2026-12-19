@@ -301,6 +301,11 @@ func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigge
 		}
 	}
 	eventData := event.Data
+	// Events without an element (forms, mails, jobs) carry no path to
+	// check: their data needs the right for the event log.
+	if event.Path == "" && !access.IsAdmin() && !access.Has("events.view") {
+		eventData = nil
+	}
 	if eventData == nil {
 		eventData = map[string]any{}
 	}

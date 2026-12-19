@@ -97,24 +97,31 @@ func NewHTTPClient(timeout time.Duration) *HTTPClient {
 // the provider so the studio can show "Modell antwortet nicht"
 // instead of spinning.
 func (c *HTTPClient) Complete(ctx context.Context, config Config, request Complete) (string, error) {
-	meter := MeterFrom(ctx)
-	if meter != nil {
-		if err := meter.Allow(ctx, config, false); err != nil {
-			return "", err
-		}
+	booking, err := reserve(ctx, config, firstNonEmpty(request.Model, config.Model), expectedUsage(request))
+	if err != nil {
+		return "", err
 	}
 	if err := WaitForProvider(ctx, config.Name); err != nil {
+		booking.Release(ctx)
 		return "", err
 	}
 	limit := AnswerTimeout(config, request.Timeout)
 	callCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	text, usage, err := c.complete(callCtx, config, request)
+	switch {
+	case err == nil:
+		booking.Settle(ctx, completeUsage(usage, request, text))
+	case usage.Tokens() > 0:
+		booking.Settle(ctx, usage) // no usable answer, but billed
+	case callCtx.Err() != nil:
+		// Stopped while the provider was working: the prompt is billed.
+		booking.Settle(ctx, completeUsage(Usage{}, request, ""))
+	default:
+		booking.Release(ctx)
+	}
 	if err != nil && callCtx.Err() == context.DeadlineExceeded {
 		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell zu langsam, überlastet oder ausgefallen). Das Zeitlimit lässt sich beim Anbieter unter „Erweitert“ erhöhen", config.Name, limit)
-	}
-	if err == nil && meter != nil {
-		meter.Record(ctx, config, firstNonEmpty(request.Model, config.Model), completeUsage(usage, request, text))
 	}
 	return text, err
 }

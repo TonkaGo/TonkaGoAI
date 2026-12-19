@@ -1,6 +1,7 @@
 package tonkagoai
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -38,9 +40,31 @@ import (
 
 var errFlowNotFound = errors.New("Flow nicht gefunden")
 
+// ownsFlow reports whether a user may see and change a flow. A flow runs
+// with the rights of its owner and its graph holds the webhook secret,
+// so nobody but the owner and administrators gets at it.
+func ownsFlow(access bundle.Access, flow *automationFlow) bool {
+	return access.IsAdmin() || (flow.OwnerID > 0 && flow.OwnerID == access.UserID())
+}
+
+// ownFlow loads a flow of the user. A flow of somebody else is answered
+// like a missing one.
+func (b *aiBundle) ownFlow(ctx context.Context, access bundle.Access, id int64) (*automationFlow, error) {
+	flow, err := b.getFlow(ctx, id)
+	if err != nil || !ownsFlow(access, flow) {
+		return nil, errFlowNotFound
+	}
+	return flow, nil
+}
+
 func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	if _, err := b.Store(); err != nil {
 		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		return
+	}
+	access, err := b.requestAccess(r)
+	if err != nil {
+		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/admin/plugins/ai/automations"), "/")
@@ -55,6 +79,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		flows = slices.DeleteFunc(flows, func(flow automationFlow) bool { return !ownsFlow(access, &flow) })
 		writeJSON(w, http.StatusOK, flows)
 	case r.Method == http.MethodPost && (path == "save" || path == "create"):
 		b.serveSaveFlow(w, r)
@@ -72,13 +97,13 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 		if len(segments) > 1 {
 			action = segments[1]
 		}
+		flow, err := b.ownFlow(ctx, access, id)
+		if err != nil {
+			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+			return
+		}
 		switch {
 		case r.Method == http.MethodGet && action == "":
-			flow, err := b.getFlow(ctx, id)
-			if err != nil {
-				http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
-				return
-			}
 			writeJSON(w, http.StatusOK, flow)
 		case r.Method == http.MethodGet && action == "runs":
 			runs, err := b.listRuns(ctx, id, 50)
@@ -104,16 +129,9 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "invalid JSON", http.StatusBadRequest)
 				return
 			}
-			if body.Enabled {
-				flow, err := b.getFlow(ctx, id)
-				if err != nil {
-					http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
-					return
-				}
-				if flow.Issue != "" {
-					http.Error(w, "Entwurf kann nicht aktiviert werden. Noch offen: "+flow.Issue, http.StatusUnprocessableEntity)
-					return
-				}
+			if body.Enabled && flow.Issue != "" {
+				http.Error(w, "Entwurf kann nicht aktiviert werden. Noch offen: "+flow.Issue, http.StatusUnprocessableEntity)
+				return
 			}
 			if err := b.setFlowEnabled(ctx, id, body.Enabled); err != nil {
 				http.Error(w, err.Error(), http.StatusNotFound)
@@ -122,13 +140,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			b.reloadTriggers(ctx)
 			writeJSON(w, http.StatusOK, map[string]any{"id": id, "enabled": body.Enabled})
 		case r.Method == http.MethodPost && action == "duplicate":
-			flow, err := b.getFlow(ctx, id)
-			if err != nil {
-				http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
-				return
-			}
-			access, err := b.requestAccess(r)
-			if err != nil || access.UserID() == 0 {
+			if access.UserID() == 0 {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
@@ -153,6 +165,28 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, "not found", http.StatusNotFound)
 	}
+}
+
+// webhookTokenInUse reports whether another flow already answers the
+// webhook address of this one: a shared secret could not be revoked by
+// renewing it in one of the two.
+func (b *aiBundle) webhookTokenInUse(ctx context.Context, flow *automationFlow) (bool, error) {
+	trigger := flow.Graph.trigger()
+	if trigger == nil || trigger.Type != "trigger.webhook" || trigger.Params["webhook_token"] == "" {
+		return false, nil
+	}
+	flows, err := b.listFlows(ctx)
+	if err != nil {
+		return false, err
+	}
+	for i := range flows {
+		other := flows[i].Graph.trigger()
+		if flows[i].ID != flow.ID && other != nil && other.Type == "trigger.webhook" &&
+			other.Params["webhook_token"] == trigger.Params["webhook_token"] {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (b *aiBundle) reloadTriggers(ctx context.Context) {
@@ -195,6 +229,19 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	access, err := b.requestAccess(r)
 	if err != nil || access.UserID() == 0 {
 		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if flow.ID > 0 {
+		if _, err := b.ownFlow(r.Context(), access, flow.ID); err != nil {
+			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+			return
+		}
+	}
+	if used, err := b.webhookTokenInUse(r.Context(), &flow); err != nil {
+		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		return
+	} else if used {
+		http.Error(w, "Diese Webhook-Adresse gehört schon zu einem anderen Flow. Bitte im Webhook-Knoten ein neues Token erzeugen.", http.StatusConflict)
 		return
 	}
 	// The saving user becomes the owner: triggered runs use their rights.
@@ -245,7 +292,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 	}
 	flow := &automationFlow{ID: 0, Name: firstNonEmpty(req.Name, "Testlauf")}
 	if id > 0 {
-		stored, err := b.getFlow(r.Context(), id)
+		stored, err := b.ownFlow(r.Context(), access, id)
 		if err != nil {
 			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
 			return
@@ -613,12 +660,50 @@ func safeHTTPClient(allowPrivate bool) *http.Client {
 	}
 }
 
-var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+// blockedNets are special ranges the net package does not classify.
+var blockedNets = func() []*net.IPNet {
+	var nets []*net.IPNet
+	for _, cidr := range []string{
+		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4",
+		"64:ff9b:1::/48", // local NAT64
+		"2001::/32",      // Teredo
+		"fec0::/10",      // old site-local addresses
+	} {
+		_, block, err := net.ParseCIDR(cidr)
+		if err != nil {
+			panic(err)
+		}
+		nets = append(nets, block)
+	}
+	return nets
+}()
+
+// embeddedIPv4 returns the IPv4 address an address stands for: mapped
+// (::ffff:a.b.c.d), compatible (::a.b.c.d), NAT64 (64:ff9b::/96) and
+// 6to4 (2002::/16). A translating network routes them to that address.
+func embeddedIPv4(ip net.IP) net.IP {
+	if v4 := ip.To4(); v4 != nil {
+		return v4
+	}
+	v6 := ip.To16()
+	switch {
+	case v6 == nil:
+		return nil
+	case bytes.Equal(v6[:12], make([]byte, 12)),
+		bytes.Equal(v6[:12], []byte{0, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0}):
+		return v6[12:16]
+	case v6[0] == 0x20 && v6[1] == 0x02:
+		return v6[2:6]
+	}
+	return nil
+}
 
 func blockedIP(ip net.IP) bool {
-	if v4 := ip.To4(); v4 != nil {
+	if v4 := embeddedIPv4(ip); v4 != nil {
 		ip = v4
-		if v4[0] == 0 || cgnat.Contains(v4) {
+	}
+	for _, block := range blockedNets {
+		if block.Contains(ip) {
 			return true
 		}
 	}

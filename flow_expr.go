@@ -2,6 +2,7 @@ package tonkagoai
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -30,38 +31,157 @@ var exprPattern = regexp.MustCompile(`\{\{\s*(.*?)\s*\}\}`)
 
 type exprScope map[string]any
 
+// maxExprBytes bounds the result of one param and every value a filter
+// works on: without a limit a flow could double a variable in every step
+// until the whole CMS runs out of memory.
+const maxExprBytes = 1 << 20
+
+var errExprTooLarge = errors.New("Ergebnis eines Platzhalters ist größer als 1 MB")
+
+// exprMode says how inserted values are escaped.
+type exprMode int
+
+const (
+	exprText exprMode = iota
+	// exprJSON escapes strings for a JSON param.
+	exprJSON
+	// exprRecipients keeps one value one address: separators in it are
+	// removed. Several addresses need the filter join.
+	exprRecipients
+	// exprLines keeps one value on its line (HTTP headers).
+	exprLines
+)
+
+var (
+	dropSeparators = strings.NewReplacer(",", "", ";", "", "\r", "", "\n", "")
+	dropLineBreaks = strings.NewReplacer("\r", "", "\n", "")
+)
+
 // resolveString replaces every {{…}} in s. Unknown paths become "".
-func resolveString(s string, scope exprScope, jsonMode bool) string {
+func resolveString(s string, scope exprScope, mode exprMode) (string, error) {
 	if !strings.Contains(s, "{{") {
-		return s
+		return s, nil
 	}
-	return exprPattern.ReplaceAllStringFunc(s, func(match string) string {
-		inner := exprPattern.FindStringSubmatch(match)[1]
-		value := evalExpr(inner, scope)
-		if jsonMode {
-			return jsonFragment(value)
+	var out strings.Builder
+	last := 0
+	for _, match := range exprPattern.FindAllStringSubmatchIndex(s, -1) {
+		expr := s[match[2]:match[3]]
+		value, err := evalExpr(expr, scope)
+		if err != nil {
+			return "", err
 		}
-		return stringify(value)
-	})
+		if _, ok := valueSize(value, maxExprBytes); !ok {
+			return "", errExprTooLarge
+		}
+		text := ""
+		switch mode {
+		case exprJSON:
+			text = jsonFragment(value)
+		case exprRecipients:
+			if text = stringify(value); !joinsList(expr) {
+				text = dropSeparators.Replace(text)
+			}
+		case exprLines:
+			text = dropLineBreaks.Replace(stringify(value))
+		default:
+			text = stringify(value)
+		}
+		out.WriteString(s[last:match[0]])
+		if out.Len()+len(text) > maxExprBytes {
+			return "", errExprTooLarge
+		}
+		out.WriteString(text)
+		last = match[1]
+	}
+	out.WriteString(s[last:])
+	return out.String(), nil
+}
+
+// joinsList reports whether the author asked for a list (filter join).
+func joinsList(expr string) bool {
+	for _, filter := range splitFilters(expr)[1:] {
+		if name, _, _ := strings.Cut(filter, ":"); strings.TrimSpace(name) == "join" {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveValue returns the raw value when s is exactly one expression
 // (lists stay lists), otherwise the resolved string.
-func resolveValue(s string, scope exprScope) any {
+func resolveValue(s string, scope exprScope) (any, error) {
 	trimmed := strings.TrimSpace(s)
 	if m := exprPattern.FindStringSubmatchIndex(trimmed); m != nil && m[0] == 0 && m[1] == len(trimmed) {
 		return evalExpr(trimmed[m[2]:m[3]], scope)
 	}
-	return resolveString(s, scope, false)
+	return resolveString(s, scope, exprText)
 }
 
-func evalExpr(expr string, scope exprScope) any {
+func evalExpr(expr string, scope exprScope) (any, error) {
 	parts := splitFilters(expr)
 	value := lookupPath(scope, strings.TrimSpace(parts[0]))
 	for _, filter := range parts[1:] {
-		value = applyFilter(value, strings.TrimSpace(filter))
+		filter = strings.TrimSpace(filter)
+		name, _, _ := strings.Cut(filter, ":")
+		switch strings.TrimSpace(name) {
+		case "length", "first", "last", "default":
+			// These pick from a value and do not copy it.
+		default:
+			if _, ok := valueSize(value, maxExprBytes); !ok {
+				return nil, errExprTooLarge
+			}
+		}
+		value = applyFilter(value, filter)
+		if text, ok := value.(string); ok && len(text) > maxExprBytes {
+			return nil, errExprTooLarge
+		}
 	}
-	return value
+	return value, nil
+}
+
+// valueSize estimates the JSON size of a value and stops at max (false).
+// Values may share parts or contain themselves, so it counts visits
+// instead of memory.
+func valueSize(value any, max int) (int, bool) {
+	used := 0
+	var walk func(v any, depth int) bool
+	walk = func(v any, depth int) bool {
+		used += 8
+		if used > max || depth > 100 {
+			return false
+		}
+		switch t := v.(type) {
+		case string:
+			used += len(t)
+		case map[string]any:
+			for key, entry := range t {
+				if used += len(key); !walk(entry, depth+1) {
+					return false
+				}
+			}
+		case exprScope:
+			return walk(map[string]any(t), depth+1)
+		case []any:
+			for _, entry := range t {
+				if !walk(entry, depth+1) {
+					return false
+				}
+			}
+		case []map[string]any:
+			for _, entry := range t {
+				if !walk(entry, depth+1) {
+					return false
+				}
+			}
+		case []string:
+			for _, entry := range t {
+				used += len(entry) + 3
+			}
+		}
+		return used <= max
+	}
+	ok := walk(value, 0)
+	return used, ok
 }
 
 // splitFilters splits on | outside of quotes.
@@ -177,11 +297,17 @@ func applyFilter(value any, filter string) any {
 		if sep == "" {
 			sep = ", "
 		}
-		items := make([]string, 0, len(list))
-		for _, item := range list {
-			items = append(items, stringify(item))
+		var joined strings.Builder
+		for i, item := range list {
+			if i > 0 {
+				joined.WriteString(sep)
+			}
+			joined.WriteString(stringify(item))
+			if joined.Len() > maxExprBytes {
+				break // the caller refuses the result
+			}
 		}
-		return strings.Join(items, sep)
+		return joined.String()
 	case "truncate":
 		n, err := strconv.Atoi(arg)
 		if err != nil || n <= 0 {
@@ -239,6 +365,9 @@ func stringify(v any) string {
 	case bool:
 		return strconv.FormatBool(t)
 	default:
+		if _, ok := valueSize(t, maxExprBytes); !ok {
+			return ""
+		}
 		raw, err := json.Marshal(t)
 		if err != nil {
 			return fmt.Sprint(t)
@@ -257,6 +386,9 @@ func jsonFragment(v any) string {
 		raw, _ := json.Marshal(t)
 		return string(raw[1 : len(raw)-1])
 	default:
+		if _, ok := valueSize(t, maxExprBytes); !ok {
+			return ""
+		}
 		raw, err := json.Marshal(t)
 		if err != nil {
 			return ""

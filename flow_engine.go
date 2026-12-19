@@ -64,6 +64,25 @@ type runState struct {
 	message  string
 	failed   bool
 	index    *int
+	sizes    map[string]int // stored bytes by node and variable
+	stored   int
+}
+
+// maxStoredBytes bounds what the steps of one run keep in memory.
+const maxStoredBytes = 32 << 20
+
+// keep accounts the stored output of a node or a variable.
+func (s *runState) keep(key string, value any) error {
+	size, ok := valueSize(value, maxStoredBytes)
+	if s.sizes == nil {
+		s.sizes = map[string]int{}
+	}
+	s.stored += size - s.sizes[key]
+	s.sizes[key] = size
+	if !ok || s.stored > maxStoredBytes {
+		return fmt.Errorf("Der Lauf speichert mehr als %d MB – Ablauf abgebrochen", maxStoredBytes>>20)
+	}
+	return nil
 }
 
 // errStopRun ends a run from logic.stop.
@@ -155,7 +174,9 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 	}
 	result := runResult{RunID: runID, Status: state.status, Message: truncateRunes(state.message, 500), Steps: state.steps}
 	if response, ok := state.scope["vars"].(map[string]any)["response"]; ok {
-		result.Response = response
+		if _, fits := valueSize(response, maxExprBytes); fits {
+			result.Response = response
+		}
 	}
 	b.finishRunRecord(context.WithoutCancel(ctx), flow, runID, result)
 	return result
@@ -216,19 +237,30 @@ func (s *runState) visit(ctx context.Context, id string) error {
 			params[p.Key] = p.Default
 		}
 	}
+	var resolveErr error
 	for key, value := range node.Params {
 		if strings.TrimSpace(value) == "" {
 			continue
 		}
-		params[key] = resolveString(value, s.scope, isJSONParam(key))
+		if node.Type == "logic.set" && key == "assignments" {
+			continue // resolved line by line
+		}
+		if params[key], resolveErr = resolveString(value, s.scope, paramMode(key)); resolveErr != nil {
+			break
+		}
 	}
 	started := time.Now()
 
-	if node.Type == "logic.for_each" {
+	if node.Type == "logic.for_each" && resolveErr == nil {
 		return s.runLoop(ctx, node, started)
 	}
 
-	output, ports, err := s.b.runNode(ctx, s, node, params)
+	var output map[string]any
+	var ports []string
+	err := resolveErr
+	if err == nil {
+		output, ports, err = s.b.runNode(ctx, s, node, params)
+	}
 	step := runStep{Node: node.ID, Type: node.Type, Name: node.Name, Ms: time.Since(started).Milliseconds()}
 	nodes := s.scope["nodes"].(map[string]any)
 	if errors.Is(err, errStopRun) {
@@ -256,6 +288,9 @@ func (s *runState) visit(ctx context.Context, id string) error {
 	if output == nil {
 		output = map[string]any{}
 	}
+	if err := s.keep(node.ID, output); err != nil {
+		return err
+	}
 	nodes[node.ID] = output
 	step.Status = "ok"
 	step.Port = strings.Join(ports, ",")
@@ -281,16 +316,28 @@ func (s *runState) log(step runStep) {
 
 // runLoop runs the "each" branch for every list item, then "done".
 func (s *runState) runLoop(ctx context.Context, node *flowNode, started time.Time) error {
-	list := toList(resolveValue(node.Params["list"], s.scope))
+	value, err := resolveValue(node.Params["list"], s.scope)
+	if err != nil {
+		return err
+	}
+	list := toList(value)
 	limit := maxLoopItems
-	if n, err := strconv.Atoi(strings.TrimSpace(resolveString(node.Params["max"], s.scope, false))); err == nil && n > 0 && n < limit {
+	count, err := resolveString(node.Params["max"], s.scope, exprText)
+	if err != nil {
+		return err
+	}
+	if n, err := strconv.Atoi(strings.TrimSpace(count)); err == nil && n > 0 && n < limit {
 		limit = n
 	}
 	if len(list) > limit {
 		list = list[:limit]
 	}
 	nodes := s.scope["nodes"].(map[string]any)
-	nodes[node.ID] = map[string]any{"count": float64(len(list)), "items": list}
+	result := map[string]any{"count": float64(len(list)), "items": list}
+	if err := s.keep(node.ID, result); err != nil {
+		return err
+	}
+	nodes[node.ID] = result
 	s.log(runStep{Node: node.ID, Type: node.Type, Name: node.Name, Status: "ok", Port: portEach,
 		Ms: time.Since(started).Milliseconds(), Message: fmt.Sprintf("%d Elemente", len(list))})
 	previousItem, previousIndex, previousLogIndex := s.scope["item"], s.scope["index"], s.index
@@ -332,12 +379,28 @@ func toList(v any) []any {
 	}
 }
 
+// paramMode says how values are inserted into a param.
+func paramMode(key string) exprMode {
+	switch {
+	case isJSONParam(key):
+		return exprJSON
+	case key == "recipients":
+		return exprRecipients
+	case key == "headers":
+		return exprLines
+	}
+	return exprText
+}
+
 func isJSONParam(key string) bool {
 	return strings.HasSuffix(key, "_json") || key == "body"
 }
 
 // previewValue bounds what the run log stores per node.
 func previewValue(v any) any {
+	if _, ok := valueSize(v, maxStoredBytes); !ok {
+		return map[string]any{"_truncated": true, "preview": ""}
+	}
 	raw, err := json.Marshal(v)
 	if err != nil {
 		return nil
@@ -365,7 +428,10 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 	access := s.access
 	switch node.Type {
 	case "logic.if", "logic.filter":
-		left := resolveValue(node.Params["left"], s.scope)
+		left, err := resolveValue(node.Params["left"], s.scope)
+		if err != nil {
+			return nil, nil, err
+		}
 		ok, err := evalCondition(left, p["operator"], p["right"], p["ignore_case"] != "false")
 		if err != nil {
 			return nil, nil, err
@@ -383,7 +449,11 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		}
 		return out, []string{portFalse}, nil
 	case "logic.switch":
-		value := stringify(resolveValue(node.Params["value"], s.scope))
+		resolved, err := resolveValue(node.Params["value"], s.scope)
+		if err != nil {
+			return nil, nil, err
+		}
+		value := stringify(resolved)
 		for _, c := range []string{"case1", "case2", "case3", "case4"} {
 			if want, ok := p[c]; ok && want != "" && strings.EqualFold(strings.TrimSpace(want), strings.TrimSpace(value)) {
 				return map[string]any{"value": value, "matched": c}, []string{c}, nil
@@ -402,7 +472,13 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			if !nodeIDPattern.MatchString(name) {
 				return nil, nil, fmt.Errorf("ungültiger Variablenname %q", name)
 			}
-			value := resolveValue(strings.TrimSpace(expr), s.scope)
+			value, err := resolveValue(strings.TrimSpace(expr), s.scope)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s: %w", name, err)
+			}
+			if err := s.keep("vars."+name, value); err != nil {
+				return nil, nil, err
+			}
 			vars[name] = value
 			set[name] = value
 		}
@@ -507,7 +583,11 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			if field == "" {
 				return nil, nil, fmt.Errorf("Feld fehlt")
 			}
-			data = map[string]any{field: resolveValue(node.Params["value"], s.scope)}
+			value, err := resolveValue(node.Params["value"], s.scope)
+			if err != nil {
+				return nil, nil, err
+			}
+			data = map[string]any{field: value}
 		} else {
 			data, err = jsonObjectParam(p, "data_json")
 			if err != nil {
@@ -876,6 +956,11 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		}
 		if v := p["subject"]; v != "" {
 			data["Subject"] = v
+		}
+		// The host sends system mails without asking for rights: the owner
+		// of the flow must be allowed to see the mail document.
+		if document, err := b.host.GetDocument(ctx, access, id); err != nil || document == nil {
+			return nil, nil, fmt.Errorf("E-Mail-Dokument %d nicht gefunden oder keine Berechtigung", id)
 		}
 		if _, err := b.host.SendMail(ctx, site.EmailMessage{DocumentID: id, Recipients: recipients, Data: data}); err != nil {
 			return nil, nil, err

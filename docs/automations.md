@@ -178,6 +178,11 @@ In jedem Parameter: `{{ pfad | filter }}`.
 - In JSON-Parametern (`*_json`, HTTP-`body`) werden Texte
   JSON-sicher escaped. Eingesetzte Werte können also das JSON nicht
   brechen.
+- In `recipients` ergibt ein Platzhalter genau einen Empfänger, auch
+  wenn der Wert Kommas oder Zeilenumbrüche enthält. Für mehrere
+  Empfänger aus einer Liste braucht es den Filter `join`:
+  `{{ vars.empfaenger | join:", " }}`.
+- In `headers` bleibt ein eingesetzter Wert in seiner Zeile.
 
 ## Ausführung, Fehler, Protokoll
 
@@ -192,6 +197,9 @@ In jedem Parameter: `{{ pfad | filter }}`.
 - **Grenzen pro Lauf:** 500 ausgeführte Knoten, 200 Schleifenelemente,
   5 Minuten Laufzeit. Pro Flow: 60 Knoten, 150 Verbindungen,
   keine Zyklen.
+- **Grenze für Daten:** Ein Ausdruck ergibt höchstens 1 MiB, alle
+  gespeicherten Werte eines Laufs zusammen höchstens 32 MiB. Darüber
+  endet der Knoten mit einem Fehler.
 - **Protokoll:** Jeder Lauf landet in `ai_flow_runs` mit Modus
   (`manual` für Test und „Jetzt ausführen“, `schedule`, `event`,
   `webhook`), Status, Meldung, Auslöser-Daten (Tests mit
@@ -207,8 +215,16 @@ In jedem Parameter: `{{ pfad | filter }}`.
   ihn zuletzt gespeichert hat.
   - Zeitplan-, Ereignis- und Webhook-Läufe arbeiten mit dessen
     **aktuellen** Rechten (`Host.UserAccess`). Ist der Besitzer
-    deaktiviert oder fehlt ihm `ai.manage`, startet der Lauf nicht.
+    deaktiviert oder fehlt ihm `ai.automations`, startet der Lauf nicht.
+  - Nur der Besitzer und Administratoren sehen, starten, ändern und
+    löschen einen Flow. Für alle anderen gibt es ihn nicht (404), auch
+    nicht mit `ai.manage`.
   - Ereignis-Läufe sehen nur Elemente, die der Besitzer lesen darf.
+    Daten von Ereignissen ohne Element (z. B. `form.submitted`) bekommt
+    nur ein Flow, dessen Besitzer `events.view` hat oder Administrator
+    ist.
+  - `mail.send` verschickt nur E-Mail-Dokumente, die der Besitzer lesen
+    darf.
   - Test und „Jetzt ausführen“ nutzen die Rechte des klickenden
     Nutzers.
   - Ein Flow kann also nie mehr, als sein Besitzer darf.
@@ -228,7 +244,8 @@ In jedem Parameter: `{{ pfad | filter }}`.
     blockiert. Das gilt auch gegen DNS-Rebinding.
   - „Interne Ziele erlauben“ wirkt nur für Administratoren.
 - **Webhook:** nur `POST`, Token mit mindestens 32 Zeichen, Vergleich
-  in konstanter Zeit, Body max. 256 KB.
+  in konstanter Zeit, Body max. 256 KB. Jedes Token gehört zu genau
+  einem Flow; eine Kopie bekommt ein neues.
 - Alle Admin-Endpunkte liegen hinter dem Plugin-Guard (Session, CSRF,
   `ai.manage`).
 

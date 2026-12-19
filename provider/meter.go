@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 )
 
-// Usage is the cost of one successful provider call. Tokens come from
+// Usage is the cost of one provider call. Tokens come from
 // the provider's answer (OpenAI usage, Anthropic usage); when it
 // reports none they are estimated (about 4 characters per token) and
 // Estimated is set.
@@ -20,14 +20,47 @@ type Usage struct {
 // Tokens is the sum of input and output tokens.
 func (u Usage) Tokens() int { return u.InputTokens + u.OutputTokens }
 
-// Meter accounts provider calls of one caller (user and feature): Allow
-// runs before every call and refuses it when a limit is reached,
-// Record stores the usage of every successful call. The bundle puts a
-// meter into the request context (WithMeter); calls without one are
-// neither limited nor counted.
+// Meter accounts provider calls of one caller (user and feature).
+// Reserve runs before every call: it refuses the call when a limit is
+// reached, otherwise it books the expected usage at once, so parallel
+// calls see each other. The bundle puts a meter into the request context
+// (WithMeter); calls without one are neither limited nor counted.
 type Meter interface {
-	Allow(ctx context.Context, config Config, image bool) error
-	Record(ctx context.Context, config Config, model string, usage Usage)
+	Reserve(ctx context.Context, config Config, model string, expected Usage) (Reservation, error)
+}
+
+// Reservation is the booking of one call. Exactly one of the two ends
+// it: Settle with the real usage, Release when the provider did not work
+// for the call.
+type Reservation interface {
+	Settle(ctx context.Context, usage Usage)
+	Release(ctx context.Context)
+}
+
+type noReservation struct{}
+
+func (noReservation) Settle(context.Context, Usage) {}
+func (noReservation) Release(context.Context)       {}
+
+// reserve books a call with the meter of the context, if there is one.
+func reserve(ctx context.Context, config Config, model string, expected Usage) (Reservation, error) {
+	meter := MeterFrom(ctx)
+	if meter == nil {
+		return noReservation{}, nil
+	}
+	return meter.Reserve(ctx, config, model, expected)
+}
+
+// expectedAnswerTokens is what a running call counts for its answer.
+const expectedAnswerTokens = 1000
+
+func expectedUsage(request Complete) Usage {
+	usage := completeUsage(Usage{}, request, "")
+	usage.OutputTokens = expectedAnswerTokens
+	if request.MaxTokens > 0 && request.MaxTokens < expectedAnswerTokens {
+		usage.OutputTokens = request.MaxTokens
+	}
+	return usage
 }
 
 type meterKey struct{}

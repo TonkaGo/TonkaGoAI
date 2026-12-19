@@ -3,6 +3,7 @@ package tonkagoai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -138,19 +139,41 @@ type providerInput struct {
 	ClearAPIKey  bool   `json:"clear_api_key,omitempty"`
 }
 
+var errKeyForNewEndpoint = errors.New("Adresse oder Anmeldung wurde geändert. Bitte den API-Key neu eingeben")
+
+// sameEndpoint reports whether two configurations send the key to the
+// same place in the same way. Other settings (model, limits) may differ.
+func sameEndpoint(a, b provider.Config) bool {
+	if a.Kind != b.Kind || strings.TrimRight(strings.TrimSpace(a.BaseURL), "/") != strings.TrimRight(strings.TrimSpace(b.BaseURL), "/") {
+		return false
+	}
+	for _, key := range []string{provider.ExtraAuthHeader, provider.ExtraAuthPrefix, provider.ExtraHeaders, provider.ExtraQuery,
+		provider.ExtraChatPath, provider.ExtraModelsPath} {
+		if strings.TrimSpace(a.Extra[key]) != strings.TrimSpace(b.Extra[key]) {
+			return false
+		}
+	}
+	return true
+}
+
 // resolveInput fills the stored key into an input that left it empty.
-func resolveInput(stored []provider.Config, in providerInput) provider.Config {
+// The key only goes to the address it was entered for: nobody can read
+// it by pointing the provider at another server.
+func resolveInput(stored []provider.Config, in providerInput) (provider.Config, error) {
 	cfg := in.Config
 	cfg.Name = strings.TrimSpace(cfg.Name)
 	cfg.APIKey = strings.TrimSpace(cfg.APIKey)
 	if in.ClearAPIKey {
 		cfg.APIKey = ""
-		return cfg
+		return cfg, nil
 	}
 	if cfg.APIKey == "" {
 		lookup := firstNonEmpty(in.PreviousName, cfg.Name)
 		for _, s := range stored {
 			if s.Name == lookup {
+				if s.APIKey != "" && !sameEndpoint(cfg, s) {
+					return cfg, errKeyForNewEndpoint
+				}
 				cfg.APIKey = s.APIKey
 				break
 			}
@@ -161,7 +184,7 @@ func resolveInput(stored []provider.Config, in providerInput) provider.Config {
 			delete(cfg.Extra, key)
 		}
 	}
-	return cfg
+	return cfg, nil
 }
 
 func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +203,11 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	fromFile, _ := loadProvidersFile(providersFilePath())
 	providers := make([]provider.Config, 0, len(req.Providers))
 	for _, in := range req.Providers {
-		cfg := resolveInput(current.Providers, in)
+		cfg, err := resolveInput(current.Providers, in)
+		if err != nil {
+			http.Error(w, cfg.Name+": "+err.Error(), http.StatusBadRequest)
+			return
+		}
 		inFile := slices.ContainsFunc(fromFile, func(p fileProvider) bool { return p.Name == cfg.Name })
 		known := slices.ContainsFunc(current.Providers, func(p provider.Config) bool { return p.Name == cfg.Name })
 		if inFile && !known {
@@ -232,7 +259,11 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 		return provider.Config{}, false
 	}
 	if req.Provider != nil {
-		target := resolveInput(cfg.Providers, *req.Provider)
+		target, err := resolveInput(cfg.Providers, *req.Provider)
+		if err != nil {
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+			return provider.Config{}, false
+		}
 		if target.Name == "" {
 			target.Name = "test"
 		}

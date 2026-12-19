@@ -9,22 +9,22 @@ import (
 )
 
 type testMeter struct {
-	refuse  bool
-	allowed int
-	usage   []Usage
+	refuse   bool
+	allowed  int
+	released int
+	usage    []Usage
 }
 
-func (m *testMeter) Allow(context.Context, Config, bool) error {
+func (m *testMeter) Reserve(context.Context, Config, string, Usage) (Reservation, error) {
 	m.allowed++
 	if m.refuse {
-		return &LimitError{Message: "KI-Limit erreicht"}
+		return nil, &LimitError{Message: "KI-Limit erreicht"}
 	}
-	return nil
+	return m, nil
 }
 
-func (m *testMeter) Record(_ context.Context, _ Config, _ string, usage Usage) {
-	m.usage = append(m.usage, usage)
-}
+func (m *testMeter) Settle(_ context.Context, usage Usage) { m.usage = append(m.usage, usage) }
+func (m *testMeter) Release(context.Context)               { m.released++ }
 
 func TestMeterRecordsProviderUsageAndRefuses(t *testing.T) {
 	calls := 0
@@ -54,5 +54,32 @@ func TestCompleteUsageEstimates(t *testing.T) {
 	usage := completeUsage(Usage{}, Complete{System: "abcd", Prompt: "abcdefgh"}, "abcd")
 	if !usage.Estimated || usage.InputTokens != 2+3 || usage.OutputTokens != 2 {
 		t.Fatalf("estimate = %+v", usage)
+	}
+}
+
+// Calls without a usable answer count when the provider worked for them.
+func TestMeterCountsBilledFailures(t *testing.T) {
+	answer := `{"choices":[{"finish_reason":"length","message":{"content":""}}],"usage":{"prompt_tokens":40,"completion_tokens":900}}`
+	status := http.StatusOK
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer server.Close()
+	cfg := Config{Name: "billed", Kind: "openai", BaseURL: server.URL + "/v1", Model: "m"}
+	meter := &testMeter{}
+	ctx := WithMeter(context.Background(), meter)
+	if _, err := NewHTTPClient(0).Complete(ctx, cfg, Complete{Prompt: "Hi"}); err == nil {
+		t.Fatal("empty answer must fail")
+	}
+	if len(meter.usage) != 1 || meter.usage[0].Tokens() != 940 || meter.released != 0 {
+		t.Fatalf("billed failure = %+v", meter)
+	}
+	status, answer = http.StatusUnauthorized, `{"error":{"message":"no"}}`
+	if _, err := NewHTTPClient(0).Complete(ctx, cfg, Complete{Prompt: "Hi"}); err == nil {
+		t.Fatal("refused key must fail")
+	}
+	if len(meter.usage) != 1 || meter.released != 1 {
+		t.Fatalf("refused call = %+v", meter)
 	}
 }

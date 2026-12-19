@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -72,17 +73,20 @@ func (r *Registry) ImageCandidates() []Config {
 
 // EditImage sends one image edit to the provider.
 func (c *HTTPClient) EditImage(ctx context.Context, config Config, request ImageEdit) (ImageResult, error) {
-	meter := MeterFrom(ctx)
-	if meter != nil {
-		if err := meter.Allow(ctx, config, true); err != nil {
-			return ImageResult{}, err
-		}
+	usage := Usage{InputTokens: estimateTokens(request.Prompt), Images: 1, Estimated: true}
+	booking, err := reserve(ctx, config, config.Model, usage)
+	if err != nil {
+		return ImageResult{}, err
 	}
 	result, err := c.editImage(ctx, config, request)
-	if err == nil && meter != nil {
-		meter.Record(ctx, config, config.Model, Usage{
-			InputTokens: estimateTokens(request.Prompt), OutputTokens: estimateTokens(result.Text), Images: 1, Estimated: true,
-		})
+	switch {
+	case err == nil:
+		usage.OutputTokens = estimateTokens(result.Text)
+		booking.Settle(ctx, usage)
+	case errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled):
+		booking.Settle(ctx, usage) // stopped while the provider was working
+	default:
+		booking.Release(ctx)
 	}
 	return result, err
 }

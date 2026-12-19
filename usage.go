@@ -3,6 +3,7 @@ package tonkagoai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/jackc/pgx/v5"
 	"github.com/tonkago/tonkago/bundle"
 )
 
@@ -224,42 +226,100 @@ func (m *usageMeter) roleIDs(ctx context.Context) []int64 {
 	return m.roles
 }
 
-// Allow refuses the call when an effective limit is reached. A failing
-// lookup lets the call pass (logged): limits guard cost, a database
-// hiccup must not stop the editors.
-func (m *usageMeter) Allow(ctx context.Context, _ provider.Config, image bool) error {
+// Reserve refuses the call when an effective limit is reached and books
+// the expected usage otherwise. Check and booking run in one transaction
+// under a lock per user: parallel calls cannot pass the same limit. A
+// failing lookup lets the call pass (logged): limits guard cost, a
+// database hiccup must not stop the editors.
+func (m *usageMeter) Reserve(ctx context.Context, config provider.Config, model string, expected provider.Usage) (provider.Reservation, error) {
+	call := &usageCall{meter: m, provider: truncateRunes(config.Name, 80), model: truncateRunes(model, 120)}
 	if m.access.IsAdmin() {
-		return nil
+		return call, nil
 	}
 	limits, err := m.b.limitsFor(ctx, m.userID, m.roleIDs(ctx), m.feature)
 	if err != nil {
 		slog.WarnContext(ctx, "ai usage: limit lookup failed", "user", m.userID, "error", err)
-		return nil
+		return call, nil
 	}
-	for _, limit := range limits {
-		used, err := m.b.usageIn(ctx, m.userID, limit.Feature, limit.Period)
-		if err != nil {
-			slog.WarnContext(ctx, "ai usage: usage lookup failed", "user", m.userID, "error", err)
-			return nil
-		}
-		if message := limitExceeded(limit, used, image); message != "" {
-			return &provider.LimitError{Message: message}
-		}
+	if len(limits) == 0 {
+		return call, nil
 	}
-	return nil
+	id, err := m.book(ctx, call, limits, expected)
+	if err != nil {
+		if errors.Is(err, provider.ErrLimitReached) {
+			return nil, err
+		}
+		slog.WarnContext(ctx, "ai usage: reservation failed", "user", m.userID, "error", err)
+		return call, nil
+	}
+	call.id = id
+	return call, nil
 }
 
-// Record stores one successful call.
-func (m *usageMeter) Record(ctx context.Context, config provider.Config, model string, usage provider.Usage) {
+func (m *usageMeter) book(ctx context.Context, call *usageCall, limits []usageLimit, expected provider.Usage) (int64, error) {
+	tx, err := m.b.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('ai_usage', $1))`, m.userID); err != nil {
+		return 0, err
+	}
+	for _, limit := range limits {
+		used, err := usageIn(ctx, tx, m.userID, limit.Feature, limit.Period)
+		if err != nil {
+			return 0, err
+		}
+		if message := limitExceeded(limit, used, expected.Images > 0); message != "" {
+			return 0, &provider.LimitError{Message: message}
+		}
+	}
+	var id int64
+	if err := tx.QueryRow(ctx, insertUsage+` RETURNING id`, m.userID, m.feature, call.provider, call.model,
+		expected.InputTokens, expected.OutputTokens, expected.Images, true).Scan(&id); err != nil {
+		return 0, err
+	}
+	return id, tx.Commit(ctx)
+}
+
+const insertUsage = `INSERT INTO ai_usage (user_id, feature, provider, model, input_tokens, output_tokens, images, estimated)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`
+
+// usageCall is the booking of one provider call (id 0: nothing booked,
+// the user has no limit).
+type usageCall struct {
+	meter           *usageMeter
+	id              int64
+	provider, model string
+}
+
+// Settle stores the real usage.
+func (c *usageCall) Settle(ctx context.Context, usage provider.Usage) {
 	ctx = context.WithoutCancel(ctx)
-	if _, err := m.b.db.Exec(ctx, `INSERT INTO ai_usage (user_id, feature, provider, model, input_tokens, output_tokens, images, estimated)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		m.userID, m.feature, truncateRunes(config.Name, 80), truncateRunes(model, 120),
-		usage.InputTokens, usage.OutputTokens, usage.Images, usage.Estimated); err != nil {
+	m := c.meter
+	var err error
+	if c.id > 0 {
+		_, err = m.b.db.Exec(ctx, `UPDATE ai_usage SET input_tokens=$2, output_tokens=$3, images=$4, estimated=$5 WHERE id=$1`,
+			c.id, usage.InputTokens, usage.OutputTokens, usage.Images, usage.Estimated)
+	} else {
+		_, err = m.b.db.Exec(ctx, insertUsage, m.userID, m.feature, c.provider, c.model,
+			usage.InputTokens, usage.OutputTokens, usage.Images, usage.Estimated)
+	}
+	if err != nil {
 		slog.WarnContext(ctx, "ai usage: record failed", "user", m.userID, "error", err)
 	}
 	if rand.IntN(500) == 0 {
 		_, _ = m.b.db.Exec(ctx, `DELETE FROM ai_usage WHERE created_at < now() - interval '400 days'`)
+	}
+}
+
+// Release takes the booking back.
+func (c *usageCall) Release(ctx context.Context) {
+	if c.id == 0 {
+		return
+	}
+	if _, err := c.meter.b.db.Exec(context.WithoutCancel(ctx), `DELETE FROM ai_usage WHERE id=$1`, c.id); err != nil {
+		slog.WarnContext(ctx, "ai usage: release failed", "user", c.meter.userID, "error", err)
 	}
 }
 
@@ -292,8 +352,16 @@ func (b *aiBundle) limitsFor(ctx context.Context, userID int64, roleIDs []int64,
 // usageIn sums the usage of a user in the current calendar period
 // (feature "" = all functions).
 func (b *aiBundle) usageIn(ctx context.Context, userID int64, feature, period string) (usageTotals, error) {
+	return usageIn(ctx, b.db, userID, feature, period)
+}
+
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func usageIn(ctx context.Context, db rowQuerier, userID int64, feature, period string) (usageTotals, error) {
 	var t usageTotals
-	err := b.db.QueryRow(ctx, `SELECT count(*), COALESCE(sum(input_tokens + output_tokens), 0), COALESCE(sum(images), 0),
+	err := db.QueryRow(ctx, `SELECT count(*), COALESCE(sum(input_tokens + output_tokens), 0), COALESCE(sum(images), 0),
 			date_trunc($3, now()) + ('1 ' || $3)::interval
 		FROM ai_usage
 		WHERE user_id = $1 AND ($2 = '' OR feature = $2) AND created_at >= date_trunc($3, now())`,

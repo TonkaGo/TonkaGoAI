@@ -20,7 +20,7 @@ Jede KI-Funktion hat ein eigenes Recht.
 | `ai.translate` | Seiten, Objekte und Texte übersetzen |
 | `ai.content` | Texte umschreiben, kürzen, erweitern und generieren; Seiten mit Inhalten füllen. Kein Code |
 | `ai.check` | Seitenprüfung, Seiten und Objekte prüfen |
-| `ai.automations` | Automationen anlegen, bearbeiten und starten. Flows laufen mit den Rechten ihres Besitzers; verliert er das Recht, stoppen sie |
+| `ai.automations` | Automationen anlegen, bearbeiten und starten. Flows laufen mit den Rechten ihres Besitzers; verliert er das Recht, stoppen sie. Fremde Flows sehen nur Admins |
 | `ai.images` | KI-Werkzeug im Bild-Editor. Speichern braucht zusätzlich das Speichern-Recht auf das Asset |
 | `ai.image_import` | Externe Bilder im Seitenassistenten suchen oder laden und als Assets mit Copyright anlegen. Braucht zusätzlich Hochladen und Erstellen bei Assets |
 | `ai.code` | Layout, Seiten-Templates, Theme-CSS/JS und Bricks erzeugen lassen. Braucht zusätzlich `theme.files` |
@@ -35,10 +35,18 @@ Unter KI → Verbrauch & Limits ist die Code-Sperre standardmäßig aktiv.
 Dann wirkt `ai.code` nur zusammen mit Admin-Rechten, auch bei
 `ai.manage`. Nur Admins schalten die Sperre um.
 
+Auch bei ausgeschalteter Sperre bleiben zwei Dinge Admins vorbehalten,
+weil sie Code im Browser der Besucher ausführen:
+
+- JavaScript-Dateien übernehmen (herunterladen darf sie jeder mit
+  `ai.code`),
+- neue Ausgaben mit `html` in Templates und Bricks. Bestehende bleiben
+  erlaubt.
+
 ## Verbrauch
 
-Jeder erfolgreiche Anbieter-Aufruf eines Benutzers wird in `ai_usage`
-gespeichert, mit Funktion, Anbieter, Modell, Tokens und Bildern. Flows
+Jeder Anbieter-Aufruf eines Benutzers, der etwas kosten kann, wird in
+`ai_usage` gespeichert, mit Funktion, Anbieter, Modell, Tokens und Bildern. Flows
 zählen als Automationen ihres Besitzers.
 
 - **Tokens:** Sie stammen aus der Antwort des Anbieters (OpenAI `usage`,
@@ -72,7 +80,10 @@ Welches Limit gilt, wird pro Funktion und Zeitraum entschieden:
 
 Admins sind ausgenommen.
 
-Vor jedem Anbieter-Aufruf prüft der Meter alle geltenden Limits
+Vor jedem Anbieter-Aufruf prüft der Meter alle geltenden Limits und
+reserviert den erwarteten Verbrauch. Gleichzeitige Aufrufe können ein
+Limit deshalb nicht gemeinsam überschreiten. Danach wird der echte
+Verbrauch eingetragen
 (`provider.Meter`, ein Wert im Request-Kontext). Ist eines erreicht,
 gilt:
 

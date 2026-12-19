@@ -331,8 +331,14 @@
     history.replaceState(null, "", S.flow.id ? "#flow-" + S.flow.id : location.pathname);
   }
 
+  // Every new flow gets its own webhook address: a copied one would keep
+  // answering after the original was renewed.
   function startFlow(name, graphData, description) {
-    openFlow({ id: 0, name: name || "Neuer Flow", description: description || "", enabled: false, graph: clone(graphData) });
+    const graph = clone(graphData);
+    (graph.nodes || []).forEach((n) => {
+      if (n.type === "trigger.webhook") n.params = Object.assign({}, n.params, { webhook_token: randomToken() });
+    });
+    openFlow({ id: 0, name: name || "Neuer Flow", description: description || "", enabled: false, graph });
     setDirty(true);
   }
 
@@ -444,12 +450,6 @@
       try {
         const data = JSON.parse(reader.result);
         if (!data.graph || !Array.isArray(data.graph.nodes)) throw new Error("Keine Flow-Datei.");
-        data.graph.nodes.forEach((n) => {
-          if (n.type === "trigger.webhook") {
-            n.params = n.params || {};
-            n.params.webhook_token = randomToken();
-          }
-        });
         if (await newFlow((data.name || "Import") + " (Import)", data.graph, data.description)) toast("Importiert – prüfen und speichern");
       } catch (e) {
         toast("Import fehlgeschlagen: " + e.message, "error");

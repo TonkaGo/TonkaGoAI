@@ -100,7 +100,9 @@ Limits gelten pro Person, Rolle oder für alle und pro Stunde, Tag, Woche oder M
 - Aufträge und Seiteninhalte gehen als Daten an die KI, nie als Anweisung. Feste
   Regeln begrenzen, was sie ändern darf.
 - Jede Antwort wird im Code geprüft und bereinigt, bevor sie im Editor landet.
-- Automatisierungen laufen mit den Rechten ihres Besitzers.
+- Automatisierungen laufen mit den Rechten ihres Besitzers. Andere sehen sie nicht,
+  nur Admins.
+- Ein gespeicherter API-Schlüssel geht nur an die Adresse, für die er eingegeben wurde.
 - **Datenschutz:** Texte und Bilder eines Auftrags gehen an den gewählten
   Anbieter. Ob das für deine Inhalte erlaubt ist, musst du klären.
 

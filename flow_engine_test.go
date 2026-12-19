@@ -44,16 +44,17 @@ func TestExpressions(t *testing.T) {
 		"{{trigger.object.data.tags | first}}":      "a",
 	}
 	for in, want := range cases {
-		if got := resolveString(in, scope, false); got != want {
+		if got, _ := resolveString(in, scope, exprText); got != want {
 			t.Errorf("%s = %q, want %q", in, got, want)
 		}
 	}
 	// JSON params stay valid whatever the value contains.
-	got := resolveString(`{"title": "{{trigger.object.data.title}}", "tags": {{trigger.object.data.tags}}}`, scope, true)
+	got, _ := resolveString(`{"title": "{{trigger.object.data.title}}", "tags": {{trigger.object.data.tags}}}`, scope, exprJSON)
 	if got != `{"title": "Say \"hi\" \u003cb\u003enow\u003c/b\u003e", "tags": ["a","b"]}` {
 		t.Errorf("json mode = %s", got)
 	}
-	if list, ok := resolveValue("{{trigger.object.data.tags}}", scope).([]any); !ok || len(list) != 2 {
+	tags, _ := resolveValue("{{trigger.object.data.tags}}", scope)
+	if list, ok := tags.([]any); !ok || len(list) != 2 {
 		t.Errorf("resolveValue did not keep the list")
 	}
 }

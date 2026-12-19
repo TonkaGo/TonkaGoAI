@@ -139,6 +139,9 @@ weiter, solange es die neue Datei nicht gibt. Eine Vorlage zum Kopieren ist
   `has_api_key`.
   - Ein leeres Key-Feld behält den gespeicherten Key. Das gilt auch
     nach einer Umbenennung, weil der Dialog `previous_name` mitsendet.
+  - Der gespeicherte Key gilt nur für die Adresse, für die er eingegeben
+    wurde. Nach einer Änderung von Art, Basis-URL oder Pfad- und
+    Query-Einstellungen muss er neu eingegeben werden, auch für den Test.
   - Mit `clear_api_key` wird der Key entfernt.
 - Nach dem Speichern wird die Registry sofort neu geladen. Der nächste
   KI-Aufruf nutzt also schon die neue Konfiguration.

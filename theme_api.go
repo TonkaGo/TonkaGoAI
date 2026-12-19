@@ -168,6 +168,7 @@ func themeStaticCheck(file themeFile) []string {
 		if m := themeHTMLExternal.FindString(content); m != "" {
 			problems = append(problems, fmt.Sprintf("externe Ressource %q", themeSnippet(m)))
 		}
+		problems = append(problems, themeMarkupProblems(content)...)
 		if file.Path == "templates/site/layout.html" {
 			for _, required := range []string{`.Doc.LayoutStyles`, `.Doc.LayoutScripts`, `"content"`} {
 				if !strings.Contains(content, required) {
@@ -191,12 +192,12 @@ func themeStaticCheck(file themeFile) []string {
 			problems = append(problems, fmt.Sprintf("verbotene JavaScript-Funktion %q", themeSnippet(m)))
 		}
 	case strings.HasSuffix(file.Path, ".scss"):
-		if m := themeCSSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unsicheres CSS %q", themeSnippet(m)))
+		if problem := themeCSSProblem(content); problem != "" {
+			problems = append(problems, problem)
 		}
 	case strings.HasSuffix(file.Path, ".css"):
-		if m := themeCSSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unsicheres CSS %q", themeSnippet(m)))
+		if problem := themeCSSProblem(content); problem != "" {
+			problems = append(problems, problem)
 		}
 	case strings.HasSuffix(file.Path, "/brick.json"):
 		var manifest struct {
@@ -376,6 +377,9 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 			return
 		}
 		proposed[i].Before, proposed[i].Existed = before, existed
+		for _, problem := range themeTrustProblems(proposed[i], access.IsAdmin()) {
+			problems = append(problems, proposed[i].Path+": "+problem)
+		}
 	}
 	proposed = themeDropUnchanged(proposed)
 	if len(proposed) == 0 {
@@ -662,6 +666,13 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		if proposal.Blocked {
 			writeActionError(w, http.StatusForbidden, "Die Sicherheitsprüfung hat diesen Vorschlag gesperrt.")
 			return
+		}
+		// Rights may have changed since the proposal was made.
+		for _, file := range proposal.Files {
+			if problems := themeTrustProblems(file, access.IsAdmin()); len(problems) > 0 {
+				writeActionError(w, http.StatusForbidden, file.Path+": "+problems[0])
+				return
+			}
 		}
 	case "undo":
 		if proposal.Status != "applied" {
