@@ -200,8 +200,7 @@ func (b *aiBundle) imageContext(ctx context.Context, access bundle.Access, doc b
 		if editable.Name != field {
 			continue
 		}
-		raw, _ := json.Marshal(editable.Data)
-		assetID, _ := payloadAssetID(raw)
+		assetID := payloadAssetID(editable.Data)
 		if assetID <= 0 {
 			return ""
 		}
