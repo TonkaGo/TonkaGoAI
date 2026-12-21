@@ -42,7 +42,7 @@ func TestThemeLive(t *testing.T) {
 	}
 	config := provider.Config{Name: "live", Kind: "ollama", BaseURL: baseURL, Model: os.Getenv("TONKAGO_AI_LIVE_MODEL")}
 	files := memoryFiles{
-		"templates/site/layout.html": "<!doctype html>\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ .Document.Title }}</title>\n  {{ .Doc.LayoutStyles \"main\" }}\n</head>\n<body>\n  <header class=\"site-header\"><span class=\"site-brand\">{{ .SiteName }}</span></header>\n  <main class=\"site-main\">{{ block \"content\" . }}{{ end }}</main>\n  <footer class=\"site-footer\">© {{ .SiteName }}</footer>\n{{ .Doc.LayoutScripts \"main\" }}\n</body>\n</html>\n",
+		"templates/site/layout.html":            "<!doctype html>\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ .Document.Title }}</title>\n  {{ .Doc.LayoutStyles \"main\" }}\n</head>\n<body>\n  <header class=\"site-header\"><span class=\"site-brand\">{{ .SiteName }}</span></header>\n  <main class=\"site-main\">{{ block \"content\" . }}{{ end }}</main>\n  <footer class=\"site-footer\">© {{ .SiteName }}</footer>\n{{ .Doc.LayoutScripts \"main\" }}\n</body>\n</html>\n",
 		"templates/site/documents/default.html": "{{ define \"content\" }}\n<h1 class=\"page-headline\">{{ .Doc.Editable.Input \"headline\" }}</h1>\n<div>{{ .Doc.Editable.Area \"content\" }}</div>\n{{ end }}\n",
 		"bricks/headline/brick.json":            `{"key":"headline","label":"Headline","icon":"title","category":"text","fields":[{"name":"text","type":"input","label":"Text"}]}`,
 		"bricks/headline/render.html":           `<h2>{{ .Doc.Editable.Input "text" }}</h2>`,
