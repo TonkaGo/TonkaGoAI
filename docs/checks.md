@@ -69,3 +69,9 @@ With scoped theme editing, AI can read inherited template sources and writes ove
 ## Large reports
 
 Page checks, the site picker, language-version lookup and translation status use `bundle.EachDocument` with the caller's access. The site picker retains only unique site keys. The check still keeps visible link targets and language groups available across permitted sites, and reads editables for the selected documents. Paginated automation nodes continue to use `ListDocuments` for exact totals.
+
+## Working content and compatibility
+
+The page check reads up to 100 documents at a time, after selecting the requested site. Folders and links with a target require no editable reads. Visible cross-site link targets remain available for validation. Saved draft fields take precedence over the entire published set. The report preserves document order and the existing checks and fixes.
+
+If the host lacks the optional batch interface or a batch read fails, the check falls back to the individual reads for that group. Missing entries in a successful batch are skipped. Cancelling a check stops further reads. Applying a correction still uses the normal individual write and permission checks.
