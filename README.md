@@ -183,3 +183,7 @@ Studio edits survive this command. Edit the bundle’s entries in Studio under
 Translations. Keep any named placeholders unchanged. The signed-in user’s
 language determines the message language. Technical diagnostics and external
 service responses can retain their original language.
+
+## Error handling
+
+Studio actions return localized failure messages instead of raw provider and database errors. Failed panel entries and flow error summaries are masked on read. Server diagnostics record the failure category and Go error type. Check provider connectivity and settings when a provider operation fails.

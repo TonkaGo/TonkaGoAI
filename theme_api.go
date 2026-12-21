@@ -244,25 +244,25 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	}
 	doc, err := b.loadDocument(ctx, access, req.ID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	var siteKey string
 	if scoped, ok := files.(bundle.DocumentThemeHost); ok {
 		access, siteKey, err = scoped.ThemeAccess(ctx, access, req.ID)
 		if err != nil {
-			actionError(w, err)
+			actionError(w, r, err)
 			return
 		}
 	}
 	list, err := files.ProjectFiles(ctx, access)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	prompt, err := themePrompt(ctx, access, files, req, doc, list)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	record := func(answer, proposalID string, failed bool) {
@@ -273,8 +273,8 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	}
 	raw, err := b.completeLong(ctx, provider.TaskGenerate, themeSystemPrompt, prompt, 16000, themeTimeout)
 	if err != nil {
-		record(err.Error(), "", true)
-		actionError(w, err)
+		record(operationFailed, "", true)
+		actionError(w, r, err)
 		return
 	}
 	answer, err := parseThemeAnswer(raw)
@@ -293,7 +293,7 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 		}
 		before, existed, err := files.ReadProjectFile(ctx, access, proposed[i].Path)
 		if err != nil {
-			actionError(w, err)
+			actionError(w, r, err)
 			return
 		}
 		proposed[i].Before, proposed[i].Existed = before, existed
@@ -323,7 +323,7 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 		Message: message, Files: proposed, Review: review, Blocked: blocked, Status: "pending",
 	}
 	if err := b.saveThemeProposal(ctx, proposal); err != nil {
-		actionError(w, fmt.Errorf("Vorschlag speichern: %w", err))
+		actionError(w, r, fmt.Errorf("Vorschlag speichern: %w", err))
 		return
 	}
 	summary := fmt.Sprintf("Vorschlag mit %d Datei(en) – noch nichts geändert.", len(proposed))
@@ -525,7 +525,7 @@ func (b *aiBundle) themeReview(ctx context.Context, request string, files []them
 	prompt.WriteString("</dateien>\n")
 	raw, err := b.completeLong(ctx, provider.TaskCheck, themeReviewPrompt, prompt.String(), 1500, themeReviewTimeout)
 	if err != nil {
-		return themeReview{OK: false, Findings: []string{"Sicherheitsprüfung nicht möglich: " + pageBuilderPlain(err.Error(), 200)}}
+		return themeReview{OK: false, Findings: []string{failureLabel(ctx, err, "Check failed.")}}
 	}
 	review, err := parseThemeReview(raw)
 	if err != nil {
@@ -569,7 +569,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		if scoped, ok := files.(bundle.DocumentThemeHost); ok {
 			access, key, err = scoped.ThemeAccess(ctx, access, proposal.DocumentID)
 			if err != nil {
-				actionError(w, err)
+				actionError(w, r, err)
 				return
 			}
 		}
@@ -592,7 +592,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 		proposal.Status = "discarded"
 		if err := b.updateThemeProposalStatus(ctx, proposal); err != nil {
-			actionError(w, err)
+			actionError(w, r, err)
 			return
 		}
 		record("Vorschlag verworfen.")
@@ -627,7 +627,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 		current, exists, err := files.ReadProjectFile(ctx, access, file.Path)
 		if err != nil {
-			actionError(w, err)
+			actionError(w, r, err)
 			return
 		}
 		expectExists, expect := file.Existed, file.Before
@@ -649,7 +649,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		return
 	}
 	if err := files.ApplyProjectFiles(ctx, access, themeApplyOrder(changes)); err != nil {
-		writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Not applied: {reason}"), map[string]any{"reason": pageBuilderPlain(err.Error(), 600)}))
+		writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Not applied: {reason}"), map[string]any{"reason": bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed))}))
 		return
 	}
 	message := "Rückgängig gemacht: der vorherige Stand ist wiederhergestellt."
@@ -662,7 +662,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 	}
 	if err := b.updateThemeProposalStatus(ctx, proposal); err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	record(message)

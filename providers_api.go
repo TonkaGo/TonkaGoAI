@@ -43,7 +43,7 @@ func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.replace(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/presets"):
-		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks(), "file": fileState()})
+		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks(), "file": fileState(r)})
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/test"):
 		a.test(w, r)
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/models"):
@@ -72,11 +72,11 @@ type providerResponse struct {
 }
 
 // fileState describes the providers file for the hint on the page.
-func fileState() map[string]any {
+func fileState(r *http.Request) map[string]any {
 	path := providersFilePath()
-	state := map[string]any{"path": path, "found": providersFileVersion(path) != ""}
+	state := map[string]any{"path": defaultProvidersFile, "found": providersFileVersion(path) != ""}
 	if _, err := loadProvidersFile(path); err != nil {
-		state["error"] = err.Error()
+		state["error"] = bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))
 	}
 	return state
 }
@@ -133,7 +133,13 @@ func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath()) // error: fileState
-	writeJSON(w, http.StatusOK, providerList(cfg.Providers, fromFile))
+	entries := providerList(cfg.Providers, fromFile)
+	for i := range entries {
+		if entries[i].Source == "file" && entries[i].Problem != "" {
+			entries[i].Problem = bundle.Translator(r)(providerFailed)
+		}
+	}
+	writeJSON(w, http.StatusOK, entries)
 }
 
 // providerInput is one provider as the dialog sends it. An empty
@@ -211,7 +217,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	for _, in := range req.Providers {
 		cfg, err := resolveInput(current.Providers, in)
 		if err != nil {
-			http.Error(w, cfg.Name+": "+err.Error(), http.StatusBadRequest)
+			http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed)), http.StatusBadRequest)
 			return
 		}
 		inFile := slices.ContainsFunc(fromFile, func(p fileProvider) bool { return p.Name == cfg.Name })
@@ -221,13 +227,13 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := provider.Validate(cfg); err != nil {
-			http.Error(w, cfg.Name+": "+err.Error(), http.StatusBadRequest)
+			http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed)), http.StatusBadRequest)
 			return
 		}
 		providers = append(providers, cfg)
 	}
 	if _, err := provider.NewRegistry(providers); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed)), http.StatusBadRequest)
 		return
 	}
 	cfg := &provider.StoreConfig{Providers: providers}
@@ -237,7 +243,13 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	// The next AI call reads the new configuration.
 	a.bundle.resetRegistry()
-	writeJSON(w, http.StatusOK, providerList(cfg.Providers, fromFile))
+	entries := providerList(cfg.Providers, fromFile)
+	for i := range entries {
+		if entries[i].Source == "file" && entries[i].Problem != "" {
+			entries[i].Problem = bundle.Translator(r)(providerFailed)
+		}
+	}
+	writeJSON(w, http.StatusOK, entries)
 }
 
 type testResponse struct {
@@ -267,14 +279,14 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 	if req.Provider != nil {
 		target, err := resolveInput(cfg.Providers, *req.Provider)
 		if err != nil {
-			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 			return provider.Config{}, false
 		}
 		if target.Name == "" {
 			target.Name = "test"
 		}
 		if err := provider.Validate(target); err != nil {
-			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 			return provider.Config{}, false
 		}
 		return target, true
@@ -305,7 +317,7 @@ func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
 		System: "You are a connection test.", Prompt: "Reply with exactly: OK", MaxTokens: 300,
 	})
 	if err != nil {
-		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 		return
 	}
 	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Verbindung erfolgreich", Answer: textutil.TruncateRunes(answer, 80)})
@@ -319,7 +331,7 @@ func (a *providersAPI) models(w http.ResponseWriter, r *http.Request) {
 	}
 	models, err := provider.NewHTTPClient(0).ListModels(r.Context(), target)
 	if err != nil {
-		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
+		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 		return
 	}
 	writeJSON(w, http.StatusOK, testResponse{OK: true, Models: models, Message: ""})

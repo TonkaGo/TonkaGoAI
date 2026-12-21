@@ -158,7 +158,7 @@ func (b *aiBundle) serveCheckVersions(w http.ResponseWriter, r *http.Request) {
 	}
 	versions, err := b.languageVersions(r.Context(), access, req.DocumentID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	out := make([]checkVersion, 0, len(versions))
@@ -271,7 +271,7 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 	ctx := b.withMeter(r.Context(), access, permissions.Feature(permissions.Content))
 	versions, err := b.languageVersions(ctx, access, req.DocumentID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	suggestions := map[string]string{}
@@ -288,10 +288,10 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 		answer, err := b.complete(ctx, provider.TaskGenerate, "Du bist ein erfahrener Web-Redakteur und SEO-Texter.", prompt, tokens)
 		if err != nil {
 			if errors.Is(err, provider.ErrLimitReached) {
-				writeActionError(w, http.StatusTooManyRequests, err.Error())
+				writeActionError(w, http.StatusTooManyRequests, bundle.Translator(r)("AI usage limit reached."))
 				return
 			}
-			failures = append(failures, doc.Language+": "+err.Error())
+			failures = append(failures, doc.Language+": "+bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)))
 			continue
 		}
 		suggestions[fmt.Sprint(doc.ID)] = cleanSuggestion(req.Fix, answer)
@@ -318,7 +318,7 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	versions, err := b.languageVersions(ctx, access, req.DocumentID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	byID := map[int64]bundle.Document{}
@@ -343,7 +343,7 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err := b.applyFix(ctx, access, doc, req.Fix, req.Field, text); err != nil {
-			failures = append(failures, doc.Language+": "+err.Error())
+			failures = append(failures, doc.Language+": "+bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)))
 			continue
 		}
 		saved = append(saved, doc.Language)

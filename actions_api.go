@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -180,8 +181,22 @@ func (b *aiBundle) storeTranslation(ctx context.Context, prompt, translated stri
 		translationCacheKey(prompt), prompt, translated)
 }
 
-func actionError(w http.ResponseWriter, err error) {
-	writeActionError(w, http.StatusInternalServerError, err.Error())
+const (
+	operationFailed = "AI operation failed. Try again or contact an administrator."
+	providerFailed  = "Check the provider settings and connection."
+)
+
+// Keep untrusted provider bodies, credentials and paths out of both logs and responses.
+func failureLabel(ctx context.Context, err error, fallback string) string {
+	slog.WarnContext(ctx, "AI request failed", "operation", fallback, "error_type", fmt.Sprintf("%T", err))
+	if errors.Is(err, provider.ErrLimitReached) {
+		return "AI usage limit reached."
+	}
+	return fallback
+}
+
+func actionError(w http.ResponseWriter, r *http.Request, err error) {
+	writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)))
 }
 
 // --- WYSIWYG text actions -------------------------------------------
@@ -228,7 +243,7 @@ func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action str
 		"Du bist ein deutscher Redaktionsassistent für Webseiten.",
 		instruction+"\n\nText:\n"+textutil.HTMLToText(input), 700)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"text": textutil.TextToHTML(result)})
@@ -262,7 +277,7 @@ func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
 		"Du bist ein deutscher Redaktionsassistent für Webseiten. Antworte nur mit dem fertigen Text.",
 		"Anweisung: "+instruction+context, 900)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"text": textutil.TextToHTML(result)})
@@ -339,22 +354,22 @@ func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	target, err := b.nextLanguage(r.Context(), doc.Language)
 	if err != nil {
-		writeActionError(w, http.StatusBadRequest, err.Error())
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	editables, err := b.loadEditables(r.Context(), access, doc.ID)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	translated, changed, perr := b.translateEditables(r.Context(), editables, doc.Language, target)
 	if perr != nil {
-		actionError(w, perr)
+		actionError(w, r, perr)
 		return
 	}
 	writeActionMessage(w, fmt.Sprintf("Seite %s (%s → %s): %d Editables geprüft, %d übersetzt. Entwurf zum Vorschau-Übersetzen wurde vorbereitet — Öffne die Übersetzung, um zu speichern.", doc.Path, doc.Language, target, len(editables), changed))
@@ -434,12 +449,12 @@ func (b *aiBundle) checkPage(w http.ResponseWriter, r *http.Request) {
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	editables, err := b.loadEditables(r.Context(), access, doc.ID)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	var findings []string
@@ -512,7 +527,7 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 	}
 	changed, err := b.translateObjectData(r.Context(), obj.Data)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	if changed == 0 {
@@ -520,7 +535,7 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := b.host.UpdateObject(r.Context(), access, obj.ID, obj.Data); err != nil {
-		actionError(w, fmt.Errorf("Objekt speichern: %w", err))
+		actionError(w, r, fmt.Errorf("Objekt speichern: %w", err))
 		return
 	}
 	writeActionMessage(w, fmt.Sprintf("Objekt %s: %d Textfelder übersetzt (Entwurf, unveröffentlicht).", obj.Path, changed))
@@ -589,7 +604,7 @@ func (b *aiBundle) checkObject(w http.ResponseWriter, r *http.Request) {
 		"Du bist ein kritischer Lektor.",
 		"Prüfe die folgenden Objekttexte auf Fehler und Unklarheiten. Antworte mit maximal drei kurzen Sätzen auf Deutsch.\n\n"+strings.Join(texts, "\n"), 400)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
 	}
 	writeActionMessage(w, fmt.Sprintf("Objekt %s: %s", obj.Path, review))

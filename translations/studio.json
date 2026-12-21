@@ -1888,5 +1888,29 @@
     "Description trop longue ({max} caractères maximum).",
     "Descrizione troppo lunga (massimo {max} caratteri).",
     "Descripción demasiado larga (máximo {max} caracteres)."
+  ],
+  "AI operation failed. Try again or contact an administrator.": [
+    "KI-Aktion fehlgeschlagen. Bitte erneut versuchen oder den Administrator kontaktieren.",
+    "Échec de l’action IA. Réessayez ou contactez un administrateur.",
+    "Operazione IA non riuscita. Riprova o contatta un amministratore.",
+    "Error de IA. Inténtalo de nuevo o contacta con un administrador."
+  ],
+  "Check the provider settings and connection.": [
+    "Bitte Anbietereinstellungen und Verbindung prüfen.",
+    "Vérifiez les paramètres du fournisseur et la connexion.",
+    "Verifica le impostazioni del fornitore e la connessione.",
+    "Comprueba los ajustes del proveedor y la conexión."
+  ],
+  "AI usage limit reached.": [
+    "KI-Limit erreicht.",
+    "Limite IA atteinte.",
+    "Limite IA raggiunto.",
+    "Límite de IA alcanzado."
+  ],
+  "Check the image and selection.": [
+    "Bitte Bild und Auswahl prüfen.",
+    "Vérifiez l’image et la sélection.",
+    "Verifica immagine e selezione.",
+    "Comprueba la imagen y la selección."
   ]
 }

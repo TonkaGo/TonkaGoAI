@@ -459,7 +459,13 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 				}
 				image, err := i.load(ctx, media, wish)
 				if err != nil {
-					i.notes = append(i.notes, fmt.Sprintf("%s „%s“ nicht geladen: %s.", label, orDefault(wish.Search, pageBuilderCut(wish.URL, 120)), err))
+					reason := providerFailed
+					if err == errUnrequestedURL || err == errVideoLimit || err == errImageLimit || err == errVideoSearch {
+						reason = err.Error()
+					} else {
+						reason = failureLabel(ctx, err, providerFailed)
+					}
+					i.notes = append(i.notes, label+": "+reason)
 					continue
 				}
 				images = append(images, image)
@@ -511,19 +517,26 @@ func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick,
 	i.notes = append(i.notes, "Dieser Block zeigt keinen Urhebernachweis. Bitte auf der Seite nennen: "+credit+".")
 }
 
+var (
+	errUnrequestedURL = errors.New("die Adresse steht nicht im Auftrag")
+	errVideoLimit     = fmt.Errorf("höchstens %d Videos pro Auftrag", videoImportMax)
+	errImageLimit     = fmt.Errorf("höchstens %d Bilder pro Auftrag", imageImportMax)
+	errVideoSearch    = errors.New("Videos gibt es nur über die Suche")
+)
+
 func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) (importedImage, error) {
 	if media == mediaVideo {
 		if i.videos >= videoImportMax {
-			return importedImage{}, fmt.Errorf("höchstens %d Videos pro Auftrag", videoImportMax)
+			return importedImage{}, errVideoLimit
 		}
 		i.videos++
 		if wish.Search == "" {
-			return importedImage{}, errors.New("Videos gibt es nur über die Suche")
+			return importedImage{}, errVideoSearch
 		}
 		return i.find(ctx, media, wish)
 	}
 	if i.count >= imageImportMax {
-		return importedImage{}, fmt.Errorf("höchstens %d Bilder pro Auftrag", imageImportMax)
+		return importedImage{}, errImageLimit
 	}
 	i.count++
 	if wish.URL == "" {
@@ -532,7 +545,7 @@ func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) 
 	// The model must not choose addresses: neither invented ones nor any
 	// from texts of the page.
 	if webURL(wish.URL) == "" || !containsAddress(i.prompt, wish.URL) {
-		return importedImage{}, fmt.Errorf("die Adresse steht nicht im Auftrag")
+		return importedImage{}, errUnrequestedURL
 	}
 	image, err := imageFromURL(ctx, i.sources, wish.URL)
 	if err != nil {

@@ -80,7 +80,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && (path == "" || path == "list"):
 		flows, err := b.listFlows(ctx)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 			return
 		}
 		flows = slices.DeleteFunc(flows, func(flow automationFlow) bool { return !ownsFlow(access, &flow) })
@@ -103,7 +103,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 		}
 		flow, err := b.ownFlow(ctx, access, id)
 		if err != nil {
-			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+			http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 			return
 		}
 		switch {
@@ -112,15 +112,25 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 		case r.Method == http.MethodGet && action == "runs":
 			runs, err := b.listRuns(ctx, id, 50)
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 				return
+			}
+			for i := range runs {
+				if runs[i].Status == "error" || runs[i].Status == "warning" {
+					runs[i].Message = bundle.Translator(r)(operationFailed)
+				}
+				for j := range runs[i].Steps {
+					if runs[i].Steps[j].Status == "error" {
+						runs[i].Steps[j].Message = bundle.Translator(r)(operationFailed)
+					}
+				}
 			}
 			writeJSON(w, http.StatusOK, runs)
 		case r.Method == http.MethodPost && action == "run":
 			b.serveRunFlow(w, r, id)
 		case r.Method == http.MethodPost && action == "delete":
 			if err := b.deleteFlow(ctx, id); err != nil {
-				http.Error(w, err.Error(), http.StatusNotFound)
+				http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 				return
 			}
 			b.reloadTriggers(ctx)
@@ -138,7 +148,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if err := b.setFlowEnabled(ctx, id, body.Enabled); err != nil {
-				http.Error(w, err.Error(), http.StatusNotFound)
+				http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 				return
 			}
 			b.reloadTriggers(ctx)
@@ -158,7 +168,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			}
 			newID, err := b.saveFlow(ctx, &copyFlow)
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 				return
 			}
 			copyFlow.ID = newID
@@ -237,7 +247,7 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	}
 	if flow.ID > 0 {
 		if _, err := b.ownFlow(r.Context(), access, flow.ID); err != nil {
-			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+			http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 			return
 		}
 	}
@@ -252,17 +262,17 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	flow.OwnerID = access.UserID()
 	id, err := b.saveFlow(r.Context(), &flow)
 	if errors.Is(err, errFlowNotFound) {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 		return
 	}
 	b.reloadTriggers(r.Context())
 	saved, err := b.getFlow(r.Context(), id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, http.StatusOK, saved)
@@ -298,7 +308,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 	if id > 0 {
 		stored, err := b.ownFlow(r.Context(), access, id)
 		if err != nil {
-			http.Error(w, errFlowNotFound.Error(), http.StatusNotFound)
+			http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 			return
 		}
 		flow = stored
@@ -418,7 +428,7 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 
 // recordFlowError stores a run that could not start.
 func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, err error) string {
-	message := err.Error()
+	message := failureLabel(ctx, err, operationFailed)
 	_, _ = b.db.Exec(ctx, `UPDATE ai_flows SET last_run_at=now(), last_status='error', last_message=$1, updated_at=now() WHERE id=$2`,
 		message, flow.ID)
 	return message

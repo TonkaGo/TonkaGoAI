@@ -62,7 +62,7 @@ func mediaSources() []mediaSource {
 	sources, err := loadMediaSources(path)
 	if err != nil {
 		slog.Error("ai bundle: media sources file ignored", "error", err)
-		return []mediaSource{{Name: "Quellen", Problem: err.Error()}}
+		return []mediaSource{{Name: "Quellen", Problem: providerFailed}}
 	}
 	for _, source := range sources {
 		if source.Problem != "" {

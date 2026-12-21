@@ -52,7 +52,7 @@ func (b *aiBundle) serveTranslationStatus(w http.ResponseWriter, r *http.Request
 	}
 	report, err := b.translationStatus(r.Context(), access)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
