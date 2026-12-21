@@ -2,13 +2,14 @@ package tonkagoai
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
-	"log/slog"
 	"os"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/jackc/pgx/v5"
 	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/bundle/secret"
 )
 
 // pgxProviderStore persists the provider configuration in the bundle's
@@ -31,8 +32,9 @@ func secretKey() ([]byte, error) {
 // encrypted API keys are decrypted in memory.
 func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, error) {
 	var raw []byte
+	var version string
 	err := s.pool.QueryRow(ctx,
-		`SELECT config FROM ai_providers WHERE key = $1`, provider.StoreKey).Scan(&raw)
+		`SELECT config,xmin::text FROM ai_providers WHERE key = $1`, provider.StoreKey).Scan(&raw, &version)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return &provider.StoreConfig{}, nil
@@ -47,17 +49,71 @@ func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, err
 	if err != nil {
 		return nil, err
 	}
-	if len(key) == 0 {
-		slog.Warn("ai bundle: provider API keys are stored in plaintext; set TONKAGO_AI_SECRET_KEY to encrypt them at rest")
+	legacy := false
+	for _, c := range cfg.Providers {
+		if c.APIKey != "" && !secret.IsSealed(c.APIKey) {
+			legacy = true
+		}
 	}
+	// Authenticate the entire row before making any persistent changes.
 	if err := provider.DecryptStoreConfig(key, cfg); err != nil {
-		return nil, fmt.Errorf("decrypt ai provider config: %w", err)
+		return nil, err
+	}
+	if legacy {
+		if err := s.upgrade(ctx, key, raw, version); err != nil {
+			return nil, err
+		}
 	}
 	return cfg, nil
 }
 
+// Preserve unknown fields from other versions. Only replace legacy credentials.
+// A concurrent Studio save wins over a migration of an older snapshot.
+func (s *pgxProviderStore) upgrade(ctx context.Context, key, raw []byte, version string) error {
+	var data struct {
+		Providers []map[string]json.RawMessage `json:"providers"`
+	}
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return err
+	}
+	for _, row := range data.Providers {
+		value, ok := row["api_key"]
+		if !ok {
+			continue
+		}
+		var text string
+		if err := json.Unmarshal(value, &text); err != nil {
+			return err
+		}
+		if text == "" || secret.IsSealed(text) {
+			continue
+		}
+		sealed, err := secret.Seal(key, text)
+		if err != nil {
+			return err
+		}
+		row["api_key"], err = json.Marshal(sealed)
+		if err != nil {
+			return err
+		}
+	}
+	encoded, err := json.Marshal(data.Providers)
+	if err != nil {
+		return err
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE ai_providers SET config=jsonb_set(config,'{providers}',$1::jsonb),updated_at=now()
+ WHERE key=$2 AND xmin::text=$3`, encoded, provider.StoreKey, version)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("provider settings changed during migration, reload before retrying")
+	}
+	return nil
+}
+
 // Save replaces the stored provider configuration; API keys are
-// encrypted at rest when TONKAGO_AI_SECRET_KEY is set.
+// never written without encryption.
 func (s *pgxProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) error {
 	key, err := secretKey()
 	if err != nil {
@@ -73,12 +129,32 @@ func (s *pgxProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) 
 	if err != nil {
 		return fmt.Errorf("encode ai provider config: %w", err)
 	}
-	_, err = s.pool.Exec(ctx,
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Never overwrite credentials that this instance cannot read.
+	var previous []byte
+	err = tx.QueryRow(ctx, `SELECT config FROM ai_providers WHERE key=$1 FOR UPDATE`, provider.StoreKey).Scan(&previous)
+	if err != nil && err != pgx.ErrNoRows {
+		return err
+	}
+	if err == nil {
+		prior, err := provider.LoadStoreConfig(previous)
+		if err != nil {
+			return err
+		}
+		if err := provider.DecryptStoreConfig(key, prior); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(ctx,
 		`INSERT INTO ai_providers (key, config, updated_at) VALUES ($1, $2, now())
 		 ON CONFLICT (key) DO UPDATE SET config = EXCLUDED.config, updated_at = now()`,
 		provider.StoreKey, raw)
 	if err != nil {
 		return fmt.Errorf("save ai provider config: %w", err)
 	}
-	return nil
+	return tx.Commit(ctx)
 }
