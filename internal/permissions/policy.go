@@ -71,7 +71,7 @@ func Required(path, method string) string {
 	switch {
 	case rest == "" || rest == "/" || strings.HasPrefix(rest, "/static/"):
 		return ""
-	case rest == "/usage" || rest == "/usage/api":
+	case rest == "/usage" || rest == "/usage/api" || rest == "/usage/history":
 		return "" // own usage; the handler shows other users only to managers
 	case strings.HasPrefix(rest, "/usage/"):
 		return Manage

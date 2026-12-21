@@ -1906,5 +1906,89 @@
     "Vérifiez l’image et la sélection.",
     "Verifica immagine e selezione.",
     "Comprueba la imagen y la selección."
+  ],
+  "My assistant history": [
+    "Mein Assistentenverlauf",
+    "Mon historique de l’assistant",
+    "Cronologia del mio assistente",
+    "Mi historial del asistente"
+  ],
+  "Private by default. Sharing shows this question and answer to people with access to the document and AI mode. Review both before sharing.": [
+    "Standardmässig privat. Personen mit Zugriff auf Dokument und KI-Modus sehen die freigegebene Frage und Antwort. Prüfe beide vor der Freigabe.",
+    "Privé par défaut. Les personnes autorisées à accéder au document et au mode IA verront la question et la réponse partagées. Vérifiez les deux avant le partage.",
+    "Privato per impostazione predefinita. Chi può accedere al documento e alla modalità IA vedrà la domanda e la risposta condivise. Controlla entrambe prima di condividere.",
+    "Privado por defecto. Las personas con acceso al documento y al modo de IA verán la pregunta y la respuesta compartidas. Revisa ambas antes de compartir."
+  ],
+  "Share exchange": [
+    "Austausch teilen",
+    "Partager cet échange",
+    "Condividi scambio",
+    "Compartir intercambio"
+  ],
+  "Stop sharing": [
+    "Freigabe aufheben",
+    "Arrêter le partage",
+    "Interrompi condivisione",
+    "Dejar de compartir"
+  ],
+  "Theme": [
+    "Design",
+    "Thème",
+    "Tema",
+    "Tema"
+  ],
+  "No exchanges on this page.": [
+    "Keine Einträge auf dieser Seite.",
+    "Aucun échange sur cette page.",
+    "Nessuno scambio su questa pagina.",
+    "No hay intercambios en esta página."
+  ],
+  "Latest": [
+    "Neueste",
+    "Plus récents",
+    "Più recenti",
+    "Más recientes"
+  ],
+  "Show history": [
+    "Verlauf anzeigen",
+    "Afficher l’historique",
+    "Mostra cronologia",
+    "Mostrar historial"
+  ],
+  "Older": [
+    "Ältere",
+    "Plus anciens",
+    "Meno recenti",
+    "Anteriores"
+  ],
+  "Assistant history retention": [
+    "Aufbewahrung des Assistentenverlaufs",
+    "Conservation de l’historique de l’assistant",
+    "Conservazione della cronologia dell’assistente",
+    "Conservación del historial del asistente"
+  ],
+  "Applies to all sites. Zero disables age limits. Older exchanges disappear immediately and are permanently deleted hourly.": [
+    "Gilt für alle Websites. 0 deaktiviert die Altersgrenze. Ältere Einträge verschwinden sofort und werden beim nächsten stündlichen Lauf endgültig gelöscht.",
+    "Pour tous les sites. Zéro désactive la limite. Les anciens échanges sont masqués immédiatement et supprimés définitivement à la prochaine exécution horaire.",
+    "Per tutti i siti. Zero disattiva il limite. Gli scambi più vecchi vengono nascosti subito ed eliminati definitivamente alla prossima esecuzione oraria.",
+    "Para todos los sitios. Cero desactiva el límite. Los intercambios antiguos se ocultan de inmediato y se eliminan definitivamente en la próxima ejecución horaria."
+  ],
+  "Days to keep": [
+    "Aufbewahrung in Tagen",
+    "Durée en jours",
+    "Giorni di conservazione",
+    "Días de conservación"
+  ],
+  "Save retention": [
+    "Frist speichern",
+    "Enregistrer la durée",
+    "Salva durata",
+    "Guardar plazo"
+  ],
+  "Retention saved.": [
+    "Frist gespeichert.",
+    "Durée enregistrée.",
+    "Durata salvata.",
+    "Plazo guardado."
   ]
 }

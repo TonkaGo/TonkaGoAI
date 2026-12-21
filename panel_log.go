@@ -18,7 +18,7 @@ import (
 const (
 	panelContent = "content"
 	panelTheme   = "theme"
-	// panelLogKeep is the number of entries kept per page and panel,
+	// panelLogKeep is the number of entries kept per author, page and panel,
 	// panelLogShow how many of them the studio shows.
 	panelLogKeep = 500
 	panelLogShow = 100
@@ -40,7 +40,7 @@ type panelLogEntry struct {
 // logPanel stores one exchange. The request is done at this point, so a
 // failing log is reported but does not fail the answer.
 func (b *aiBundle) logPanel(ctx context.Context, entry panelLogEntry) {
-	if b.host == nil {
+	if b.host == nil || entry.UserID <= 0 {
 		return
 	}
 	if !panelRunPattern.MatchString(entry.Run) {
@@ -56,9 +56,9 @@ func (b *aiBundle) logPanel(ctx context.Context, entry panelLogEntry) {
 		slog.ErrorContext(ctx, "ai assistant history not written", "document", entry.DocumentID, "error", err)
 		return
 	}
-	if _, err := db.Exec(ctx, `DELETE FROM ai_panel_log WHERE document_id = $1 AND panel = $2 AND id <= (
-		SELECT id FROM ai_panel_log WHERE document_id = $1 AND panel = $2 ORDER BY id DESC OFFSET $3 LIMIT 1)`,
-		entry.DocumentID, entry.Panel, panelLogKeep); err != nil {
+	if _, err := db.Exec(ctx, `DELETE FROM ai_panel_log WHERE document_id = $1 AND panel = $2 AND user_id = $4 AND id <= (
+		SELECT id FROM ai_panel_log WHERE document_id = $1 AND panel = $2 AND user_id = $4 ORDER BY id DESC OFFSET $3 LIMIT 1)`,
+		entry.DocumentID, entry.Panel, panelLogKeep, entry.UserID); err != nil {
 		slog.WarnContext(ctx, "ai assistant history not trimmed", "document", entry.DocumentID, "error", err)
 	}
 }
@@ -83,11 +83,12 @@ type panelRow struct {
 func panelMessages(rows []panelRow, name func(int64) string, proposal func(string) *themeProposalView) []panelMessage {
 	out := make([]panelMessage, 0, len(rows)*2)
 	run := ""
+	var author int64
 	for _, row := range rows {
-		if row.Prompt != "" && (row.Run == "" || row.Run != run) {
+		if row.Prompt != "" && (row.Run == "" || row.Run != run || row.UserID != author) {
 			out = append(out, panelMessage{Role: "user", Text: row.Prompt, User: name(row.UserID), At: row.At})
 		}
-		run = row.Run
+		run, author = row.Run, row.UserID
 		if row.Answer == "" {
 			continue
 		}
@@ -114,17 +115,17 @@ func (b *aiBundle) panelHistory(w http.ResponseWriter, r *http.Request, panel st
 	}
 	id, _ := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
 	access, err := b.requestAccess(r)
-	if err != nil {
+	if err != nil || access.UserID() <= 0 {
 		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	ctx := r.Context()
-	// The history is as visible as the page itself.
+	w.Header().Set("Cache-Control", "private, no-store")
 	if _, err := b.loadDocument(ctx, access, id); err != nil {
 		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
-	rows, err := b.panelRows(ctx, panel, id)
+	rows, err := b.panelRows(ctx, panel, id, access.UserID())
 	if err != nil {
 		actionError(w, r, err)
 		return
@@ -149,10 +150,10 @@ func (b *aiBundle) panelHistory(w http.ResponseWriter, r *http.Request, panel st
 		})})
 }
 
-func (b *aiBundle) panelRows(ctx context.Context, panel string, documentID int64) ([]panelRow, error) {
+func (b *aiBundle) panelRows(ctx context.Context, panel string, documentID, userID int64) ([]panelRow, error) {
 	result, err := b.host.DB().Query(ctx, `SELECT user_id, run, prompt, answer, failed, proposal_id, created_at FROM (
-		SELECT * FROM ai_panel_log WHERE document_id = $1 AND panel = $2 ORDER BY id DESC LIMIT $3) latest ORDER BY id`,
-		documentID, panel, panelLogShow)
+		SELECT * FROM ai_panel_log WHERE document_id = $1 AND panel = $2 AND (user_id = $4 OR shared) AND `+historyFresh+` ORDER BY id DESC LIMIT $3) latest ORDER BY id`,
+		documentID, panel, panelLogShow, userID)
 	if err != nil {
 		return nil, err
 	}

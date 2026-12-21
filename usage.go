@@ -246,6 +246,8 @@ func (b *aiBundle) serveUsage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		b.usageOverview(w, r, access)
+	case "/admin/plugins/ai/usage/history":
+		b.manageHistory(w, r, access)
 	case "/admin/plugins/ai/usage/limits":
 		b.saveLimits(w, r, access)
 	case "/admin/plugins/ai/usage/settings":
@@ -359,6 +361,10 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 		}
 		out["limits"] = limits
 		out["code_admin_only"] = b.codeAdminOnly(ctx)
+		var days int
+		if err := b.db.QueryRow(ctx, `SELECT value::int FROM ai_settings WHERE key='history_days'`).Scan(&days); err == nil {
+			out["history_days"] = days
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -489,14 +495,30 @@ func (b *aiBundle) saveUsageSettings(w http.ResponseWriter, r *http.Request, acc
 		return
 	}
 	if !access.IsAdmin() {
-		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Only admins can change the code lock."))
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	var body struct {
 		CodeAdminOnly *bool `json:"code_admin_only"`
+		HistoryDays   *int  `json:"history_days"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil || body.CodeAdminOnly == nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil || (body.CodeAdminOnly == nil) == (body.HistoryDays == nil) {
 		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
+		return
+	}
+	if body.HistoryDays != nil {
+		days := *body.HistoryDays
+		if days < 0 || days > 3650 {
+			writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
+			return
+		}
+		tag, err := b.db.Exec(r.Context(), `UPDATE ai_settings SET value=$1,updated_at=now() WHERE key='history_days'`, strconv.Itoa(days))
+		if err != nil || tag.RowsAffected() != 1 {
+			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save setting."))
+			return
+		}
+		slog.InfoContext(r.Context(), "AI history retention changed", "user", access.UserID(), "keep_days", days)
+		writeActionMessage(w, bundle.Translator(r)("Retention saved."))
 		return
 	}
 	if _, err := b.db.Exec(r.Context(), `INSERT INTO ai_settings (key, value, updated_at) VALUES ($1, $2, now())

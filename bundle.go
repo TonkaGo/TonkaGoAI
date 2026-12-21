@@ -70,6 +70,8 @@ func (b *aiBundle) BindHost(h bundle.Host) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.host = h
+	// Usage and history are available before the first provider call.
+	b.db = h.DB()
 }
 
 // PublicRoutes exposes the automation webhook outside the admin
@@ -106,7 +108,9 @@ func (b *aiBundle) ensureStoreLocked() (providerStore, error) {
 	if db == nil {
 		return nil, fmt.Errorf("ai bundle: database not available")
 	}
-	b.db = db
+	if b.db == nil {
+		b.db = db
+	}
 	b.store = NewPGXProviderStore(db)
 	return b.store, nil
 }

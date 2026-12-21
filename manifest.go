@@ -68,6 +68,8 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/images/edit"},
 		{Method: "GET", Path: "/admin/plugins/ai/usage"},
 		{Method: "GET", Path: "/admin/plugins/ai/usage/api"},
+		{Method: "GET", Path: "/admin/plugins/ai/usage/history"},
+		{Method: "PUT", Path: "/admin/plugins/ai/usage/history"},
 		{Method: "PUT", Path: "/admin/plugins/ai/usage/limits"},
 		{Method: "PUT", Path: "/admin/plugins/ai/usage/settings"},
 		{Method: "GET", Path: "/admin/plugins/ai/images/preview/{token}"},

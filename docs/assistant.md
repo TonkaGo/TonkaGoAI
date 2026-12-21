@@ -50,9 +50,31 @@ example "Add a gallery with three images of a coffee roastery" or "Use this imag
 Before publishing, the editor checks whether a picture fits and whether the people or brands shown allow
 its use.
 
-The history of both modes is stored per page (`ai_panel_log`, the last 500 entries per mode, the studio
-shows the latest 100) and tells who asked for what and when. It is visible to everyone who may view the
-page and has the right for the mode.
+### Private and shared history
+
+Each new question and answer is private, including after you share a previous
+exchange. Migration `910011` also makes existing entries private. Even an
+administrator cannot browse another person's private history in Studio.
+The author still needs the current document, site and mode permissions.
+
+1. Open **AI → Usage & limits → My assistant history → Show history**.
+2. Expand an entry and review the full question and answer. Each area of a
+   multi-area request can have a separate entry.
+3. Choose **Share exchange** to make that entry visible in the document panel
+   to other users with the necessary site, document and AI permissions.
+   This includes the author's display name. Sharing does not grant permission
+   to apply a theme proposal.
+4. Choose **Stop sharing** to remove it from future history loads. Reopen the
+   panel to refresh. Already loaded messages, copies and provider requests
+   cannot be recalled. Visible history may be sent as context for later AI requests.
+
+Studio displays the latest 100 visible entries per document and mode. The
+bundle keeps up to 500 entries per author, document and mode. In **Usage &
+limits**, administrators can set **Assistant history retention** for the entire
+installation. Zero (default) disables age-based deletion. A value of 1 to 3650
+days immediately hides expired entries. An hourly job (`ai:history-cleanup`)
+permanently deletes them from `ai_panel_log`. This does not delete documents,
+assets, usage totals, theme proposals, backups or provider records.
 
 Security:
 
