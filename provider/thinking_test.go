@@ -34,7 +34,7 @@ func TestLocalModelsAnswerWithoutThinking(t *testing.T) {
 	for _, test := range []struct {
 		kind, thinking string
 		want           any
-	}{{"ollama", "", "none"}, {"ollama", "on", nil}, {"openai", "", nil}, {"openai", "off", "none"}} {
+	}{{"ollama", "", "none"}, {"ollama", "on", nil}, {"openai", "", nil}, {"openai", "low", "low"}, {"openai", "off", "none"}} {
 		if err := ask(test.kind, test.thinking); err != nil || len(efforts) != 1 || efforts[0] != test.want {
 			t.Errorf("%s/%q: effort = %v, %v", test.kind, test.thinking, efforts, err)
 		}
@@ -69,6 +69,20 @@ func TestAnswerTimeout(t *testing.T) {
 	} {
 		if got := AnswerTimeout(test.config, test.minimum); got != test.want {
 			t.Errorf("AnswerTimeout(%v, %s) = %s, want %s", test.config.Extra, test.minimum, got, test.want)
+		}
+	}
+}
+
+func TestOpenAIProfileAwaitsKey(t *testing.T) {
+	cfg := Config{Name: "text", Kind: "openai", BaseURL: "https://api.openai.com/v1"}
+	for _, key := range []string{"", "test"} {
+		cfg.APIKey = key
+		r, err := NewRegistry([]Config{cfg})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(r.Candidates(TaskGenerate)); (got == 1) != (key != "") {
+			t.Fatalf("unexpected candidate count %d", got)
 		}
 	}
 }

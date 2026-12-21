@@ -88,6 +88,9 @@ func providerList(stored []provider.Config, fromFile []fileProvider) []providerR
 	list := make([]providerResponse, 0, len(stored)+len(fromFile))
 	for _, item := range stored {
 		entry := toResponse(item)
+		if provider.AwaitingOpenAIKey(item) {
+			entry.Problem = "OpenAI API-Key fehlt"
+		}
 		if names[item.Name] {
 			entry.Problem = "wird durch den gleichnamigen Anbieter der Projektdatei ersetzt"
 		}

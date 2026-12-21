@@ -44,7 +44,7 @@ const (
 	ExtraMaxTokensField = "max_tokens_field" // max_tokens | max_completion_tokens | none
 	ExtraTemperature    = "temperature"      // number to force, or "omit" (reasoning models)
 	ExtraAnthropicVer   = "anthropic_version"
-	ExtraThinking       = "thinking"        // on | off (empty: off for local models, as delivered otherwise)
+	ExtraThinking       = "thinking"        // on | low | off (empty: off for local models, as delivered otherwise)
 	ExtraTimeout        = "timeout_seconds" // time limit of one answer, 10 to 900
 	// ExtraImageAPI (image.go) selects the image API style.
 )
@@ -250,6 +250,9 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	// takes most of the time and can use up all tokens, so it is off there.
 	thinking := strings.TrimSpace(config.Extra[ExtraThinking])
 	thinkingOff := thinking == "off" || thinking == "" && config.Kind == "ollama"
+	if thinking == "low" && config.Kind == "openai" {
+		payload["reasoning_effort"] = "low"
+	}
 	if thinkingOff {
 		payload["reasoning_effort"] = "none"
 	}

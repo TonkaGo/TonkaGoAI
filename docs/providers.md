@@ -56,7 +56,7 @@ For most templates, the key and model are sufficient. **Loading models** (`POST 
 | `max_tokens_field` | `max_tokens` (standard), `max_completion_tokens` (newer OpenAI models) or `none` |
 | `temperature` | fixed temperature (number) or `omit` for models that do not assume |
 | `timeout_seconds` | Time limit of a response, 10 to 900 seconds. Empty: 50 seconds, for local models (`ollama`) 180, in side construction at least 240 |
-| `thinking` | Reflecting on reasoning models: `on` or `off`. Empty: off for local models, because it takes most of the time and the tokens there |
+| `thinking` | Use `low` for low reasoning effort on compatible OpenAI models. Other options are `on` or `off`. Empty: off for local models, because it takes most of the time and the tokens there |
 | `anthropic_version` | Value of the `anthropic-version` header (standard `2023-06-01`) |
 | `image_api` | Image API for the `image` task: `openai` (standard), `gemini`, `chat` |
 
@@ -93,6 +93,8 @@ Developers can ship vendors with the project instead of creating it in the studi
 - For the same name, the file wins against the studio.
 - An incorrect entry only turns itself off, the reason is in the list. If the JSON is invalid, the whole file is ignored and the provider page shows the error.
 - Changes to the file apply from the next AI call. New environment variables need a restart.
+
+Profiles with an explicit https://api.openai.com/v1 URL and no API key stay out of task routing until a key is saved. Use separate profiles for text and image tasks.
 
 ## Storage & Security
 

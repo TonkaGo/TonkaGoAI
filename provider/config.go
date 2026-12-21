@@ -38,6 +38,12 @@ func SaveStoreConfig(cfg *StoreConfig) ([]byte, error) {
 	return json.Marshal(cfg)
 }
 
+// AwaitingOpenAIKey identifies saved profiles for the public OpenAI endpoint.
+func AwaitingOpenAIKey(c Config) bool {
+	u, err := url.Parse(strings.TrimSpace(c.BaseURL))
+	return err == nil && c.Kind == "openai" && strings.EqualFold(u.Hostname(), "api.openai.com") && strings.TrimSpace(c.APIKey) == ""
+}
+
 // Validate checks a single Config for common mistakes and returns a
 // human-readable error or nil. It is used by the admin API before
 // persisting a change.

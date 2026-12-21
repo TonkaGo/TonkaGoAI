@@ -70,6 +70,9 @@ func NewRegistry(configs []Config) (*Registry, error) {
 				return nil, fmt.Errorf("provider %q: unknown task %q", config.Name, task)
 			}
 		}
+		if AwaitingOpenAIKey(config) {
+			continue
+		}
 		registry.providers = append(registry.providers, config)
 	}
 	sort.SliceStable(registry.providers, func(i, j int) bool {

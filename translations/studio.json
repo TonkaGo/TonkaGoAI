@@ -1,4 +1,10 @@
 {
+  "Low": [
+    "Gering",
+    "Faible",
+    "Basso",
+    "Bajo"
+  ],
   "); without a provider, no AI action starts.": [
     "); ohne Anbieter startet keine KI-Aktion.",
     "); sans prestataire, aucune action d'IA ne commence.",
