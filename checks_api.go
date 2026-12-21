@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -154,109 +155,117 @@ func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site str
 		}
 	}
 
+	// Keep the cross-site target indexes above, but load content only for
+	// the selected site. Reuse the listing storage and retain one batch.
+	documents = slices.DeleteFunc(documents, func(doc bundle.Document) bool {
+		return (site != "" && doc.SiteKey != site) || doc.Type == bundle.DocumentTypeFolder
+	})
 	assetExists := map[int64]bool{}
-	for _, doc := range documents {
-		if (site != "" && doc.SiteKey != site) || doc.Type == bundle.DocumentTypeFolder {
-			continue
+	for chunk := range slices.Chunk(documents, bundle.EditableBatchSize) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		report.Scanned++
-		if doc.Type == bundle.DocumentTypeDocument && len(languages) > 1 {
-			present := map[string]bool{doc.Language: true}
-			if doc.TranslationGroupID != nil {
-				present = groupLanguages[*doc.TranslationGroupID]
+		fields := b.checkEditables(ctx, access, chunk)
+		for _, doc := range chunk {
+			if err := ctx.Err(); err != nil {
+				return nil, err
 			}
-			var missing []string
-			for _, code := range languages {
-				if !present[code] {
-					missing = append(missing, code)
+			report.Scanned++
+			if doc.Type == bundle.DocumentTypeDocument && len(languages) > 1 {
+				present := map[string]bool{doc.Language: true}
+				if doc.TranslationGroupID != nil {
+					present = groupLanguages[*doc.TranslationGroupID]
 				}
-			}
-			if len(missing) > 0 {
-				report.Findings = append(report.Findings, finding(doc, "hint", "translation_missing", "Keine verknüpfte Sprachversion für "+strings.Join(missing, ", ")+"."))
-			}
-		}
-		if doc.Type == bundle.DocumentTypeDocument || doc.Type == bundle.DocumentTypeSnippet {
-			if strings.TrimSpace(doc.SeoTitle) == "" {
-				f := finding(doc, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt.")
-				f.Fix = "seo_title"
-				report.Findings = append(report.Findings, f)
-			}
-			if strings.TrimSpace(doc.SeoDescription) == "" {
-				f := finding(doc, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt.")
-				f.Fix = "seo_description"
-				report.Findings = append(report.Findings, f)
-			}
-		}
-		if !doc.Published {
-			report.Findings = append(report.Findings, finding(doc, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."))
-		}
-
-		// Link documents pointing at unpublished documents.
-		if doc.Type == bundle.DocumentTypeLink && doc.LinkTarget != "" {
-			if parsed, perr := url.Parse(doc.LinkTarget); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
-				if !publishedPaths[parsed.Path] {
-					report.Findings = append(report.Findings, finding(doc, "error", "dead_link_target", "Linkziel "+parsed.Path+" ist nicht veröffentlicht oder fehlt."))
-				}
-			}
-			continue
-		}
-
-		// Editable contents: empty text editables + internal link targets.
-		editables, err := b.host.DocumentEditables(ctx, access, doc.ID)
-		if err != nil {
-			continue
-		}
-		for _, editable := range editables {
-			name, typ := editable.Name, editable.Type
-			payload := editable.Data
-			if typ == "image" {
-				// Broken image / missing alt text (accessibility).
-				raw, _ := json.Marshal(payload)
-				assetID, _ := payloadAssetID(raw)
-				if assetID > 0 {
-					exists, seen := assetExists[assetID]
-					if !seen {
-						asset, aerr := b.host.GetAsset(ctx, access, assetID)
-						exists = aerr != nil || asset != nil // unreadable ≠ missing
-						assetExists[assetID] = exists
-					}
-					if !exists {
-						report.Findings = append(report.Findings, finding(doc, "error", "broken_image", "Bild-Editable „"+name+"“ verweist auf fehlendes Asset "+fmt.Sprint(assetID)+"."))
+				var missing []string
+				for _, code := range languages {
+					if !present[code] {
+						missing = append(missing, code)
 					}
 				}
-				if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" && assetID > 0 {
-					f := finding(doc, "hint", "image_alt_missing", "Bild-Editable „"+name+"“ ohne Alt-Text (Barrierefreiheit).")
-					f.Fix, f.Field = "image_alt", name
+				if len(missing) > 0 {
+					report.Findings = append(report.Findings, finding(doc, "hint", "translation_missing", "Keine verknüpfte Sprachversion für "+strings.Join(missing, ", ")+"."))
+				}
+			}
+			if doc.Type == bundle.DocumentTypeDocument || doc.Type == bundle.DocumentTypeSnippet {
+				if strings.TrimSpace(doc.SeoTitle) == "" {
+					f := finding(doc, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt.")
+					f.Fix = "seo_title"
 					report.Findings = append(report.Findings, f)
 				}
+				if strings.TrimSpace(doc.SeoDescription) == "" {
+					f := finding(doc, "hint", "seo_description_missing", "Keine SEO-Beschreibung gesetzt.")
+					f.Fix = "seo_description"
+					report.Findings = append(report.Findings, f)
+				}
+			}
+			if !doc.Published {
+				report.Findings = append(report.Findings, finding(doc, "hint", "unpublished", "Nicht veröffentlicht (im Entwurf)."))
+			}
+
+			// Link documents pointing at unpublished documents.
+			if doc.Type == bundle.DocumentTypeLink && doc.LinkTarget != "" {
+				if parsed, perr := url.Parse(doc.LinkTarget); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
+					if !publishedPaths[parsed.Path] {
+						report.Findings = append(report.Findings, finding(doc, "error", "dead_link_target", "Linkziel "+parsed.Path+" ist nicht veröffentlicht oder fehlt."))
+					}
+				}
 				continue
 			}
-			if strings.HasPrefix(typ, "core/") || typ == "video" || typ == "link" {
-				continue
-			}
-			textValue, _ := payload["text"].(string)
-			plain := htmlToText(textValue)
-			if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
-				f := finding(doc, "warning", "empty_editable", "Leeres Editable „"+name+"“ (Typ "+typ+").")
-				f.Fix, f.Field = "text", name
-				report.Findings = append(report.Findings, f)
-			}
-			// Accessibility hint: more than one top-level heading in one body.
-			if strings.Count(textValue, "<h1") > 1 {
-				report.Findings = append(report.Findings, finding(doc, "hint", "multiple_h1", "Mehrere H1 im Editable „"+name+"“ (Barrierefreiheit)."))
-			}
-			for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
-				var target int64
-				if _, err := fmt.Sscan(m[1], &target); err != nil {
+
+			// Editable contents: empty text editables + internal link targets.
+			editables := fields[doc.ID]
+			for _, editable := range editables {
+				name, typ := editable.Name, editable.Type
+				payload := editable.Data
+				if typ == "image" {
+					// Broken image / missing alt text (accessibility).
+					raw, _ := json.Marshal(payload)
+					assetID, _ := payloadAssetID(raw)
+					if assetID > 0 {
+						exists, seen := assetExists[assetID]
+						if !seen {
+							asset, aerr := b.host.GetAsset(ctx, access, assetID)
+							exists = aerr != nil || asset != nil // unreadable ≠ missing
+							assetExists[assetID] = exists
+						}
+						if !exists {
+							report.Findings = append(report.Findings, finding(doc, "error", "broken_image", "Bild-Editable „"+name+"“ verweist auf fehlendes Asset "+fmt.Sprint(assetID)+"."))
+						}
+					}
+					if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" && assetID > 0 {
+						f := finding(doc, "hint", "image_alt_missing", "Bild-Editable „"+name+"“ ohne Alt-Text (Barrierefreiheit).")
+						f.Fix, f.Field = "image_alt", name
+						report.Findings = append(report.Findings, f)
+					}
 					continue
 				}
-				if !publishedByID[target] {
-					report.Findings = append(report.Findings, finding(doc, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument "+m[1]+" (Editable „"+name+"“)."))
+				if strings.HasPrefix(typ, "core/") || typ == "video" || typ == "link" {
+					continue
+				}
+				textValue, _ := payload["text"].(string)
+				plain := htmlToText(textValue)
+				if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
+					f := finding(doc, "warning", "empty_editable", "Leeres Editable „"+name+"“ (Typ "+typ+").")
+					f.Fix, f.Field = "text", name
+					report.Findings = append(report.Findings, f)
+				}
+				// Accessibility hint: more than one top-level heading in one body.
+				if strings.Count(textValue, "<h1") > 1 {
+					report.Findings = append(report.Findings, finding(doc, "hint", "multiple_h1", "Mehrere H1 im Editable „"+name+"“ (Barrierefreiheit)."))
+				}
+				for _, m := range internalLinkPattern.FindAllStringSubmatch(textValue, -1) {
+					var target int64
+					if _, err := fmt.Sscan(m[1], &target); err != nil {
+						continue
+					}
+					if !publishedByID[target] {
+						report.Findings = append(report.Findings, finding(doc, "error", "dead_internal_link", "Interner Link auf nicht veröffentlichtes Dokument "+m[1]+" (Editable „"+name+"“)."))
+					}
 				}
 			}
 		}
-	}
 
+	}
 	report.FinishedAt = time.Now()
 	return report, nil
 }
@@ -284,4 +293,35 @@ func payloadAssetID(data []byte) (int64, error) {
 		}
 	}
 	return 0, nil
+}
+
+// checkEditables retains per-document error isolation on legacy hosts
+// and when a bulk read fails. A missing entry in a successful batch
+// never triggers a second read.
+func (b *aiBundle) checkEditables(ctx context.Context, access bundle.Access, docs []bundle.Document) map[int64][]bundle.Editable {
+	ids := make([]int64, 0, len(docs))
+	for _, doc := range docs {
+		if doc.Type == bundle.DocumentTypeLink && doc.LinkTarget != "" {
+			continue
+		}
+		ids = append(ids, doc.ID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	if batch, ok := b.host.(bundle.EditableBatchHost); ok {
+		if rows, err := batch.DocumentEditablesBatch(ctx, access, ids); err == nil {
+			return rows
+		}
+	}
+	rows := make(map[int64][]bundle.Editable, len(ids))
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
+		if fields, err := b.host.DocumentEditables(ctx, access, id); err == nil {
+			rows[id] = fields
+		}
+	}
+	return rows
 }
