@@ -1,4 +1,5 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">data_usage</span><h2>{{ t "My AI consumption" }}</h2></header>
   <p class="hint">{{ t "Every successful call from an AI provider is counted, with the tokens from the provider's response (otherwise estimated: about 4 characters per token)." }}</p>
@@ -8,7 +9,7 @@
 
 <section class="studio-card" id="usage-admin" hidden>
   <header><span class="material-symbol" aria-hidden="true">group</span><h2>{{ t "Consumption of all users (this month)" }}</h2></header>
-  <table class="provider-table">
+  <table data-studio-grid class="provider-table">
     <thead><tr><th>{{ t "User" }}</th><th>{{ t "Requests" }}</th><th>{{ t "Tokens" }}</th><th>{{ t "Images" }}</th><th>{{ t "Tokens by Function" }}</th></tr></thead>
     <tbody id="usage-month"></tbody>
   </table>

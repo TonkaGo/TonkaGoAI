@@ -1,12 +1,13 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>{{ t "Page check" }}</h2></header>
   <p class="hint">{{ t "Checking the website for errors: dead internal links, missing SEO titles and descriptions, old texts, empty text edits, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, either itself or with AI." }}</p>
   <div class="plugin-actions">
-    <label>{{ t "Site" }} <select id="checks-site"><option value="">{{ t "All accessible sites" }}</option></select></label>
+    <label>{{ t "Site" }} <select id="checks-site" data-studio-filter="{{ t "Site" }}"><option value="">{{ t "All accessible sites" }}</option></select></label>
     <button type="button" id="btn-run-checks" class="primary">{{ t "Start check" }}</button>
     <label class="checks-filter">{{ t "Show" }}
-      <select id="checks-filter">
+      <select id="checks-filter" data-studio-filter="{{ t "Show" }}">
         <option value="">{{ t "All findings" }}</option>
         <option value="fixable">{{ t "only supplementary" }}</option>
         <option value="error">{{ t "only errors" }}</option>
@@ -17,8 +18,8 @@
   </div>
   <div id="checks-result" class="plugin-stack" hidden>
     <p id="checks-summary"></p>
-    <table class="grid-table" id="checks-table">
-      <thead><tr><th>{{ t "Page" }}</th><th>{{ t "Language" }}</th><th>{{ t "Severity" }}</th><th>{{ t "Finding" }}</th><th>{{ t "Action" }}</th></tr></thead>
+    <table data-studio-grid class="grid-table" id="checks-table">
+      <thead><tr><th>{{ t "Page" }}</th><th>{{ t "Language" }}</th><th>{{ t "Severity" }}</th><th>{{ t "Finding" }}</th><th data-actions>{{ t "Action" }}</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
