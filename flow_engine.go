@@ -145,7 +145,7 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 		state.steps = append(state.steps, runStep{Node: root.ID, Type: root.Type, Name: root.Name, Status: "ok", Port: automation.PortMain, Output: previewValue(trigger)})
 		if err := state.follow(ctx, root.ID, automation.PortMain); err != nil && !errors.Is(err, errStopRun) {
 			state.status = "error"
-			state.message = err.Error()
+			state.message = failureLabel(ctx, err, operationFailed)
 		}
 	}
 	if state.failed && state.status == "ok" {
@@ -254,9 +254,9 @@ func (s *runState) visit(ctx context.Context, id string) error {
 	}
 	if err != nil {
 		step.Status = "error"
-		step.Message = err.Error()
+		step.Message = failureLabel(ctx, err, operationFailed)
 		s.log(step)
-		nodes[node.ID] = map[string]any{"error": err.Error()}
+		nodes[node.ID] = map[string]any{"error": step.Message}
 		if targets := s.graph.Outgoing(id, automation.PortError); len(targets) > 0 {
 			s.failed = true
 			return s.follow(ctx, id, automation.PortError)

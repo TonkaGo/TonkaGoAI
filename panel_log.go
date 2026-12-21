@@ -121,13 +121,18 @@ func (b *aiBundle) panelHistory(w http.ResponseWriter, r *http.Request, panel st
 	ctx := r.Context()
 	// The history is as visible as the page itself.
 	if _, err := b.loadDocument(ctx, access, id); err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	rows, err := b.panelRows(ctx, panel, id)
 	if err != nil {
-		actionError(w, err)
+		actionError(w, r, err)
 		return
+	}
+	for i := range rows {
+		if rows[i].Failed {
+			rows[i].Answer = bundle.Translator(r)(operationFailed)
+		}
 	}
 	names := b.userNames(ctx)
 	writeJSON(w, http.StatusOK, map[string]any{"messages": panelMessages(rows,

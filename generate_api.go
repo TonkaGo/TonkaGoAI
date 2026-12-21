@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"strings"
 
@@ -82,7 +81,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		MaxTokens:   1200,
 	})
 	if err != nil {
-		http.Error(w, i18n.Format(bundle.Translator(r)("Generation failed: {reason}"), map[string]any{"reason": err}), http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed)), http.StatusInternalServerError)
 		return
 	}
 

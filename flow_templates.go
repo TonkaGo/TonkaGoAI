@@ -26,7 +26,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	answer, err := b.completeWithin(r.Context(), provider.TaskAutomate, automation.DraftSystemPrompt(), "Aufgabe:\n"+textutil.TruncateRunes(req.Prompt, 4000), 3000, pageBuilderTimeout)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusBadGateway)
 		return
 	}
 	raw, err := firstJSONObject(answer)

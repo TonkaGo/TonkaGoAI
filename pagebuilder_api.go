@@ -178,7 +178,7 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, err.Error())
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Not found."))
 		return
 	}
 	if doc.Type != "document" && doc.Type != "snippet" {
@@ -193,7 +193,7 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 	importer := b.newImageImporter(access, req, orDefault(req.Language, doc.Language))
 	catalog := pageBuilderCatalog(req.Bricks, allowed, importer.offers(mediaImage), importer.offers(mediaVideo))
 	if importer != nil && importer.videoHost != nil && !importer.offers(mediaVideo) {
-		req.videoProblem = orDefault(strings.Join(importer.sourceProblems(), "; "), "keine Quelle für Videos eingerichtet (config/ai/media-sources.json)")
+		req.videoProblem = bundle.Translator(r)(providerFailed)
 	}
 	if len(catalog) == 0 {
 		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Blocks are not allowed in this area."))
@@ -207,7 +207,7 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 	}
 	editables, err := load(r.Context(), access, doc.ID)
 	if err != nil {
-		actionError(w, fmt.Errorf("Editables laden: %w", err))
+		actionError(w, r, fmt.Errorf("Editables laden: %w", err))
 		return
 	}
 	current := pageBuilderAreaBricks(editables, req.Area)
@@ -221,8 +221,8 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 
 	raw, err := b.completeWithin(r.Context(), provider.TaskGenerate, pageBuilderSystemPrompt, pageBuilderPrompt(req, doc, catalog, current, editables, limit), 4000, pageBuilderTimeout)
 	if err != nil {
-		record(err.Error(), true)
-		actionError(w, err)
+		record(operationFailed, true)
+		actionError(w, r, err)
 		return
 	}
 	answer, err := parsePageBuilderAnswer(raw)
@@ -267,8 +267,8 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 		}
 		editables = pageBuilderReplaceArea(editables, req.Area, bricks)
 		if err := save(r.Context(), access, doc.ID, editables); err != nil {
-			record("Entwurf speichern: "+err.Error(), true)
-			actionError(w, fmt.Errorf("Entwurf speichern: %w", err))
+			record(operationFailed, true)
+			actionError(w, r, fmt.Errorf("Entwurf speichern: %w", err))
 			return
 		}
 	}

@@ -58,6 +58,9 @@ func scanFlow(row rowScanner) (automationFlow, error) {
 		f.Graph = automation.LegacyGraph(f.TriggerType, f.TriggerData, f.Steps)
 	}
 	f.Issue = automation.ValidateGraph(f.Graph)
+	if f.LastStatus == "error" || f.LastStatus == "warning" {
+		f.LastMessage = operationFailed
+	}
 	return f, nil
 }
 

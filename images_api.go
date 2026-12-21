@@ -189,12 +189,12 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access 
 		source, _, _, err = host.ImageForEdit(ctx, access, req.AssetID, imaging.WorkSide)
 	}
 	if err != nil {
-		imageError(w, http.StatusUnprocessableEntity, err.Error())
+		imageError(w, http.StatusUnprocessableEntity, bundle.Translator(r)(failureLabel(ctx, err, "Check the image and selection.")))
 		return
 	}
 	base, err := imaging.DecodeImage(source)
 	if err != nil {
-		imageError(w, http.StatusUnprocessableEntity, err.Error())
+		imageError(w, http.StatusUnprocessableEntity, bundle.Translator(r)(failureLabel(ctx, err, "Check the image and selection.")))
 		return
 	}
 
@@ -214,7 +214,7 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access 
 		case errors.Is(err, imaging.ErrEmptyMask):
 			mask = nil
 		case err != nil:
-			imageError(w, http.StatusBadRequest, err.Error())
+			imageError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 			return
 		default:
 			small := imaging.ScaleAlpha(mask, inputW, inputH)
@@ -237,9 +237,9 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access 
 	defer cancel()
 	client := provider.NewHTTPClient(0)
 	var (
-		answer   provider.ImageResult
-		used     string
-		failures []string
+		answer  provider.ImageResult
+		used    string
+		failure = providerFailed
 	)
 	for _, cfg := range candidates {
 		if ctx.Err() != nil {
@@ -250,17 +250,13 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access 
 			answer, used = result, cfg.Name
 			break
 		}
+		failure = failureLabel(ctx, cerr, providerFailed)
 		if errors.Is(cerr, provider.ErrLimitReached) {
-			failures = []string{cerr.Error()}
 			break
 		}
-		failures = append(failures, cerr.Error())
 	}
 	if used == "" {
-		if len(failures) == 0 {
-			failures = append(failures, "Zeitlimit erreicht")
-		}
-		imageError(w, http.StatusBadGateway, truncate(strings.Join(failures, " | "), 600))
+		imageError(w, http.StatusBadGateway, bundle.Translator(r)(failure))
 		return
 	}
 	result, err := imaging.DecodeImage(answer.Data)
@@ -364,7 +360,7 @@ func (b *aiBundle) applyImage(w http.ResponseWriter, r *http.Request, access bun
 	}
 	asset, err := host.SaveImageVersion(ctx, access, req.AssetID, data)
 	if err != nil {
-		imageError(w, http.StatusUnprocessableEntity, i18n.Format(bundle.Translator(r)("Could not save: {reason}"), map[string]any{"reason": err.Error()}))
+		imageError(w, http.StatusUnprocessableEntity, i18n.Format(bundle.Translator(r)("Could not save: {reason}"), map[string]any{"reason": bundle.Translator(r)(failureLabel(ctx, err, operationFailed))}))
 		return
 	}
 	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE token=$1`, req.Token)
