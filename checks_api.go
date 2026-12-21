@@ -160,12 +160,15 @@ func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site str
 	documents = slices.DeleteFunc(documents, func(doc bundle.Document) bool {
 		return (site != "" && doc.SiteKey != site) || doc.Type == bundle.DocumentTypeFolder
 	})
-	assetExists := map[int64]bool{}
+	missingAssets := map[int64]bool{}
 	for chunk := range slices.Chunk(documents, bundle.EditableBatchSize) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		fields := b.checkEditables(ctx, access, chunk)
+		if err := b.checkAssets(ctx, access, chunk, fields, missingAssets); err != nil {
+			return nil, err
+		}
 		for _, doc := range chunk {
 			if err := ctx.Err(); err != nil {
 				return nil, err
@@ -219,18 +222,9 @@ func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site str
 				payload := editable.Data
 				if typ == "image" {
 					// Broken image / missing alt text (accessibility).
-					raw, _ := json.Marshal(payload)
-					assetID, _ := payloadAssetID(raw)
-					if assetID > 0 {
-						exists, seen := assetExists[assetID]
-						if !seen {
-							asset, aerr := b.host.GetAsset(ctx, access, assetID)
-							exists = aerr != nil || asset != nil // unreadable ≠ missing
-							assetExists[assetID] = exists
-						}
-						if !exists {
-							report.Findings = append(report.Findings, finding(doc, "error", "broken_image", "Bild-Editable „"+name+"“ verweist auf fehlendes Asset "+fmt.Sprint(assetID)+"."))
-						}
+					assetID := payloadAssetID(payload)
+					if assetID > 0 && missingAssets[assetID] {
+						report.Findings = append(report.Findings, finding(doc, "error", "broken_image", "Bild-Editable „"+name+"“ verweist auf fehlendes Asset "+fmt.Sprint(assetID)+"."))
 					}
 					if alt, _ := payload["alt"].(string); strings.TrimSpace(alt) == "" && assetID > 0 {
 						f := finding(doc, "hint", "image_alt_missing", "Bild-Editable „"+name+"“ ohne Alt-Text (Barrierefreiheit).")
@@ -272,27 +266,29 @@ func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site str
 
 // payloadAssetID extracts the asset reference of an image editable
 // payload ({"asset_id":123} or {"id":123}); 0 when absent.
-func payloadAssetID(data []byte) (int64, error) {
-	var payload map[string]any
-	if err := json.Unmarshal(data, &payload); err != nil {
-		return 0, err
-	}
+func payloadAssetID(payload map[string]any) int64 {
 	for _, key := range []string{"asset_id", "id", "assetId"} {
 		if v, ok := payload[key]; ok {
 			switch n := v.(type) {
 			case float64:
-				return int64(n), nil
+				return int64(n)
+			case int:
+				return int64(n)
+			case json.Number:
+				if id, err := n.Int64(); err == nil {
+					return id
+				}
 			case int64:
-				return n, nil
+				return n
 			case string:
 				var id int64
 				if _, err := fmt.Sscan(n, &id); err == nil {
-					return id, nil
+					return id
 				}
 			}
 		}
 	}
-	return 0, nil
+	return 0
 }
 
 // checkEditables retains per-document error isolation on legacy hosts
@@ -324,4 +320,46 @@ func (b *aiBundle) checkEditables(ctx context.Context, access bundle.Access, doc
 		}
 	}
 	return rows
+}
+
+// checkAssets checks each referenced ID once per report. Unknown and denied
+// references never produce a broken-image finding.
+func (b *aiBundle) checkAssets(ctx context.Context, access bundle.Access, docs []bundle.Document, fields map[int64][]bundle.Editable, missing map[int64]bool) error {
+	var ids []int64
+	for _, doc := range docs {
+		for _, field := range fields[doc.ID] {
+			if field.Type != "image" {
+				continue
+			}
+			id := payloadAssetID(field.Data)
+			if _, seen := missing[id]; id > 0 && !seen {
+				missing[id] = false
+				ids = append(ids, id)
+			}
+		}
+	}
+	batch, ok := b.host.(bundle.AssetCheckHost)
+	for chunk := range slices.Chunk(ids, bundle.AssetCheckBatchSize) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if ok {
+			if results, err := batch.AssetAvailability(ctx, access, chunk); err == nil {
+				for _, id := range chunk {
+					available, known := results[id]
+					missing[id] = known && !available
+				}
+				continue
+			}
+		}
+		// Older hosts and failed batches keep the single-read behavior.
+		for _, id := range chunk {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			asset, err := b.host.GetAsset(ctx, access, id)
+			missing[id] = err == nil && asset == nil
+		}
+	}
+	return ctx.Err()
 }

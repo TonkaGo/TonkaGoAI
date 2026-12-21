@@ -75,3 +75,9 @@ Page checks, the site picker, language-version lookup and translation status use
 The page check reads up to 100 documents at a time, after selecting the requested site. Folders and links with a target require no editable reads. Visible cross-site link targets remain available for validation. Saved draft fields take precedence over the entire published set. The report preserves document order and the existing checks and fixes.
 
 If the host lacks the optional batch interface or a batch read fails, the check falls back to the individual reads for that group. Missing entries in a successful batch are skipped. Cancelling a check stops further reads. Applying a correction still uses the normal individual write and permission checks.
+
+## Image reference checks
+
+The check groups up to 100 distinct asset IDs per request and reuses results only within the current report. The caller's document access and site selection determine which references enter the check. Asset folder permissions determine readability. Only confirmed missing records trigger `broken_image`. A missing alternative text is evaluated separately for each placement, even when several pages reference the same image.
+
+If the host lacks `bundle.AssetCheckHost` or a batch fails, the checker falls back to individual lookups for that group. Cancellation stops further reads. Suggested alternative text still uses the existing authorized metadata lookup. The check does not download image data or verify storage integrity.
