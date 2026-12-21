@@ -9,11 +9,15 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/textproto"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/tonkago/tonkago/bundle/outbound"
+	"golang.org/x/net/publicsuffix"
 )
 
 // TaskImage routes image editing. Only providers explicitly assigned to
@@ -203,8 +207,29 @@ func writePNGPart(form *multipart.Writer, field, filename string, data []byte) e
 	return err
 }
 
-// fetchImage loads an image URL a provider answered with. Only https
-// URLs on the provider's own host (or a subdomain of it) are fetched.
+// Related public CDN hosts must share a registrable domain, including
+// private suffix boundaries. A configured local origin grants no sibling access.
+func publicImageHost(base, target *url.URL) bool {
+	if base == nil || target == nil || target.User != nil || target.Scheme != "https" ||
+		(target.Port() != "" && target.Port() != "443") {
+		return false
+	}
+	domain := func(u *url.URL) string {
+		host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+		if outbound.BlockedHost(host) || net.ParseIP(host) != nil {
+			return ""
+		}
+		name, err := publicsuffix.EffectiveTLDPlusOne(host)
+		if err != nil {
+			return ""
+		}
+		return name
+	}
+	root := domain(base)
+	return root != "" && root == domain(target)
+}
+
+// fetchImage permits the configured origin or a related public HTTPS host.
 func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) (ImageResult, error) {
 	if data, mimeType, ok := parseDataURL(raw); ok {
 		return ImageResult{Data: data, MimeType: mimeType}, nil
@@ -214,16 +239,26 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 		return ImageResult{}, fmt.Errorf("ungültige Bild-URL")
 	}
 	base, _ := url.Parse(baseURL(config))
-	sameHost := base != nil && (target.Hostname() == base.Hostname() || strings.HasSuffix(target.Hostname(), "."+registrableHost(base.Hostname())))
-	providerHTTP := base != nil && base.Scheme == "http" && target.Scheme == "http"
-	if !sameHost || (target.Scheme != "https" && !providerHTTP) {
-		return ImageResult{}, fmt.Errorf("Bild-URL liegt nicht beim Anbieter (%s)", target.Hostname())
+	client := c.clientFor(ctx)
+	if !outbound.SameOrigin(base, target) {
+		if !publicImageHost(base, target) {
+			return ImageResult{}, fmt.Errorf("Bild-URL liegt nicht beim Anbieter (%s)", target.Hostname())
+		}
+		client = outbound.PublicClient(client.Timeout)
+		checkPublic := client.CheckRedirect
+		client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+			if !publicImageHost(base, next.URL) {
+				return errors.New("image redirect outside provider domain")
+			}
+			return checkPublic(next, via)
+		}
+		defer client.CloseIdleConnections()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		return ImageResult{}, err
 	}
-	resp, err := c.clientFor(ctx).Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return ImageResult{}, err
 	}
@@ -236,15 +271,6 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 		return ImageResult{}, err
 	}
 	return ImageResult{Data: data, MimeType: http.DetectContentType(data)}, nil
-}
-
-// registrableHost keeps the last two labels (api.openai.com → openai.com).
-func registrableHost(host string) string {
-	parts := strings.Split(host, ".")
-	if len(parts) <= 2 {
-		return host
-	}
-	return strings.Join(parts[len(parts)-2:], ".")
 }
 
 // --- Gemini native: generateContent -------------------------------------

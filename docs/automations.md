@@ -167,7 +167,23 @@ The last user to save a flow becomes its owner. Only the owner and administrator
 
 A flow cannot trigger itself. Changes from another flow only trigger a run when explicitly enabled. Chains stop at depth three. Validation rejects operations on users, roles, permissions, credentials, settings and plugins.
 
-HTTP nodes support HTTP and HTTPS with an allowlist of methods, a 20-second timeout, up to five redirects and a 256 KB response limit. The client checks the resolved IP at connection time and blocks internal destinations by default. Only administrators can allow internal destinations.
+HTTP nodes support HTTP and HTTPS with an allowlist of methods, a 20-second
+timeout, at most five requests in a redirect chain and a 256 KiB response
+limit. Public calls check the resolved IP immediately before connecting.
+An incoming webhook does not itself grant access to private services.
+
+- Only an administrator may enable internal destinations. Set `allow_private`
+  explicitly on the HTTP node. Expressions cannot enable that permission.
+- For internal calls and calls with custom headers, configure a fixed origin
+  (scheme, hostname and port). Expressions may fill the path and query, as
+  in `https://service.example/orders/{{trigger.id}}`. Review existing nodes
+  that construct the entire URL dynamically before upgrading.
+- Internal calls, custom headers and non-GET methods require redirects to
+  stay on the original origin. Configure the final service address directly.
+  Anonymous public GET redirects may change host but cannot downgrade HTTPS.
+  Put credentials in dedicated headers, never in the URL.
+- The flow still runs under its owner's current permissions. Changes to
+  permissions apply independently of these network restrictions.
 
 Webhooks accept POST requests up to 256 KB. Each flow has a unique token of at least 32 characters. The service compares tokens in constant time and assigns a new token when copying a flow.
 

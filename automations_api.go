@@ -1,27 +1,25 @@
 package tonkagoai
 
 import (
-	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tonkago/tonkago/i18n"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/bundle/outbound"
+	"github.com/tonkago/tonkago/i18n"
 )
 
 // Automations API (behind the plugin guard: session, CSRF, ai.manage):
@@ -556,7 +554,7 @@ var allowedHTTPMethods = map[string]bool{"GET": true, "POST": true, "PUT": true,
 func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p map[string]string) (map[string]any, error) {
 	target := strings.TrimSpace(p["url"])
 	parsed, err := url.Parse(target)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil {
 		return nil, fmt.Errorf("URL muss mit http:// oder https:// beginnen")
 	}
 	method := strings.ToUpper(textutil.FirstNonEmpty(p["method"], http.MethodGet))
@@ -567,7 +565,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 	if allowPrivate && !access.IsAdmin() {
 		return nil, fmt.Errorf("interne Ziele dürfen nur Admins erlauben")
 	}
-	if !allowPrivate && isBlockedHost(parsed.Hostname()) {
+	if !allowPrivate && outbound.BlockedHost(parsed.Hostname()) {
 		return nil, fmt.Errorf("Ziel %q ist nicht öffentlich", parsed.Hostname())
 	}
 	var body io.Reader
@@ -598,7 +596,14 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 		}
 	}
 	req.Header.Set("User-Agent", "TonkaGoAI-Automation/1.0")
-	client := safeHTTPClient(allowPrivate)
+	client := outbound.PublicClient(20 * time.Second)
+	if allowPrivate {
+		client.Transport = &http.Transport{TLSHandshakeTimeout: 10 * time.Second, IdleConnTimeout: 30 * time.Second}
+	}
+	if allowPrivate || headerCount > 0 || method != http.MethodGet {
+		client.CheckRedirect = outbound.SameOriginRedirect
+	}
+	defer client.CloseIdleConnections()
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -617,97 +622,20 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 	return out, nil
 }
 
-func safeHTTPClient(allowPrivate bool) *http.Client {
-	dialer := &net.Dialer{Timeout: 10 * time.Second}
-	if !allowPrivate {
-		dialer.Control = func(network, address string, _ syscall.RawConn) error {
-			host, _, err := net.SplitHostPort(address)
-			if err != nil {
-				return err
-			}
-			if ip := net.ParseIP(host); ip == nil || blockedIP(ip) {
-				return fmt.Errorf("Ziel %s ist nicht öffentlich", host)
-			}
-			return nil
-		}
+// Private access must be a literal administrator choice. Template values can
+// fill paths and queries, but cannot select a private or credentialed origin.
+func checkHTTPOrigin(template, resolved map[string]string) error {
+	private := resolved["allow_private"] == "true"
+	if private && template["allow_private"] != "true" {
+		return errors.New("private access requires an explicit setting")
 	}
-	return &http.Client{
-		Timeout: 20 * time.Second,
-		Transport: &http.Transport{
-			DialContext:         dialer.DialContext,
-			Proxy:               nil,
-			TLSHandshakeTimeout: 10 * time.Second,
-		},
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 5 {
-				return fmt.Errorf("zu viele Weiterleitungen")
-			}
-			if !allowPrivate && isBlockedHost(req.URL.Hostname()) {
-				return fmt.Errorf("Weiterleitung auf internes Ziel %q", req.URL.Hostname())
-			}
-			return nil
-		},
-	}
-}
-
-// blockedNets are special ranges the net package does not classify.
-var blockedNets = func() []*net.IPNet {
-	var nets []*net.IPNet
-	for _, cidr := range []string{
-		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4",
-		"64:ff9b:1::/48", // local NAT64
-		"2001::/32",      // Teredo
-		"fec0::/10",      // old site-local addresses
-	} {
-		_, block, err := net.ParseCIDR(cidr)
-		if err != nil {
-			panic(err)
-		}
-		nets = append(nets, block)
-	}
-	return nets
-}()
-
-// embeddedIPv4 returns the IPv4 address an address stands for: mapped
-// (::ffff:a.b.c.d), compatible (::a.b.c.d), NAT64 (64:ff9b::/96) and
-// 6to4 (2002::/16). A translating network routes them to that address.
-func embeddedIPv4(ip net.IP) net.IP {
-	if v4 := ip.To4(); v4 != nil {
-		return v4
-	}
-	v6 := ip.To16()
-	switch {
-	case v6 == nil:
+	if !private && strings.TrimSpace(template["headers"]) == "" {
 		return nil
-	case bytes.Equal(v6[:12], make([]byte, 12)),
-		bytes.Equal(v6[:12], []byte{0, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0}):
-		return v6[12:16]
-	case v6[0] == 0x20 && v6[1] == 0x02:
-		return v6[2:6]
+	}
+	base, err := url.Parse(strings.TrimSpace(template["url"]))
+	target, parseErr := url.Parse(strings.TrimSpace(resolved["url"]))
+	if err != nil || parseErr != nil || !outbound.SameOrigin(base, target) {
+		return errors.New("a fixed HTTP origin is required")
 	}
 	return nil
-}
-
-func blockedIP(ip net.IP) bool {
-	if v4 := embeddedIPv4(ip); v4 != nil {
-		ip = v4
-	}
-	for _, block := range blockedNets {
-		if block.Contains(ip) {
-			return true
-		}
-	}
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast()
-}
-
-func isBlockedHost(host string) bool {
-	host = strings.ToLower(strings.TrimSpace(host))
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		return blockedIP(ip)
-	}
-	return false
 }

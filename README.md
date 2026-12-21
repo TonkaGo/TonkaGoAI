@@ -195,3 +195,10 @@ History is private by default. Manage individual exchanges under **AI → Usage
 & limits**. Administrators can set a retention period there. Apply migration
 `910011` and install the updated Studio catalog when upgrading. See
 [sharing and retention](docs/assistant.md#private-and-shared-history).
+
+## Outbound HTTP policy
+
+Use a matching Core checkout that includes `bundle/outbound`. Review
+[provider endpoints](docs/providers.md#outbound-connections) and
+[HTTP automation nodes](docs/automations.md) when upgrading. In particular,
+internal nodes and requests with custom headers require a fixed origin.
