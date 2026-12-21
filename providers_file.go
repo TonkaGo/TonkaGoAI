@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 )
 
@@ -126,9 +127,9 @@ func (e fileEntry) config() (provider.Config, error) {
 				continue
 			}
 			found = true
-			cfg.Kind = firstNonEmpty(cfg.Kind, preset.Kind)
-			cfg.BaseURL = firstNonEmpty(cfg.BaseURL, preset.BaseURL)
-			cfg.Model = firstNonEmpty(cfg.Model, preset.Model)
+			cfg.Kind = textutil.FirstNonEmpty(cfg.Kind, preset.Kind)
+			cfg.BaseURL = textutil.FirstNonEmpty(cfg.BaseURL, preset.BaseURL)
+			cfg.Model = textutil.FirstNonEmpty(cfg.Model, preset.Model)
 			if cfg.Tasks == nil {
 				cfg.Tasks = preset.Tasks
 			}

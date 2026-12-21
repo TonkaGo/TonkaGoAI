@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -132,7 +134,7 @@ func (b *aiBundle) fixValue(ctx context.Context, access bundle.Access, doc bundl
 			return alt, editable.Type == "image"
 		}
 		text, _ := editable.Data["text"].(string)
-		return htmlToText(text), isTextEditable(editable.Type)
+		return textutil.HTMLToText(text), isTextEditable(editable.Type)
 	}
 	return "", false
 }
@@ -166,7 +168,7 @@ func (b *aiBundle) serveCheckVersions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"versions":    out,
 		"max_length":  fixLimits[req.Fix],
-		"can_suggest": hasAI(access, permContent),
+		"can_suggest": permissions.Has(access, permissions.Content),
 	})
 }
 
@@ -185,9 +187,9 @@ func (b *aiBundle) pageContext(ctx context.Context, access bundle.Access, doc bu
 		for _, editable := range editables {
 			collectTexts(editable.Data, &texts)
 		}
-		parts = append(parts, "Inhalt: "+htmlToText(strings.Join(texts, "\n")))
+		parts = append(parts, "Inhalt: "+textutil.HTMLToText(strings.Join(texts, "\n")))
 	}
-	return truncateRunes(strings.Join(parts, "\n"), 6000)
+	return textutil.TruncateRunes(strings.Join(parts, "\n"), 6000)
 }
 
 // imageContext describes the image of an editable for an alt text.
@@ -228,7 +230,7 @@ func fixPrompt(fix, language, page, image, hint string) (string, int) {
 		task = "Schreibe einen passenden, kurzen Text (2–4 Sätze) für den leeren Inhaltsbereich dieser Seite. Nur Fließtext, kein Markdown."
 	}
 	if hint = strings.TrimSpace(hint); hint != "" {
-		task += "\nHinweis der Redaktion: " + truncateRunes(hint, 500)
+		task += "\nHinweis der Redaktion: " + textutil.TruncateRunes(hint, 500)
 	}
 	prompt := task + "\nSprache der Antwort: " + language + ". Antworte nur mit dem Text, ohne Anführungszeichen.\n\n" + page
 	tokens := 200
@@ -240,7 +242,7 @@ func fixPrompt(fix, language, page, image, hint string) (string, int) {
 
 // cleanSuggestion trims an AI answer to the fix limit.
 func cleanSuggestion(fix, answer string) string {
-	answer = strings.TrimSpace(htmlToText(answer))
+	answer = strings.TrimSpace(textutil.HTMLToText(answer))
 	answer = strings.TrimSpace(strings.Trim(answer, "\"„“”'"))
 	limit := fixLimits[fix]
 	if utf8.RuneCountInString(answer) > limit {
@@ -261,11 +263,11 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return
 	}
-	if !hasAI(access, permContent) {
-		writeActionError(w, http.StatusForbidden, "KI-Vorschläge brauchen das Recht „"+permissionLabel(permContent)+"“.")
+	if !permissions.Has(access, permissions.Content) {
+		writeActionError(w, http.StatusForbidden, "KI-Vorschläge brauchen das Recht „"+permissionLabel(permissions.Content)+"“.")
 		return
 	}
-	ctx := b.withMeter(r.Context(), access, featureOf(permContent))
+	ctx := b.withMeter(r.Context(), access, permissions.Feature(permissions.Content))
 	versions, err := b.languageVersions(ctx, access, req.DocumentID)
 	if err != nil {
 		writeActionError(w, http.StatusNotFound, err.Error())
@@ -394,7 +396,7 @@ func (b *aiBundle) applyFix(ctx context.Context, access bundle.Access, doc bundl
 			data["alt"] = value
 		case fix == fixText && isTextEditable(editable.Type):
 			if editable.Type == "wysiwyg" {
-				data["text"] = textToHTML(value)
+				data["text"] = textutil.TextToHTML(value)
 			} else {
 				data["text"] = value
 			}

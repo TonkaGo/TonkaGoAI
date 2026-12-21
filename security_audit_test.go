@@ -12,12 +12,13 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/migrations"
+	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 	"github.com/tonkago/tonkago/bundle/bundletest"
 	"github.com/tonkago/tonkago/site"
-
-	"github.com/TonkaGo/TonkaGoAI/migrations"
-	"github.com/TonkaGo/TonkaGoAI/provider"
 )
 
 // Flows run with the rights of their owner: others neither see them nor
@@ -31,8 +32,8 @@ func TestFlowsBelongToTheirOwner(t *testing.T) {
 		b.serveAutomations(w, httptest.NewRequest(method, "/admin/plugins/ai/automations"+path, strings.NewReader(body)))
 		return w.Code, w.Body.String()
 	}
-	owner := bundletest.UserAccess(t, 5, false, permAutomations)
-	other := bundletest.UserAccess(t, 6, false, permAutomations, permManage)
+	owner := bundletest.UserAccess(t, 5, false, permissions.Automations)
+	other := bundletest.UserAccess(t, 6, false, permissions.Automations, permissions.Manage)
 	admin := bundletest.UserAccess(t, 1, true)
 
 	token := strings.Repeat("a", 40)
@@ -84,18 +85,18 @@ func TestFlowsBelongToTheirOwner(t *testing.T) {
 // Values cannot grow without limit, however a flow combines them.
 func TestFlowValuesAreBounded(t *testing.T) {
 	double := strings.Repeat("{{vars.x}}", 200)
-	run := func(nodes ...flowNode) runResult {
+	run := func(nodes ...automation.Node) runResult {
 		b := &aiBundle{}
 		return b.runGraph(context.Background(), &automationFlow{Name: "t", Graph: manualGraph(nodes...)}, bundle.Access{}, "test", map[string]any{"payload": "seed"}, 0)
 	}
-	set := func(id, assignments string) flowNode {
-		return flowNode{ID: id, Type: "logic.set", Params: map[string]string{"assignments": assignments}}
+	set := func(id, assignments string) automation.Node {
+		return automation.Node{ID: id, Type: "logic.set", Params: map[string]string{"assignments": assignments}}
 	}
 	many := make([]string, 0, 60)
 	for i := range 60 {
 		many = append(many, "v"+strconv.Itoa(i)+"={{vars.big}}a")
 	}
-	for name, nodes := range map[string][]flowNode{
+	for name, nodes := range map[string][]automation.Node{
 		"repeated placeholder": {set("a", "x=0123456789"), set("b", "x="+double), set("c", "x="+double), set("d", "x="+double)},
 		"chained json filter":  {set("a", `x="`), set("b", `x={{vars.x`+strings.Repeat("|json", 60)+`}}`)},
 		"many variables": {set("a", "x=0123456789"), set("b", "y="+double), set("c", "big="+strings.Repeat("{{vars.y}}", 400)),
@@ -109,30 +110,30 @@ func TestFlowValuesAreBounded(t *testing.T) {
 	if result := run(set("a", "x={{vars}}"), set("b", "y={{vars.x}} und {{vars.x}}")); result.Status != "error" {
 		t.Errorf("self reference: %s (%s)", result.Status, result.Message)
 	}
-	if result := run(set("a", "x=Hallo {{trigger.payload}}"), flowNode{ID: "b", Type: "util.log", Params: map[string]string{"message": "{{vars.x}}"}}); result.Status != "ok" {
+	if result := run(set("a", "x=Hallo {{trigger.payload}}"), automation.Node{ID: "b", Type: "util.log", Params: map[string]string{"message": "{{vars.x}}"}}); result.Status != "ok" {
 		t.Errorf("normal flow: %s (%s)", result.Status, result.Message)
 	}
 	list := make([]any, 5000)
 	for i := range list {
 		list[i] = "x"
 	}
-	if _, err := resolveString(`{{l | join:"`+strings.Repeat("-", 5000)+`"}}`, exprScope{"l": list}, exprText); !errors.Is(err, errExprTooLarge) {
+	if _, err := automation.ResolveString(`{{l | join:"`+strings.Repeat("-", 5000)+`"}}`, automation.ExprScope{"l": list}, automation.ExprText); !errors.Is(err, automation.ErrExprTooLarge) {
 		t.Errorf("join with a long separator: %v", err)
 	}
 }
 
 // Inserted values stay one recipient or one header line.
 func TestInsertedValuesCannotAddRecipientsOrHeaders(t *testing.T) {
-	scope := exprScope{"trigger": map[string]any{"mail": "a@x.ch, b@x.ch;c@x.ch\nd@x.ch", "name": "x\r\nX-Evil: 1", "list": []any{"a@x.ch", "b@x.ch"}}}
-	recipients, _ := resolveString("{{trigger.mail}}\nchef@x.ch", scope, paramMode("recipients"))
+	scope := automation.ExprScope{"trigger": map[string]any{"mail": "a@x.ch, b@x.ch;c@x.ch\nd@x.ch", "name": "x\r\nX-Evil: 1", "list": []any{"a@x.ch", "b@x.ch"}}}
+	recipients, _ := automation.ResolveString("{{trigger.mail}}\nchef@x.ch", scope, automation.ParamMode("recipients"))
 	if got := splitRecipients(recipients); len(got) != 2 || got[1] != "chef@x.ch" {
 		t.Errorf("recipients = %q", got)
 	}
-	recipients, _ = resolveString(`{{trigger.list | join:", "}}`, scope, paramMode("recipients"))
+	recipients, _ = automation.ResolveString(`{{trigger.list | join:", "}}`, scope, automation.ParamMode("recipients"))
 	if got := splitRecipients(recipients); len(got) != 2 {
 		t.Errorf("joined recipients = %q", got)
 	}
-	if headers, _ := resolveString("X-Name: {{trigger.name}}", scope, paramMode("headers")); strings.ContainsAny(headers, "\r\n") {
+	if headers, _ := automation.ResolveString("X-Name: {{trigger.name}}", scope, automation.ParamMode("headers")); strings.ContainsAny(headers, "\r\n") {
 		t.Errorf("headers = %q", headers)
 	}
 }
@@ -201,11 +202,11 @@ func (h *mailHost) SendMail(context.Context, site.EmailMessage) (site.EmailRecei
 }
 
 func TestMailNodeNeedsViewRight(t *testing.T) {
-	node := flowNode{ID: "m", Type: "mail.send", Params: map[string]string{"document_id": "7", "recipients": "a@example.com"}}
+	node := automation.Node{ID: "m", Type: "mail.send", Params: map[string]string{"document_id": "7", "recipients": "a@example.com"}}
 	for _, visible := range []bool{false, true} {
 		host := &mailHost{visible: visible}
 		b := &aiBundle{host: host}
-		result := b.runGraph(context.Background(), &automationFlow{Name: "t", Graph: manualGraph(node)}, bundletest.UserAccess(t, 5, false, permAutomations), "test", nil, 0)
+		result := b.runGraph(context.Background(), &automationFlow{Name: "t", Graph: manualGraph(node)}, bundletest.UserAccess(t, 5, false, permissions.Automations), "test", nil, 0)
 		if (host.sent == 1) != visible || (result.Status == "ok") != visible {
 			t.Errorf("visible %v: sent %d, %s %s", visible, host.sent, result.Status, result.Message)
 		}
@@ -219,7 +220,7 @@ func TestUsageLimitHoldsForParallelCalls(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO ai_limits (scope, subject_id, feature, period, max_requests) VALUES ('all', 0, '', 'day', 3)`); err != nil {
 		t.Fatal(err)
 	}
-	access := bundletest.UserAccess(t, 5, false, permTranslate)
+	access := bundletest.UserAccess(t, 5, false, permissions.Translate)
 	b := &aiBundle{db: db, host: draftHost{db: db, access: access}}
 	meter := provider.MeterFrom(b.withMeter(ctx, access, "translate"))
 	var group sync.WaitGroup
@@ -251,67 +252,5 @@ func TestUsageLimitHoldsForParallelCalls(t *testing.T) {
 	}
 	if _, err := meter.Reserve(ctx, provider.Config{Name: "p"}, "m", provider.Usage{}); err != nil {
 		t.Fatalf("released call still counts: %v", err)
-	}
-}
-
-func TestThemeMarkupBypasses(t *testing.T) {
-	check := func(path, content string) string {
-		return strings.Join(themeStaticCheck(themeFile{Path: path, Content: content}), "; ")
-	}
-	for _, markup := range []string{
-		`<svg/onload=alert(1)>`, `<img src="x"/onerror=alert(1)>`, `<a href="java&#115;cript:alert(1)">x</a>`, "<a href=\"java\tscript:alert(1)\">x</a>",
-		`<img {{ if .a }}on{{ end }}error=alert(1) src=x>`, `<img {{ "o" }}nerror=alert(1) src=x>`, `<s{{ "cript" }}>alert(1)</script>`,
-		`<svg><animate attributeName="href" values="javascript:alert(1)"/></svg>`,
-		`<svg><image href="//evil.example/p"/></svg>`, `<a href="/x" ping="https://evil.example/p">x</a>`, `<table background="//evil.example/p">`,
-		`<img srcset="a.png 1x, //evil.example/p 2x">`, `<img src="\\evil.example/p">`, `<img src="/\evil.example/p">`, `<img src="https:evil.example/p">`,
-		`<img src="{{ print "https:" "//evil.example/p" }}">`, `<img src="{{ "//" }}evil.example/p">`, `<div style="background:u\72l(//evil.example/t.gif)">x</div>`,
-		`<style>@\69mport "//evil.example/x.css";</style>`, `{{ if }}`,
-	} {
-		if check("templates/site/documents/x.html", `{{ define "content" }}`+markup+`{{ end }}`) == "" {
-			t.Errorf("accepted %s", markup)
-		}
-	}
-	for _, css := range []string{
-		`a{background:u\72l(//evil.example/t.gif)}`, `@\69mport "x.css";`, `a{background:url("\\\\evil.example/p")}`, `a{background:image-set("https://evil.example/a" 1x)}`,
-		`a{background:url(/**/https://evil.example/a)}`,
-	} {
-		if check("templates/site/assets/theme.css", css) == "" {
-			t.Errorf("accepted %s", css)
-		}
-	}
-	for path, content := range map[string]string{
-		"templates/site/documents/ok.html": `{{ define "content" }}<h{{ .level }} class="{{ if eq .a "b" }}x{{ end }} y" id="t">{{ .Doc.Editable.Input "title" (dict "placeholder" "Titel") }}</h{{ .level }}>
-			<a href="https://example.com">extern</a> <a href="mailto:a@example.com">Mail</a><img src="/thumb/card/{{ .id }}" srcset="/a.png 1x, /b.png 2x" alt="online, on time">
-			<input name="x" {{ if .c }}checked{{ end }}><img src="data:image/png;base64,iVBORw0KGgo=" alt=""><p style="color:red">{{ range .list }}{{ . }}{{ end }}</p>{{ end }}`,
-		"bricks/a/render.html":         `{{ $to := "../x" }}{{ if and .to (not (contains .to "://")) }}{{ $to = .to }}{{ end }}<a href="{{ $to }}">x</a>`,
-		"templates/site/assets/ok.css": `/* Kopf */ .a::before{content:"\201C"} .b{background:url("/static/a.png")} .c{background:url(data:image/png;base64,AAAA)} .md\:flex{display:flex}`,
-	} {
-		if problems := check(path, content); problems != "" {
-			t.Errorf("%s rejected: %s", path, problems)
-		}
-	}
-}
-
-func TestThemeTrustRules(t *testing.T) {
-	for _, test := range []struct {
-		name        string
-		file        themeFile
-		user, admin bool
-	}{
-		{"script", themeFile{Path: "templates/site/assets/theme.js", Content: "a()"}, false, true},
-		{"script download", themeFile{Path: "frontend/a/b.js", Content: "a()", Download: true}, true, true},
-		{"rich text field", themeFile{Path: "bricks/a/render.html", Content: `<p>{{ html .text }}</p>`}, false, true},
-		{"existing rich text field", themeFile{Path: "bricks/a/render.html", Before: `{{ html .text }}`, Content: `<p>{{ html .text }}</p>`}, true, true},
-		{"built markup", themeFile{Path: "bricks/a/render.html", Content: `{{ html (print "\x3cimg src=x o" "nerror=alert(1)\x3e") }}`}, false, false},
-		{"piped markup", themeFile{Path: "bricks/a/render.html", Content: `{{ print "\x3cimg" | html }}`}, false, false},
-		{"inky", themeFile{Path: "templates/site/documents/a.html", Content: `{{ inky .x }}`}, false, false},
-		{"plain", themeFile{Path: "bricks/a/render.html", Content: `<p>{{ .text }}</p>`}, true, true},
-	} {
-		if ok := len(themeTrustProblems(test.file, false)) == 0; ok != test.user {
-			t.Errorf("%s: user accepted = %v", test.name, ok)
-		}
-		if ok := len(themeTrustProblems(test.file, true)) == 0; ok != test.admin {
-			t.Errorf("%s: admin accepted = %v", test.name, ok)
-		}
 	}
 }

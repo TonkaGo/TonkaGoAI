@@ -215,7 +215,8 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 	}
 	base, _ := url.Parse(baseURL(config))
 	sameHost := base != nil && (target.Hostname() == base.Hostname() || strings.HasSuffix(target.Hostname(), "."+registrableHost(base.Hostname())))
-	if !sameHost || (target.Scheme != "https" && !(base != nil && base.Scheme == "http" && target.Scheme == "http")) {
+	providerHTTP := base != nil && base.Scheme == "http" && target.Scheme == "http"
+	if !sameHost || (target.Scheme != "https" && !providerHTTP) {
 		return ImageResult{}, fmt.Errorf("Bild-URL liegt nicht beim Anbieter (%s)", target.Hostname())
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
@@ -226,7 +227,7 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 	if err != nil {
 		return ImageResult{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return ImageResult{}, fmt.Errorf("Bild-URL antwortet %d", resp.StatusCode)
 	}

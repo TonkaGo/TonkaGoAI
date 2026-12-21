@@ -3,6 +3,8 @@ package tonkagoai
 import (
 	"strings"
 	"testing"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 )
 
 func TestFixPromptAndCleanSuggestion(t *testing.T) {
@@ -25,7 +27,7 @@ func TestFixPromptAndCleanSuggestion(t *testing.T) {
 
 func TestCheckRoutesNeedCheckRight(t *testing.T) {
 	for _, path := range []string{"/admin/plugins/ai/checks/versions", "/admin/plugins/ai/checks/suggest", "/admin/plugins/ai/checks/apply"} {
-		if got := requiredPermission(path, "POST"); got != permCheck {
+		if got := permissions.Required(path, "POST"); got != permissions.Check {
 			t.Fatalf("%s needs %q, want ai.check", path, got)
 		}
 	}

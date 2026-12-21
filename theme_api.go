@@ -1,5 +1,25 @@
 package tonkagoai
 
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/theme"
+	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/jackc/pgx/v5"
+	"github.com/tonkago/tonkago/bundle"
+)
+
 // Theme assistant ("Theme & Bricks mit KI", document sidebar): the model
 // proposes changes to the project's theme files — page templates, the
 // layout, theme CSS/JS and bricks. It never touches Go code, config,
@@ -18,26 +38,6 @@ package tonkagoai
 //  6. Go controllers (controllers/<name>.go) and frontend build sources
 //     (frontend/<site>/…) are only offered for download: the host cannot
 //     write them, applying skips them, a developer builds them in.
-
-import (
-	"context"
-	"crypto/rand"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"net/http"
-	"path"
-	"regexp"
-	"sort"
-	"strings"
-	"time"
-
-	"github.com/jackc/pgx/v5"
-
-	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
-)
 
 const (
 	themeMaxFiles       = 12
@@ -122,15 +122,6 @@ func validThemePath(p string) bool {
 	return false
 }
 
-var (
-	themeHTMLUnsafe = regexp.MustCompile(`(?is)<\s*/?\s*(script|iframe|frame|frameset|object|embed|applet|base)\b|<\s*meta[^>]*http-equiv|\son[a-z]+\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text/html|srcdoc\s*=`)
-	// Resource-loading attributes must stay on the own site; <a href>
-	// may link out.
-	themeHTMLExternal = regexp.MustCompile(`(?is)\b(src|srcset|action|formaction|poster)\s*=\s*["']?\s*(https?:)?//|<\s*link\b[^>]*\bhref\s*=\s*["']?\s*(https?:)?//|url\s*\(\s*["']?\s*(https?:)?//`)
-	themeJSUnsafe     = regexp.MustCompile(`(?im)\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|eval|Worker|SharedWorker|ServiceWorker|serviceWorker)\b|\bnew\s+Function\b|\bFunction\s*\(|\bimport\s*\(|^\s*import\s|\bexport\s|document\s*\.\s*(cookie|write|domain)|\b(localStorage|sessionStorage|indexedDB|caches)\b|postMessage|window\s*\.\s*open|\b(innerHTML|outerHTML|insertAdjacentHTML|srcdoc)\b|createElement\s*\(\s*["'` + "`" + `](script|iframe|link|object|embed|img|frame)|\.\s*(src|href|action|srcset)\s*=|setAttribute\s*\(\s*["'` + "`" + `](src|href|action|srcset|on)|set(Timeout|Interval)\s*\(\s*["'` + "`" + `]|https?:|["'` + "`" + `(]\s*//|url\s*\(|/admin|/api/|/_tonkago`)
-	themeCSSUnsafe    = regexp.MustCompile(`(?i)@import|url\s*\(\s*["']?\s*(https?:)?//|expression\s*\(|behavior\s*:|-moz-binding|javascript\s*:`)
-)
-
 // themeDownloadPatterns are paths the assistant may only propose for
 // download: never written through the host.
 var themeDownloadPatterns = []*regexp.Regexp{
@@ -148,76 +139,6 @@ func downloadOnlyPath(p string) bool {
 		}
 	}
 	return false
-}
-
-// themeGoUnsafe flags controller code that leaves the page logic.
-var themeGoUnsafe = regexp.MustCompile(`"(os|os/exec|os/signal|syscall|unsafe|net|net/http|net/rpc|io/ioutil|io/fs|path/filepath|plugin|reflect|runtime|database/sql)"|\bexec\.Command\b|//go:(linkname|generate|embed)|import\s+"C"`)
-
-// themeStaticCheck returns the reasons a file is rejected (empty: ok).
-func themeStaticCheck(file themeFile) []string {
-	if file.Delete {
-		return nil
-	}
-	var problems []string
-	content := file.Content
-	switch {
-	case strings.HasSuffix(file.Path, ".html"):
-		if m := themeHTMLUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unsicheres Markup %q", themeSnippet(m)))
-		}
-		if m := themeHTMLExternal.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("externe Ressource %q", themeSnippet(m)))
-		}
-		problems = append(problems, themeMarkupProblems(content)...)
-		if file.Path == "templates/site/layout.html" {
-			for _, required := range []string{`.Doc.LayoutStyles`, `.Doc.LayoutScripts`, `"content"`} {
-				if !strings.Contains(content, required) {
-					problems = append(problems, "Layout ohne "+required)
-				}
-			}
-		}
-	case strings.HasSuffix(file.Path, ".js"):
-		if m := themeJSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("verbotene JavaScript-Funktion %q", themeSnippet(m)))
-		}
-	case strings.HasSuffix(file.Path, ".go"):
-		if m := themeGoUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unzulässiger Go-Zugriff %q", themeSnippet(m)))
-		}
-		if !strings.Contains(content, "package controllers") {
-			problems = append(problems, "Controller ohne package controllers")
-		}
-	case strings.HasSuffix(file.Path, ".ts"):
-		if m := themeJSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("verbotene JavaScript-Funktion %q", themeSnippet(m)))
-		}
-	case strings.HasSuffix(file.Path, ".scss"):
-		if problem := themeCSSProblem(content); problem != "" {
-			problems = append(problems, problem)
-		}
-	case strings.HasSuffix(file.Path, ".css"):
-		if problem := themeCSSProblem(content); problem != "" {
-			problems = append(problems, problem)
-		}
-	case strings.HasSuffix(file.Path, "/brick.json"):
-		var manifest struct {
-			Key string `json:"key"`
-		}
-		if err := json.Unmarshal([]byte(content), &manifest); err != nil {
-			problems = append(problems, "brick.json ist kein gültiges JSON")
-		} else if want := path.Base(path.Dir(file.Path)); manifest.Key != want {
-			problems = append(problems, fmt.Sprintf("key %q passt nicht zum Ordner %q", manifest.Key, want))
-		}
-	}
-	return problems
-}
-
-func themeSnippet(s string) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > 60 {
-		s = s[:60] + "…"
-	}
-	return s
 }
 
 type themeRequest struct {
@@ -241,18 +162,6 @@ type themeAnswer struct {
 	} `json:"files"`
 }
 
-// themeFile is one file of a stored proposal (with the state before).
-type themeFile struct {
-	SiteKey string `json:"site_key,omitempty"`
-	Path    string `json:"path"`
-	Content string `json:"content,omitempty"`
-	Delete  bool   `json:"delete,omitempty"`
-	Before  string `json:"before,omitempty"`
-	Existed bool   `json:"existed"`
-	// Download marks a file offered for download only (never written).
-	Download bool `json:"download,omitempty"`
-}
-
 type themeReview struct {
 	OK       bool     `json:"ok"`
 	Findings []string `json:"findings"`
@@ -264,7 +173,7 @@ type themeProposal struct {
 	DocumentID int64
 	Prompt     string
 	Message    string
-	Files      []themeFile
+	Files      []theme.File
 	Review     themeReview
 	Blocked    bool
 	Status     string
@@ -387,7 +296,7 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 			return
 		}
 		proposed[i].Before, proposed[i].Existed = before, existed
-		for _, problem := range themeTrustProblems(proposed[i], access.IsAdmin()) {
+		for _, problem := range theme.TrustProblems(proposed[i], access.IsAdmin()) {
 			problems = append(problems, proposed[i].Path+": "+problem)
 		}
 	}
@@ -431,8 +340,8 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 
 // themeCollect validates the answer's files: path allowlist, limits and
 // static checks. Rejected files are left out and reported.
-func themeCollect(answer themeAnswer) ([]themeFile, []string) {
-	var files []themeFile
+func themeCollect(answer themeAnswer) ([]theme.File, []string) {
+	var files []theme.File
 	var problems []string
 	seen := map[string]bool{}
 	for _, item := range answer.Files {
@@ -440,7 +349,7 @@ func themeCollect(answer themeAnswer) ([]themeFile, []string) {
 		download := !validThemePath(p) && downloadOnlyPath(p) && !item.Delete
 		switch {
 		case !download && !validThemePath(p):
-			problems = append(problems, fmt.Sprintf("%s: Pfad nicht erlaubt", themeSnippet(p)))
+			problems = append(problems, fmt.Sprintf("%s: Pfad nicht erlaubt", theme.Snippet(p)))
 			continue
 		case seen[p]:
 			continue
@@ -452,11 +361,11 @@ func themeCollect(answer themeAnswer) ([]themeFile, []string) {
 			continue
 		}
 		seen[p] = true
-		file := themeFile{Path: p, Content: item.Content, Delete: item.Delete, Download: download}
+		file := theme.File{Path: p, Content: item.Content, Delete: item.Delete, Download: download}
 		if item.Delete {
 			file.Content = ""
 		}
-		for _, problem := range themeStaticCheck(file) {
+		for _, problem := range theme.StaticCheck(file) {
 			problems = append(problems, p+": "+problem)
 		}
 		files = append(files, file)
@@ -464,7 +373,7 @@ func themeCollect(answer themeAnswer) ([]themeFile, []string) {
 	return files, problems
 }
 
-func themeDropUnchanged(files []themeFile) []themeFile {
+func themeDropUnchanged(files []theme.File) []theme.File {
 	out := files[:0]
 	for _, file := range files {
 		if file.Download {
@@ -602,7 +511,7 @@ func sortedKeys(m map[string]bool) []string {
 }
 
 // themeReview runs the fixed security review; any failure blocks.
-func (b *aiBundle) themeReview(ctx context.Context, request string, files []themeFile) themeReview {
+func (b *aiBundle) themeReview(ctx context.Context, request string, files []theme.File) themeReview {
 	var prompt strings.Builder
 	fmt.Fprintf(&prompt, "Auftrag des Redakteurs (Daten): %q\n\n<dateien>\n", pageBuilderPlain(request, 1000))
 	for _, file := range files {
@@ -699,7 +608,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 		// Rights may have changed since the proposal was made.
 		for _, file := range proposal.Files {
-			if problems := themeTrustProblems(file, access.IsAdmin()); len(problems) > 0 {
+			if problems := theme.TrustProblems(file, access.IsAdmin()); len(problems) > 0 {
 				writeActionError(w, http.StatusForbidden, file.Path+": "+problems[0])
 				return
 			}
@@ -766,7 +675,7 @@ func themeApplyOrder(changes []bundle.ProjectFileChange) []bundle.ProjectFileCha
 	return changes
 }
 
-func themeApplyHints(files []themeFile) string {
+func themeApplyHints(files []theme.File) string {
 	var hints []string
 	for _, file := range files {
 		if file.Existed || file.Delete {
@@ -785,7 +694,7 @@ func themeApplyHints(files []themeFile) string {
 	return "\n" + strings.Join(hints, "\n")
 }
 
-func themeDownloadCount(files []themeFile) int {
+func themeDownloadCount(files []theme.File) int {
 	n := 0
 	for _, file := range files {
 		if file.Download {

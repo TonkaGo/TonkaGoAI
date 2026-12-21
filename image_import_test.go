@@ -36,8 +36,8 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 	t.Helper()
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/search":
+		switch r.URL.Path {
+		case "/search":
 			hit := func(id, license string, width int) map[string]any {
 				return map[string]any{"title": "Café " + id, "url": server.URL + "/" + id, "creator": "Ada", "license": license,
 					"license_version": "4.0", "foreign_landing_url": "https://photos.example/" + id, "width": width, "height": 400}
@@ -45,7 +45,7 @@ func fakeLibrary(t *testing.T) *httptest.Server {
 			_ = json.NewEncoder(w).Encode(map[string]any{"results": []any{
 				hit("noncommercial", "by-nc", 1200), hit("small", "by", 300), hit("html", "by", 1200), hit("one", "by", 1200), hit("two", "cc0", 1200),
 			}})
-		case r.URL.Path == "/html":
+		case "/html":
 			_, _ = w.Write([]byte("<html>login</html>"))
 		default:
 			_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n" + r.URL.Path))

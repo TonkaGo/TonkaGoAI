@@ -1,6 +1,7 @@
 package tonkagoai
 
 import (
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/tonkago/tonkago"
 )
 
@@ -29,23 +30,23 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		ContextMenus: []tonkago.ElementActionSpec{
 			// One action per kind: keys must be unique across both groups.
 			{Key: "ai-translate-page", Label: "Translate page with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: anyOf(permTranslate)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-page", Label: "Check page with AI", Icon: "fact_check",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: anyOf(permCheck)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: permissions.AnyOf(permissions.Check)},
 			{Key: "ai-translate-object", Label: "Translate object with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/translate-object", Permission: anyOf(permTranslate)},
+				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/translate-object", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-object", Label: "Check object with AI", Icon: "fact_check",
-				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/check-object", Permission: anyOf(permCheck)},
+				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/check-object", Permission: permissions.AnyOf(permissions.Check)},
 		},
 		EditorActions: []tonkago.ElementActionSpec{
 			{Key: "ai-translate-page-editor", Label: "Translate page with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: anyOf(permTranslate)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-page-editor", Label: "Check page with AI", Icon: "fact_check",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: anyOf(permCheck)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: permissions.AnyOf(permissions.Check)},
 			{Key: "ai-translate-object-editor", Label: "Translate object with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/translate-object", Permission: anyOf(permTranslate)},
+				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/translate-object", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-object-editor", Label: "Check object with AI", Icon: "fact_check",
-				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/check-object", Permission: anyOf(permCheck)},
+				OnlyKinds: []string{tonkago.IntegrationKindObject}, ActionEndpoint: "/actions/check-object", Permission: permissions.AnyOf(permissions.Check)},
 		},
 		// Page builder in the page editor sidebar: content only, as a
 		// draft (pagebuilder_api.go).
@@ -56,21 +57,21 @@ func (b *aiBundle) Integration() tonkago.Integration {
 			{Key: "ai-page-builder", Label: "Content", Icon: "auto_awesome",
 				Group: aiPanelGroup, GroupLabel: "AI assistant", GroupIcon: "auto_awesome",
 				Description:    "Describe the page or the next change. The AI develops the blocks of the chosen area further (draft); existing content stays unless you ask to replace it. It creates content only, no code.",
-				ActionEndpoint: "/actions/build-page", HistoryEndpoint: "/actions/build-page/history", Permission: anyOf(permContent)},
+				ActionEndpoint: "/actions/build-page", HistoryEndpoint: "/actions/build-page/history", Permission: permissions.AnyOf(permissions.Content)},
 			{Key: "ai-theme", Label: "Design & code", Icon: "design_services",
 				Group: aiPanelGroup, GroupLabel: "AI assistant", GroupIcon: "auto_awesome",
 				Description:    "Layout, templates, CSS/JS, assets and bricks. The AI creates a reviewed proposal; only “Apply” changes files. Controllers and frontend sources are offered as downloads. No access to core, studio or other folders.",
 				Placeholder:    "e.g. “Make the header dark with a yellow accent” or “New brick teaser with image, title and button”",
-				ActionEndpoint: "/actions/theme-dev", HistoryEndpoint: "/actions/theme-dev/history", Mode: "page", Permission: anyOf(permCode)},
+				ActionEndpoint: "/actions/theme-dev", HistoryEndpoint: "/actions/theme-dev/history", Mode: "page", Permission: permissions.AnyOf(permissions.Code)},
 		},
 		// AI image editing in the studio image editor (images_api.go).
 		ImageTools: imageTools(),
 		WysiwygActions: []tonkago.WysiwygActionSpec{
-			{Key: "rewrite", Label: "Rewrite", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite", Permission: anyOf(permContent)},
-			{Key: "correct", Label: "Correct", Icon: "spellcheck", ActionEndpoint: "/actions/correct", Permission: anyOf(permContent)},
-			{Key: "shorten", Label: "Shorten", Icon: "compress", ActionEndpoint: "/actions/shorten", Permission: anyOf(permContent)},
-			{Key: "expand", Label: "Extend", Icon: "expand", ActionEndpoint: "/actions/expand", Permission: anyOf(permContent)},
-			{Key: "generate", Label: "Generate text", Icon: "auto_fix_high", ActionEndpoint: "/actions/generate", Permission: anyOf(permContent)},
+			{Key: "rewrite", Label: "Rewrite", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite", Permission: permissions.AnyOf(permissions.Content)},
+			{Key: "correct", Label: "Correct", Icon: "spellcheck", ActionEndpoint: "/actions/correct", Permission: permissions.AnyOf(permissions.Content)},
+			{Key: "shorten", Label: "Shorten", Icon: "compress", ActionEndpoint: "/actions/shorten", Permission: permissions.AnyOf(permissions.Content)},
+			{Key: "expand", Label: "Extend", Icon: "expand", ActionEndpoint: "/actions/expand", Permission: permissions.AnyOf(permissions.Content)},
+			{Key: "generate", Label: "Generate text", Icon: "auto_fix_high", ActionEndpoint: "/actions/generate", Permission: permissions.AnyOf(permissions.Content)},
 		},
 	}
 }

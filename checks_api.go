@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/tonkago/tonkago/bundle"
 )
 
@@ -237,7 +238,7 @@ func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site str
 					continue
 				}
 				textValue, _ := payload["text"].(string)
-				plain := htmlToText(textValue)
+				plain := textutil.HTMLToText(textValue)
 				if (typ == "text" || typ == "textarea" || typ == "wysiwyg" || typ == "input") && plain == "" {
 					f := finding(doc, "warning", "empty_editable", "Leeres Editable „"+name+"“ (Typ "+typ+").")
 					f.Fix, f.Field = "text", name

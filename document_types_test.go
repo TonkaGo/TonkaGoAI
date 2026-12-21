@@ -2,14 +2,16 @@ package tonkagoai
 
 import (
 	"encoding/json"
-	"github.com/tonkago/tonkago/bundle"
 	"slices"
 	"testing"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
+	"github.com/tonkago/tonkago/bundle"
 )
 
 func TestLegacyDocumentTypes(t *testing.T) {
 	for _, kind := range []string{"document.list", "document.create", "object.list"} {
-		var n flowNode
+		var n automation.Node
 		if err := json.Unmarshal([]byte(`{"type":"`+kind+`","params":{"type":"page","query":"page"}}`), &n); err != nil {
 			t.Fatal(err)
 		}
@@ -25,7 +27,7 @@ func TestLegacyDocumentTypes(t *testing.T) {
 		if n.Params["type"] != bundle.DocumentTypeDocument {
 			t.Fatal(n)
 		}
-		def, ok := lookupNodeType(kind)
+		def, ok := automation.LookupNodeType(kind)
 		if !ok {
 			t.Fatal(kind)
 		}
@@ -43,7 +45,7 @@ func TestLegacyDocumentTypes(t *testing.T) {
 		}
 	}
 	for _, v := range []string{"", "snippet", "email", "{{input.type}}"} {
-		if flowDocumentType(v) != v {
+		if automation.DocumentType(v) != v {
 			t.Fatal(v)
 		}
 	}

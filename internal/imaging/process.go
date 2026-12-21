@@ -1,7 +1,8 @@
-package tonkagoai
+package imaging
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"image"
@@ -13,8 +14,6 @@ import (
 	"math"
 	"strings"
 
-	"encoding/base64"
-
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // decode provider answers
 )
@@ -23,21 +22,21 @@ import (
 const (
 	// aiImageWorkSide caps the long side of the image the edit works on
 	// (and stores); larger originals are scaled down for the edit.
-	aiImageWorkSide = 4096
+	WorkSide = 4096
 	// aiImageInputSide caps the image sent to the provider.
-	aiImageInputSide = 1536
+	InputSide = 1536
 	// aiImageDisplaySide caps the preview the studio canvas loads.
-	aiImageDisplaySide = 1600
+	DisplaySide = 1600
 	// aiImageMaxPixels refuses decompression bombs in provider answers
 	// and masks.
 	aiImageMaxPixels = 40_000_000
 	aiMaskMaxBytes   = 8 << 20
 )
 
-var errEmptyMask = errors.New("empty mask")
+var ErrEmptyMask = errors.New("empty mask")
 
-// decodeImage decodes PNG/JPEG/GIF/WebP after checking the size.
-func decodeImage(data []byte) (*image.NRGBA, error) {
+// DecodeImage decodes PNG/JPEG/GIF/WebP after checking the size.
+func DecodeImage(data []byte) (*image.NRGBA, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("Bild nicht lesbar: %w", err)
@@ -62,8 +61,8 @@ func toNRGBA(src image.Image) *image.NRGBA {
 	return out
 }
 
-// fitSide returns width x height scaled so the long side is <= limit.
-func fitSide(width, height, limit int) (int, int) {
+// FitSide returns width x height scaled so the long side is <= limit.
+func FitSide(width, height, limit int) (int, int) {
 	if width <= limit && height <= limit {
 		return width, height
 	}
@@ -73,8 +72,8 @@ func fitSide(width, height, limit int) (int, int) {
 	return max(1, int(math.Round(float64(width)*float64(limit)/float64(height)))), limit
 }
 
-// scaleImage resizes with Catmull-Rom (same size returns src).
-func scaleImage(src *image.NRGBA, width, height int) *image.NRGBA {
+// ScaleImage resizes with Catmull-Rom (same size returns src).
+func ScaleImage(src *image.NRGBA, width, height int) *image.NRGBA {
 	if src.Rect.Dx() == width && src.Rect.Dy() == height {
 		return src
 	}
@@ -83,7 +82,7 @@ func scaleImage(src *image.NRGBA, width, height int) *image.NRGBA {
 	return out
 }
 
-func encodePNG(img image.Image) ([]byte, error) {
+func EncodePNG(img image.Image) ([]byte, error) {
 	var buf bytes.Buffer
 	encoder := png.Encoder{CompressionLevel: png.BestSpeed}
 	if err := encoder.Encode(&buf, img); err != nil {
@@ -92,10 +91,10 @@ func encodePNG(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// parseMask reads the studio mask (PNG data URL; painted pixels are
+// ParseMask reads the studio mask (PNG data URL; painted pixels are
 // opaque) and scales its alpha to width x height. errEmptyMask when
 // nothing is painted.
-func parseMask(dataURL string, width, height int) (*image.Alpha, error) {
+func ParseMask(dataURL string, width, height int) (*image.Alpha, error) {
 	meta, encoded, ok := strings.Cut(strings.TrimPrefix(dataURL, "data:"), ",")
 	if !ok || !strings.HasPrefix(dataURL, "data:image/png;base64,") || meta != "image/png;base64" {
 		return nil, fmt.Errorf("Maske muss ein PNG sein")
@@ -127,12 +126,12 @@ func parseMask(dataURL string, width, height int) (*image.Alpha, error) {
 		}
 	}
 	if !painted {
-		return nil, errEmptyMask
+		return nil, ErrEmptyMask
 	}
-	return scaleAlpha(small, width, height), nil
+	return ScaleAlpha(small, width, height), nil
 }
 
-func scaleAlpha(src *image.Alpha, width, height int) *image.Alpha {
+func ScaleAlpha(src *image.Alpha, width, height int) *image.Alpha {
 	if src.Rect.Dx() == width && src.Rect.Dy() == height {
 		return src
 	}
@@ -141,18 +140,18 @@ func scaleAlpha(src *image.Alpha, width, height int) *image.Alpha {
 	return out
 }
 
-// openAIMask turns a painted mask into the OpenAI edit mask: the image
+// OpenAIMask turns a painted mask into the OpenAI edit mask: the image
 // size, transparent where the model may paint, opaque elsewhere.
-func openAIMask(mask *image.Alpha) ([]byte, error) {
+func OpenAIMask(mask *image.Alpha) ([]byte, error) {
 	out := image.NewNRGBA(mask.Rect)
 	for i, a := range mask.Pix {
 		out.Pix[i*4+3] = 255 - a
 	}
-	return encodePNG(out)
+	return EncodePNG(out)
 }
 
-// markedImage tints the painted area red (for models without masks).
-func markedImage(img *image.NRGBA, mask *image.Alpha) ([]byte, error) {
+// MarkedImage tints the painted area red (for models without masks).
+func MarkedImage(img *image.NRGBA, mask *image.Alpha) ([]byte, error) {
 	out := image.NewNRGBA(img.Rect)
 	copy(out.Pix, img.Pix)
 	tint := color.NRGBA{R: 225, G: 29, B: 72, A: 255}
@@ -168,7 +167,7 @@ func markedImage(img *image.NRGBA, mask *image.Alpha) ([]byte, error) {
 			out.Pix[i+2] = uint8(float64(out.Pix[i+2])*(1-a) + float64(tint.B)*a)
 		}
 	}
-	return encodePNG(out)
+	return EncodePNG(out)
 }
 
 // featherMask softens the mask edge (box blur, two passes) so the
@@ -221,25 +220,25 @@ func featherMask(mask *image.Alpha) *image.Alpha {
 	return out
 }
 
-// composite keeps the original outside the (feathered) mask and takes
+// Composite keeps the original outside the (feathered) mask and takes
 // the provider result inside it, at the original resolution.
-func composite(base, result *image.NRGBA, mask *image.Alpha) *image.NRGBA {
-	scaled := scaleImage(result, base.Rect.Dx(), base.Rect.Dy())
+func Composite(base, result *image.NRGBA, mask *image.Alpha) *image.NRGBA {
+	scaled := ScaleImage(result, base.Rect.Dx(), base.Rect.Dy())
 	out := image.NewNRGBA(base.Rect)
 	copy(out.Pix, base.Pix)
 	draw.DrawMask(out, out.Rect, scaled, image.Point{}, featherMask(mask), image.Point{}, draw.Over)
 	return out
 }
 
-// fitResult brings a whole-image result back to the working size when
+// FitResult brings a whole-image result back to the working size when
 // the aspect ratio is (nearly) unchanged; otherwise it stays as is,
 // capped at the working size.
-func fitResult(base, result *image.NRGBA) *image.NRGBA {
+func FitResult(base, result *image.NRGBA) *image.NRGBA {
 	bw, bh := float64(base.Rect.Dx()), float64(base.Rect.Dy())
 	rw, rh := float64(result.Rect.Dx()), float64(result.Rect.Dy())
 	if math.Abs(bw/bh-rw/rh)/(bw/bh) < 0.03 {
-		return scaleImage(result, base.Rect.Dx(), base.Rect.Dy())
+		return ScaleImage(result, base.Rect.Dx(), base.Rect.Dy())
 	}
-	w, h := fitSide(result.Rect.Dx(), result.Rect.Dy(), aiImageWorkSide)
-	return scaleImage(result, w, h)
+	w, h := FitSide(result.Rect.Dx(), result.Rect.Dy(), WorkSide)
+	return ScaleImage(result, w, h)
 }

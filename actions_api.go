@@ -7,12 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -227,12 +226,12 @@ func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action str
 	}
 	result, err := b.complete(r.Context(), provider.TaskRewrite,
 		"Du bist ein deutscher Redaktionsassistent für Webseiten.",
-		instruction+"\n\nText:\n"+htmlToText(input), 700)
+		instruction+"\n\nText:\n"+textutil.HTMLToText(input), 700)
 	if err != nil {
 		actionError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"text": textToHTML(result)})
+	writeJSON(w, http.StatusOK, map[string]string{"text": textutil.TextToHTML(result)})
 }
 
 // generateTextAction creates fresh text from a prompt instruction. The
@@ -250,7 +249,7 @@ func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	instruction := strings.TrimSpace(req.Selection)
-	base := htmlToText(req.Text)
+	base := textutil.HTMLToText(req.Text)
 	context := ""
 	if base != "" {
 		context = "\n\nBestehender Text (bei Bedarf einbeziehen):\n" + base
@@ -266,32 +265,7 @@ func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
 		actionError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"text": textToHTML(result)})
-}
-
-var htmlTagPattern = regexp.MustCompile(`<[^>]*>`)
-
-func htmlToText(s string) string {
-	text := htmlTagPattern.ReplaceAllString(s, " ")
-	text = html.UnescapeString(text)
-	return strings.Join(strings.Fields(text), " ")
-}
-
-func textToHTML(s string) string {
-	var out strings.Builder
-	for _, paragraph := range strings.Split(strings.TrimSpace(s), "\n\n") {
-		paragraph = strings.TrimSpace(paragraph)
-		if paragraph == "" {
-			continue
-		}
-		if out.Len() > 0 {
-			out.WriteString("\n")
-		}
-		out.WriteString("<p>")
-		out.WriteString(html.EscapeString(paragraph))
-		out.WriteString("</p>")
-	}
-	return out.String()
+	writeJSON(w, http.StatusOK, map[string]string{"text": textutil.TextToHTML(result)})
 }
 
 // --- Document helpers (read via bundle.Host) -----------------------
@@ -411,11 +385,11 @@ func (b *aiBundle) translateEditables(ctx context.Context, editables []aiEditabl
 		}
 		translated, err := b.complete(ctx, provider.TaskTranslate,
 			"Du bist ein professioneller Übersetzer für Webseiten.",
-			fmt.Sprintf("Übersetze den folgenden Text von %s nach %s. Gib nur die Übersetzung aus.\n\n%s", from, to, htmlToText(textValue)), 700)
+			fmt.Sprintf("Übersetze den folgenden Text von %s nach %s. Gib nur die Übersetzung aus.\n\n%s", from, to, textutil.HTMLToText(textValue)), 700)
 		if err != nil {
 			return nil, changed, err
 		}
-		payload["text"] = textToHTML(translated)
+		payload["text"] = textutil.TextToHTML(translated)
 		raw, err := json.Marshal(payload)
 		if err != nil {
 			return nil, changed, fmt.Errorf("payload: %w", err)
@@ -477,7 +451,7 @@ func (b *aiBundle) checkPage(w http.ResponseWriter, r *http.Request) {
 		var payload map[string]any
 		_ = json.Unmarshal(e.Data, &payload)
 		textValue, _ := payload["text"].(string)
-		if strings.TrimSpace(htmlToText(textValue)) == "" {
+		if strings.TrimSpace(textutil.HTMLToText(textValue)) == "" {
 			continue
 		}
 		seenText[e.Name] = true
@@ -504,8 +478,8 @@ func (b *aiBundle) checkTexts(ctx context.Context, editables []aiEditable) (stri
 		if err := json.Unmarshal(e.Data, &payload); err != nil {
 			continue
 		}
-		if t, _ := payload["text"].(string); strings.TrimSpace(htmlToText(t)) != "" {
-			texts = append(texts, htmlToText(t))
+		if t, _ := payload["text"].(string); strings.TrimSpace(textutil.HTMLToText(t)) != "" {
+			texts = append(texts, textutil.HTMLToText(t))
 		}
 	}
 	if len(texts) == 0 {

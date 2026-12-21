@@ -7,18 +7,16 @@ import (
 )
 
 // Labels implements tonkago.LabelProvider: the texts declared in
-// manifest.go, permissions.go, integration.go and images_api.go are
+// the manifest, permissions, integration and image tools are
 // English; the studio shows them in the language of the user.
 func (b *aiBundle) Labels() map[string]map[string]string {
 	out := map[string]map[string]string{"de": {}, "fr": {}, "it": {}, "es": {}}
-	for text, row := range adminLabels {
-		for i, language := range []string{"de", "fr", "it", "es"} {
-			out[language][text] = row[i]
-		}
-	}
-	for text, row := range aiLabels {
-		for index, language := range []string{"de", "fr", "it", "es"} {
-			out[language][text] = row[index]
+	// Manifest translations override matching page labels.
+	for _, catalog := range []map[string][4]string{adminLabels, aiLabels} {
+		for text, row := range catalog {
+			for i, language := range []string{"de", "fr", "it", "es"} {
+				out[language][text] = row[i]
+			}
 		}
 	}
 	return out
@@ -34,15 +32,23 @@ func translateLabel(language, text string) string {
 	return text
 }
 
-// aiLabels: English text -> German, French, Italian, Spanish.
+// Each row uses the same language order as the Studio translation catalog.
 //
 //go:embed translations/manifest.json
-var aiLabelsJSON []byte
+var manifestJSON []byte
 
-var aiLabels = func() map[string][4]string {
+//go:embed translations/studio.json
+var studioJSON []byte
+
+var (
+	aiLabels    = decodeLabels(manifestJSON)
+	adminLabels = decodeLabels(studioJSON)
+)
+
+func decodeLabels(data []byte) map[string][4]string {
 	var rows map[string][4]string
-	if err := json.Unmarshal(aiLabelsJSON, &rows); err != nil {
+	if err := json.Unmarshal(data, &rows); err != nil {
 		panic(err)
 	}
 	return rows
-}()
+}

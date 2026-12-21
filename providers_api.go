@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 )
 
@@ -171,7 +172,7 @@ func resolveInput(stored []provider.Config, in providerInput) (provider.Config, 
 		return cfg, nil
 	}
 	if cfg.APIKey == "" {
-		lookup := firstNonEmpty(in.PreviousName, cfg.Name)
+		lookup := textutil.FirstNonEmpty(in.PreviousName, cfg.Name)
 		for _, s := range stored {
 			if s.Name == lookup {
 				if s.APIKey != "" && !sameEndpoint(cfg, s) {
@@ -305,7 +306,7 @@ func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Verbindung erfolgreich", Answer: truncateRunes(answer, 80)})
+	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Verbindung erfolgreich", Answer: textutil.TruncateRunes(answer, 80)})
 }
 
 // models lists the models the provider offers (for the model picker).

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/tonkago/tonkago/bundle"
 )
 
@@ -355,7 +356,7 @@ type imageImporter struct {
 
 func (b *aiBundle) newImageImporter(access bundle.Access, req pageBuilderRequest, language string) *imageImporter {
 	host, ok := b.host.(bundle.ImageImportHost)
-	if !ok || !hasAI(access, permImport) {
+	if !ok || !permissions.Has(access, permissions.Import) {
 		return nil
 	}
 	videoHost, _ := b.host.(bundle.VideoImportHost)

@@ -1,4 +1,4 @@
-package tonkagoai
+package theme
 
 import (
 	"fmt"
@@ -132,12 +132,12 @@ var (
 func themeMarkupProblems(content string) []string {
 	parsed, err := parseThemeTemplate(content)
 	if err != nil {
-		return []string{"Template ist ungültig: " + themeSnippet(err.Error())}
+		return []string{"Template ist ungültig: " + Snippet(err.Error())}
 	}
 	var problems []string
 	seen := map[string]bool{}
 	add := func(kind, value string) {
-		problem := fmt.Sprintf("%s %q", kind, themeSnippet(strings.ReplaceAll(value, themeAction, "{{…}}")))
+		problem := fmt.Sprintf("%s %q", kind, Snippet(strings.ReplaceAll(value, themeAction, "{{…}}")))
 		if !seen[problem] {
 			seen[problem] = true
 			problems = append(problems, problem)
@@ -279,24 +279,24 @@ func themeCSSProblem(css string) string {
 	decoded = strings.ReplaceAll(decoded, `\`, "/")
 	for _, text := range []string{css, decoded} {
 		if m := themeCSSUnsafe.FindString(text); m != "" {
-			return fmt.Sprintf("unsicheres CSS %q", themeSnippet(m))
+			return fmt.Sprintf("unsicheres CSS %q", Snippet(m))
 		}
 		for _, match := range themeCSSExternal.FindAllStringSubmatchIndex(text, -1) {
 			if !strings.HasPrefix(strings.ToLower(text[match[4]:]), "data:image/") {
-				return fmt.Sprintf("unsicheres CSS %q", themeSnippet(text[match[0]:match[1]]))
+				return fmt.Sprintf("unsicheres CSS %q", Snippet(text[match[0]:match[1]]))
 			}
 		}
 	}
 	return ""
 }
 
-// themeTrustProblems are the rules that depend on the person and on the
+// TrustProblems are the rules that depend on the person and on the
 // file that is replaced. JavaScript runs for every visitor and in the
 // studio preview, and no pattern recognizes all harmful code: only
 // administrators take it over. The template functions html and inky
 // output text as markup without escaping: existing uses may stay, new
 // ones are limited to one field and to administrators.
-func themeTrustProblems(file themeFile, admin bool) []string {
+func TrustProblems(file File, admin bool) []string {
 	if file.Delete || file.Download {
 		return nil
 	}
@@ -318,9 +318,9 @@ func themeTrustProblems(file themeFile, admin bool) []string {
 		switch {
 		case known[use.text]:
 		case !use.field:
-			problems = append(problems, fmt.Sprintf("ungeprüfte HTML-Ausgabe %q", themeSnippet(use.text)))
+			problems = append(problems, fmt.Sprintf("ungeprüfte HTML-Ausgabe %q", Snippet(use.text)))
 		case !admin:
-			problems = append(problems, fmt.Sprintf("HTML-Ausgabe %q darf nur ein Administrator übernehmen", themeSnippet(use.text)))
+			problems = append(problems, fmt.Sprintf("HTML-Ausgabe %q darf nur ein Administrator übernehmen", Snippet(use.text)))
 		}
 	}
 	return problems

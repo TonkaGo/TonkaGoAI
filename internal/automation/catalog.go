@@ -1,6 +1,8 @@
-package tonkagoai
+package automation
 
-import "github.com/tonkago/tonkago/bundle"
+import (
+	"github.com/tonkago/tonkago/bundle"
+)
 
 // Node catalog of the automation editor. It is the single source of
 // truth for the editor UI (palette, inspector forms, ports), the graph
@@ -9,23 +11,23 @@ import "github.com/tonkago/tonkago/bundle"
 
 // Node categories (palette groups).
 const (
-	categoryTrigger = "trigger"
-	categoryLogic   = "logic"
-	categoryData    = "data"
-	categoryAI      = "ai"
-	categoryOutput  = "output"
+	CategoryTrigger = "trigger"
+	CategoryLogic   = "logic"
+	CategoryData    = "data"
+	CategoryAI      = "ai"
+	CategoryOutput  = "output"
 )
 
 // Ports. Action nodes have a main output and an optional error output
 // (followed when the node fails); IF splits into true/false, the loop
 // into each/done.
 const (
-	portMain  = "main"
-	portError = "error"
-	portTrue  = "true"
-	portFalse = "false"
-	portEach  = "each"
-	portDone  = "done"
+	PortMain  = "main"
+	PortError = "error"
+	PortTrue  = "true"
+	PortFalse = "false"
+	PortEach  = "each"
+	PortDone  = "done"
 )
 
 // nodeParam describes one inspector field. Values are always strings
@@ -42,8 +44,8 @@ type nodeParam struct {
 	Required    bool     `json:"required,omitempty"`
 }
 
-// nodeType describes one node kind of the palette.
-type nodeType struct {
+// NodeType describes one node kind of the palette.
+type NodeType struct {
 	Type        string      `json:"type"`
 	Category    string      `json:"category"`
 	Label       string      `json:"label"`
@@ -65,17 +67,17 @@ var elementKindNames = []string{"Objekt", "Seite / Dokument", "Asset"}
 var publishedChoice = []string{"", "true", "false"}
 var publishedChoiceNames = []string{"egal", "nur veröffentlichte", "nur unveröffentlichte"}
 
-var actionPorts = []string{portMain, portError}
+var actionPorts = []string{PortMain, PortError}
 
-// flowNodeTypes is the full catalog in palette order.
-var flowNodeTypes = []nodeType{
+// NodeTypes is the full catalog in palette order.
+var NodeTypes = []NodeType{
 	// --- Triggers ---------------------------------------------------
-	{Type: "trigger.manual", Category: categoryTrigger, Label: "Manuell", Icon: "play_arrow",
+	{Type: "trigger.manual", Category: CategoryTrigger, Label: "Manuell", Icon: "play_arrow",
 		Description: "Startet nur per Klick auf „Testlauf“ oder „Ausführen“. Optionale Test-Daten stehen als {{trigger.payload}} bereit.",
-		Outputs:     []string{portMain}, Params: []nodeParam{}, Produces: []string{"payload"}},
-	{Type: "trigger.schedule", Category: categoryTrigger, Label: "Zeitplan", Icon: "schedule",
+		Outputs:     []string{PortMain}, Params: []nodeParam{}, Produces: []string{"payload"}},
+	{Type: "trigger.schedule", Category: CategoryTrigger, Label: "Zeitplan", Icon: "schedule",
 		Description: "Läuft regelmäßig: im Intervall, täglich oder an bestimmten Wochentagen zur gewählten Uhrzeit.",
-		Outputs:     []string{portMain}, Produces: []string{"scheduled_at"},
+		Outputs:     []string{PortMain}, Produces: []string{"scheduled_at"},
 		Params: []nodeParam{
 			{Key: "mode", Label: "Rhythmus", Type: "select", Options: []string{"interval", "daily", "weekly"}, OptionNames: []string{"Intervall", "Täglich", "Wöchentlich"}, Default: "interval"},
 			{Key: "every_minutes", Label: "Alle … Minuten", Type: "number", Default: "60", Help: "Nur bei Intervall (mindestens 1)."},
@@ -83,9 +85,9 @@ var flowNodeTypes = []nodeType{
 			{Key: "weekdays", Label: "Wochentage", Type: "text", Placeholder: "1,2,3,4,5", Help: "1=Mo … 7=So, bei Wöchentlich."},
 			{Key: "timezone", Label: "Zeitzone", Type: "text", Placeholder: "Europe/Zurich", Help: "Leer = Serverzeit."},
 		}},
-	{Type: "trigger.element", Category: categoryTrigger, Label: "Element-Ereignis", Icon: "notifications_active",
+	{Type: "trigger.element", Category: CategoryTrigger, Label: "Element-Ereignis", Icon: "notifications_active",
 		Description: "Reagiert sofort, wenn im CMS ein Objekt, eine Seite oder ein Asset angelegt, gespeichert, veröffentlicht, verschoben, umbenannt oder gelöscht wird.",
-		Outputs:     []string{portMain}, Produces: []string{"event.kind", "event.action", "event.id", "event.path", "object", "document", "asset", "changed"},
+		Outputs:     []string{PortMain}, Produces: []string{"event.kind", "event.action", "event.id", "event.path", "object", "document", "asset", "changed"},
 		Params: []nodeParam{
 			{Key: "kind", Label: "Elementtyp", Type: "select", Options: elementKinds, OptionNames: elementKindNames, Default: "object", Required: true},
 			{Key: "actions", Label: "Ereignisse", Type: "text", Default: "create", Required: true,
@@ -97,32 +99,32 @@ var flowNodeTypes = []nodeType{
 			{Key: "allow_chain", Label: "Auch auf Änderungen anderer Automatisierungen reagieren", Type: "bool", Default: "false",
 				Help: "Aus = Änderungen durch Flows lösen nichts aus (Schutz vor Schleifen). Ein Flow löst sich nie selbst aus; maximal 3 Ebenen."},
 		}},
-	{Type: "trigger.event", Category: categoryTrigger, Label: "Ereignis", Icon: "bolt",
+	{Type: "trigger.event", Category: CategoryTrigger, Label: "Ereignis", Icon: "bolt",
 		Description: "Reagiert auf Ereignisse des Event-Busses: Formulare (form.submitted), Newsletter (newsletter.campaign.completed, newsletter.confirmed), Mails (mail.sent, mail.failed), 404 (page.not_found), Suche ohne Treffer (search.no_results), fehlgeschlagene Jobs (job.failed), Element-Ereignisse (z. B. document.publish) und eigene Ereignisse aus Controllern (custom.*) oder Bundles. Sicherheitsereignisse sind ausgenommen.",
-		Outputs:     []string{portMain}, Produces: []string{"event.name", "event.data", "event.kind", "event.id", "event.path", "object", "document", "asset"},
+		Outputs:     []string{PortMain}, Produces: []string{"event.name", "event.data", "event.kind", "event.id", "event.path", "object", "document", "asset"},
 		Params: []nodeParam{
 			{Key: "events", Label: "Ereignisse", Type: "text", Placeholder: "form.submitted, custom.order.*", Required: true,
 				Help: "Kommagetrennt; „bereich.*“ für alle eines Bereichs. Die Daten stehen in {{trigger.event.data}}, siehe Ereignis-Log im Studio."},
 			{Key: "allow_chain", Label: "Auch auf Ereignisse anderer Automatisierungen reagieren", Type: "bool", Default: "false",
 				Help: "Aus = Ereignisse, die Flows auslösen, starten nichts (Schutz vor Schleifen). Maximal 3 Ebenen."},
 		}},
-	{Type: "trigger.webhook", Category: categoryTrigger, Label: "Webhook", Icon: "webhook",
+	{Type: "trigger.webhook", Category: CategoryTrigger, Label: "Webhook", Icon: "webhook",
 		Description: "Startet bei POST /b/ai/webhook/{token}. Der JSON-Body steht als {{trigger.payload}} bereit; setzt der Flow die Variable „response“, kommt sie in der Antwort zurück.",
-		Outputs:     []string{portMain}, Produces: []string{"payload", "body"},
+		Outputs:     []string{PortMain}, Produces: []string{"payload", "body"},
 		Params: []nodeParam{
 			{Key: "webhook_token", Label: "Token", Type: "text", Required: true, Help: "Mindestens 32 Zeichen (A–Z, a–z, 0–9, - und _). Im Editor erzeugen lassen."},
 		}},
 
 	// --- Logic ------------------------------------------------------
-	{Type: "logic.if", Category: categoryLogic, Label: "Wenn / Dann", Icon: "call_split",
+	{Type: "logic.if", Category: CategoryLogic, Label: "Wenn / Dann", Icon: "call_split",
 		Description: "Verzweigt nach einer Bedingung in „wahr“ und „falsch“.",
-		Outputs:     []string{portTrue, portFalse}, Produces: []string{"result"},
+		Outputs:     []string{PortTrue, PortFalse}, Produces: []string{"result"},
 		Params: conditionParams()},
-	{Type: "logic.filter", Category: categoryLogic, Label: "Filter", Icon: "filter_alt",
+	{Type: "logic.filter", Category: CategoryLogic, Label: "Filter", Icon: "filter_alt",
 		Description: "Läuft nur weiter, wenn die Bedingung zutrifft; sonst endet dieser Zweig ohne Fehler.",
-		Outputs:     []string{portMain}, Produces: []string{"result"},
+		Outputs:     []string{PortMain}, Produces: []string{"result"},
 		Params: conditionParams()},
-	{Type: "logic.switch", Category: categoryLogic, Label: "Weiche", Icon: "alt_route",
+	{Type: "logic.switch", Category: CategoryLogic, Label: "Weiche", Icon: "alt_route",
 		Description: "Vergleicht einen Wert mit bis zu vier Fällen und folgt dem passenden Ausgang (sonst „default“).",
 		Outputs:     []string{"case1", "case2", "case3", "case4", "default"}, Produces: []string{"value", "matched"},
 		Params: []nodeParam{
@@ -132,26 +134,26 @@ var flowNodeTypes = []nodeType{
 			{Key: "case3", Label: "Fall 3", Type: "text"},
 			{Key: "case4", Label: "Fall 4", Type: "text"},
 		}},
-	{Type: "logic.set", Category: categoryLogic, Label: "Variablen setzen", Icon: "data_object",
+	{Type: "logic.set", Category: CategoryLogic, Label: "Variablen setzen", Icon: "data_object",
 		Description: "Setzt Variablen ({{vars.name}}), eine pro Zeile im Format name = Wert.",
-		Outputs:     []string{portMain}, Produces: []string{"vars"},
+		Outputs:     []string{PortMain}, Produces: []string{"vars"},
 		Params: []nodeParam{
 			{Key: "assignments", Label: "Zuweisungen", Type: "textarea", Required: true, Placeholder: "titel = {{trigger.object.data.title}}\nstatus = neu"},
 		}},
-	{Type: "logic.for_each", Category: categoryLogic, Label: "Für jedes Element", Icon: "repeat",
+	{Type: "logic.for_each", Category: CategoryLogic, Label: "Für jedes Element", Icon: "repeat",
 		Description: "Führt den Ausgang „each“ für jedes Listenelement aus ({{item}}, {{index}}) und danach „done“.",
-		Outputs:     []string{portEach, portDone}, Produces: []string{"count"},
+		Outputs:     []string{PortEach, PortDone}, Produces: []string{"count"},
 		Params: []nodeParam{
 			{Key: "list", Label: "Liste", Type: "text", Required: true, Placeholder: "{{nodes.liste.items}}", Help: "Ausdruck, der eine Liste liefert, oder kommagetrennter Text."},
 			{Key: "max", Label: "Höchstens", Type: "number", Default: "50", Help: "Obergrenze 200."},
 		}},
-	{Type: "logic.wait", Category: categoryLogic, Label: "Warten", Icon: "hourglass_top",
+	{Type: "logic.wait", Category: CategoryLogic, Label: "Warten", Icon: "hourglass_top",
 		Description: "Pausiert den Lauf kurz (höchstens 30 Sekunden), z. B. für externe Systeme.",
-		Outputs:     []string{portMain},
+		Outputs:     []string{PortMain},
 		Params: []nodeParam{
 			{Key: "seconds", Label: "Sekunden", Type: "number", Default: "5"},
 		}},
-	{Type: "logic.stop", Category: categoryLogic, Label: "Beenden", Icon: "stop_circle",
+	{Type: "logic.stop", Category: CategoryLogic, Label: "Beenden", Icon: "stop_circle",
 		Description: "Beendet den Lauf mit Status und Meldung.",
 		Outputs:     []string{},
 		Params: []nodeParam{
@@ -160,11 +162,11 @@ var flowNodeTypes = []nodeType{
 		}},
 
 	// --- Data (core content, rights of the flow owner) ----------------
-	{Type: "object.get", Category: categoryData, Label: "Objekt laden", Icon: "deployed_code",
+	{Type: "object.get", Category: CategoryData, Label: "Objekt laden", Icon: "deployed_code",
 		Description: "Lädt ein Objekt mit allen Feldern.", Outputs: actionPorts,
 		Produces: []string{"object.id", "object.key", "object.path", "object.class_key", "object.published", "object.data"},
 		Params:   []nodeParam{{Key: "object_id", Label: "Objekt-ID", Type: "text", Required: true, Placeholder: "{{trigger.event.id}}"}}},
-	{Type: "object.list", Category: categoryData, Label: "Objekte suchen", Icon: "manage_search",
+	{Type: "object.list", Category: CategoryData, Label: "Objekte suchen", Icon: "manage_search",
 		Description: "Listet Objekte einer Klasse (optional Suchtext, Status, Ordner).", Outputs: actionPorts,
 		Produces: []string{"items", "total", "first"},
 		Params: []nodeParam{
@@ -175,7 +177,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "created_since_minutes", Label: "Angelegt in den letzten … Minuten", Type: "number"},
 			{Key: "limit", Label: "Anzahl", Type: "number", Default: "20", Help: "Höchstens 100."},
 		}},
-	{Type: "object.create", Category: categoryData, Label: "Objekt anlegen", Icon: "add_box",
+	{Type: "object.create", Category: CategoryData, Label: "Objekt anlegen", Icon: "add_box",
 		Description: "Legt ein Objekt an (Felder als JSON).", Outputs: actionPorts,
 		Produces: []string{"id", "key", "path"},
 		Params: []nodeParam{
@@ -186,7 +188,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "data_json", Label: "Felder (JSON)", Type: "json", Placeholder: "{\"title\": \"{{trigger.payload.title}}\"}"},
 			{Key: "published", Label: "Veröffentlichen", Type: "bool", Default: "false"},
 		}},
-	{Type: "object.update", Category: categoryData, Label: "Objekt ändern", Icon: "edit_note",
+	{Type: "object.update", Category: CategoryData, Label: "Objekt ändern", Icon: "edit_note",
 		Description: "Schreibt Felder eines Objekts. „Zusammenführen“ behält alle anderen Felder.", Outputs: actionPorts,
 		Produces: []string{"id"},
 		Params: []nodeParam{
@@ -194,7 +196,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "data_json", Label: "Felder (JSON)", Type: "json", Required: true},
 			{Key: "merge", Label: "Zusammenführen", Type: "bool", Default: "true"},
 		}},
-	{Type: "object.set_field", Category: categoryData, Label: "Objektfeld setzen", Icon: "edit",
+	{Type: "object.set_field", Category: CategoryData, Label: "Objektfeld setzen", Icon: "edit",
 		Description: "Setzt genau ein Feld eines Objekts (alle anderen bleiben).", Outputs: actionPorts,
 		Produces: []string{"id"},
 		Params: []nodeParam{
@@ -202,24 +204,24 @@ var flowNodeTypes = []nodeType{
 			{Key: "field", Label: "Feld", Type: "text", Required: true},
 			{Key: "value", Label: "Wert", Type: "textarea", Placeholder: "{{nodes.ki.text}}"},
 		}},
-	{Type: "object.publish", Category: categoryData, Label: "Objekt veröffentlichen", Icon: "publish",
+	{Type: "object.publish", Category: CategoryData, Label: "Objekt veröffentlichen", Icon: "publish",
 		Description: "Veröffentlicht ein Objekt oder zieht es zurück.", Outputs: actionPorts,
 		Params: []nodeParam{
 			{Key: "object_id", Label: "Objekt-ID", Type: "text", Required: true},
 			{Key: "published", Label: "Veröffentlichen (aus = zurückziehen)", Type: "bool", Default: "true"},
 		}},
-	{Type: "object.delete", Category: categoryData, Label: "Objekt löschen", Icon: "delete",
+	{Type: "object.delete", Category: CategoryData, Label: "Objekt löschen", Icon: "delete",
 		Description: "Verschiebt ein Objekt in den Papierkorb.", Outputs: actionPorts,
 		Params: []nodeParam{{Key: "object_id", Label: "Objekt-ID", Type: "text", Required: true}}},
-	{Type: "object.translate", Category: categoryAI, Label: "Objekt übersetzen", Icon: "translate",
+	{Type: "object.translate", Category: CategoryAI, Label: "Objekt übersetzen", Icon: "translate",
 		Description: "Übersetzt die Textfelder eines Objekts mit KI und speichert sie.", Outputs: actionPorts,
 		Produces: []string{"changed"},
 		Params:   []nodeParam{{Key: "object_id", Label: "Objekt-ID", Type: "text", Required: true}}},
-	{Type: "document.get", Category: categoryData, Label: "Seite laden", Icon: "description",
+	{Type: "document.get", Category: CategoryData, Label: "Seite laden", Icon: "description",
 		Description: "Lädt eine Seite mit Einstellungen und Editables.", Outputs: actionPorts,
 		Produces: []string{"document.id", "document.path", "document.language", "document.seo_title", "editables", "text"},
 		Params:   []nodeParam{{Key: "document_id", Label: "Seiten-ID", Type: "text", Required: true}}},
-	{Type: "document.list", Category: categoryData, Label: "Seiten suchen", Icon: "find_in_page",
+	{Type: "document.list", Category: CategoryData, Label: "Seiten suchen", Icon: "find_in_page",
 		Description: "Listet Seiten nach Typ, Pfad, Sprache und Status.", Outputs: actionPorts,
 		Produces: []string{"items", "total", "first"},
 		Params: []nodeParam{
@@ -231,7 +233,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "updated_since_minutes", Label: "Geändert in den letzten … Minuten", Type: "number"},
 			{Key: "limit", Label: "Anzahl", Type: "number", Default: "20"},
 		}},
-	{Type: "document.create", Category: categoryData, Label: "Seite anlegen", Icon: "note_add",
+	{Type: "document.create", Category: CategoryData, Label: "Seite anlegen", Icon: "note_add",
 		Description: "Legt eine Seite an, optional mit Inhalten (Editables-JSON) und veröffentlicht.", Outputs: actionPorts,
 		Produces: []string{"id", "key", "path"},
 		Params: []nodeParam{
@@ -245,7 +247,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "editables_json", Label: "Inhalte (JSON)", Type: "json", Placeholder: "[{\"name\":\"headline\",\"type\":\"input\",\"data\":{\"text\":\"…\"}}]"},
 			{Key: "published", Label: "Veröffentlichen", Type: "bool", Default: "false"},
 		}},
-	{Type: "document.update", Category: categoryData, Label: "Seite ändern", Icon: "edit_document",
+	{Type: "document.update", Category: CategoryData, Label: "Seite ändern", Icon: "edit_document",
 		Description: "Speichert Inhalte (Entwurf oder veröffentlicht) oder SEO-Titel/Navigationsname.", Outputs: actionPorts,
 		Params: []nodeParam{
 			{Key: "document_id", Label: "Seiten-ID", Type: "text", Required: true},
@@ -254,16 +256,16 @@ var flowNodeTypes = []nodeType{
 			{Key: "nav_name", Label: "Navigationsname", Type: "text"},
 			{Key: "published", Label: "Inhalte direkt veröffentlichen", Type: "bool", Default: "false"},
 		}},
-	{Type: "document.publish", Category: categoryData, Label: "Seite veröffentlichen", Icon: "publish",
+	{Type: "document.publish", Category: CategoryData, Label: "Seite veröffentlichen", Icon: "publish",
 		Description: "Veröffentlicht den aktuellen Entwurf oder zieht die Seite zurück.", Outputs: actionPorts,
 		Params: []nodeParam{
 			{Key: "document_id", Label: "Seiten-ID", Type: "text", Required: true},
 			{Key: "published", Label: "Veröffentlichen (aus = zurückziehen)", Type: "bool", Default: "true"},
 		}},
-	{Type: "document.delete", Category: categoryData, Label: "Seite löschen", Icon: "delete",
+	{Type: "document.delete", Category: CategoryData, Label: "Seite löschen", Icon: "delete",
 		Description: "Verschiebt eine Seite in den Papierkorb.", Outputs: actionPorts,
 		Params: []nodeParam{{Key: "document_id", Label: "Seiten-ID", Type: "text", Required: true}}},
-	{Type: "document.translate", Category: categoryAI, Label: "Seite übersetzen", Icon: "g_translate",
+	{Type: "document.translate", Category: CategoryAI, Label: "Seite übersetzen", Icon: "g_translate",
 		Description: "Übersetzt die Text-Editables einer Seite mit KI und speichert sie als Entwurf in der Zielseite (z. B. der Sprachversion).", Outputs: actionPorts,
 		Produces: []string{"changed", "target_language"},
 		Params: []nodeParam{
@@ -271,13 +273,13 @@ var flowNodeTypes = []nodeType{
 			{Key: "target_language", Label: "Zielsprache", Type: "language", Help: "Leer = nächste installierte Sprache."},
 			{Key: "target_document_id", Label: "Zielseite-ID", Type: "text", Help: "Seite, in die der Entwurf gespeichert wird. Leer = nur übersetzen (Ausgabe), nichts speichern."},
 		}},
-	{Type: "folder.ensure", Category: categoryData, Label: "Objektordner sicherstellen", Icon: "create_new_folder",
+	{Type: "folder.ensure", Category: CategoryData, Label: "Objektordner sicherstellen", Icon: "create_new_folder",
 		Description: "Legt einen Objektordner-Pfad an, falls er fehlt, und liefert seine ID.", Outputs: actionPorts,
 		Produces: []string{"id"},
 		Params:   []nodeParam{{Key: "path", Label: "Pfad", Type: "text", Required: true, Placeholder: "/import/{{now.year}}"}}},
 
 	// --- AI ---------------------------------------------------------
-	{Type: "ai.text", Category: categoryAI, Label: "KI: Text erzeugen", Icon: "auto_awesome",
+	{Type: "ai.text", Category: CategoryAI, Label: "KI: Text erzeugen", Icon: "auto_awesome",
 		Description: "Erzeugt Text aus einem Prompt. Ergebnis in {{nodes.<id>.text}}.", Outputs: actionPorts,
 		Produces: []string{"text", "html"},
 		Params: []nodeParam{
@@ -286,14 +288,14 @@ var flowNodeTypes = []nodeType{
 			{Key: "task", Label: "Anbieter-Aufgabe", Type: "select", Options: []string{"automate", "generate", "rewrite", "translate", "check", "default"}, OptionNames: []string{"Automatisierung", "Generierung", "Umschreiben", "Übersetzung", "Prüfung", "Standard"}, Default: "automate"},
 			{Key: "max_tokens", Label: "Max. Länge (Tokens)", Type: "number", Default: "800"},
 		}},
-	{Type: "ai.summarize", Category: categoryAI, Label: "KI: Zusammenfassen", Icon: "summarize",
+	{Type: "ai.summarize", Category: CategoryAI, Label: "KI: Zusammenfassen", Icon: "summarize",
 		Description: "Fasst Text zusammen (z. B. für Teaser oder Meta-Beschreibung).", Outputs: actionPorts,
 		Produces: []string{"text"},
 		Params: []nodeParam{
 			{Key: "input", Label: "Text", Type: "textarea", Required: true},
 			{Key: "length", Label: "Länge", Type: "select", Options: []string{"short", "medium", "long", "meta"}, OptionNames: []string{"kurz (1–2 Sätze)", "mittel (ein Absatz)", "lang", "Meta-Beschreibung (≤155 Zeichen)"}, Default: "short"},
 		}},
-	{Type: "ai.classify", Category: categoryAI, Label: "KI: Klassifizieren", Icon: "label",
+	{Type: "ai.classify", Category: CategoryAI, Label: "KI: Klassifizieren", Icon: "label",
 		Description: "Ordnet Text genau einer Kategorie zu – ideal vor einer Weiche.", Outputs: actionPorts,
 		Produces: []string{"category"},
 		Params: []nodeParam{
@@ -301,7 +303,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "categories", Label: "Kategorien", Type: "text", Required: true, Placeholder: "lob, frage, beschwerde, spam"},
 			{Key: "instructions", Label: "Hinweise", Type: "textarea"},
 		}},
-	{Type: "ai.extract", Category: categoryAI, Label: "KI: Daten extrahieren", Icon: "data_array",
+	{Type: "ai.extract", Category: CategoryAI, Label: "KI: Daten extrahieren", Icon: "data_array",
 		Description: "Liest strukturierte Felder (JSON) aus freiem Text, z. B. Name, E-Mail, Datum.", Outputs: actionPorts,
 		Produces: []string{"data"},
 		Params: []nodeParam{
@@ -309,19 +311,19 @@ var flowNodeTypes = []nodeType{
 			{Key: "fields", Label: "Felder", Type: "text", Required: true, Placeholder: "name, email, datum, betrag"},
 			{Key: "instructions", Label: "Hinweise", Type: "textarea"},
 		}},
-	{Type: "ai.translate", Category: categoryAI, Label: "KI: Text übersetzen", Icon: "translate",
+	{Type: "ai.translate", Category: CategoryAI, Label: "KI: Text übersetzen", Icon: "translate",
 		Description: "Übersetzt einen Text in eine Zielsprache.", Outputs: actionPorts,
 		Produces: []string{"text"},
 		Params: []nodeParam{
 			{Key: "input", Label: "Text", Type: "textarea", Required: true},
 			{Key: "target_language", Label: "Zielsprache", Type: "language", Required: true},
 		}},
-	{Type: "ai.site_check", Category: categoryAI, Label: "Website-Prüfung", Icon: "fact_check",
+	{Type: "ai.site_check", Category: CategoryAI, Label: "Website-Prüfung", Icon: "fact_check",
 		Description: "Prüft alle sichtbaren Seiten (SEO, Inhalte) und liefert die Befunde.", Outputs: actionPorts,
 		Params: []nodeParam{}, Produces: []string{"scanned", "count", "findings", "summary"}},
 
 	// --- Output / integration -----------------------------------------
-	{Type: "mail.send", Category: categoryOutput, Label: "E-Mail senden", Icon: "mail",
+	{Type: "mail.send", Category: CategoryOutput, Label: "E-Mail senden", Icon: "mail",
 		Description: "Sendet ein E-Mail-Dokument des CMS an Empfänger. Daten-JSON steht im Template bereit.", Outputs: actionPorts,
 		Params: []nodeParam{
 			{Key: "document_id", Label: "E-Mail-Dokument-ID", Type: "text", Required: true},
@@ -329,7 +331,7 @@ var flowNodeTypes = []nodeType{
 			{Key: "subject", Label: "Betreff (optional)", Type: "text"},
 			{Key: "data_json", Label: "Template-Daten (JSON)", Type: "json"},
 		}},
-	{Type: "http.request", Category: categoryOutput, Label: "HTTP-Anfrage", Icon: "public",
+	{Type: "http.request", Category: CategoryOutput, Label: "HTTP-Anfrage", Icon: "public",
 		Description: "Ruft eine externe API auf (z. B. Slack, Teams, CRM). Antwort in {{nodes.<id>.json}}.", Outputs: actionPorts,
 		Produces: []string{"status", "body", "json"},
 		Params: []nodeParam{
@@ -339,8 +341,8 @@ var flowNodeTypes = []nodeType{
 			{Key: "body", Label: "Body", Type: "code", Placeholder: "{\"text\": \"Neues Objekt: {{trigger.object.key}}\"}"},
 			{Key: "allow_private", Label: "Interne Ziele erlauben (nur Admins)", Type: "bool", Default: "false"},
 		}},
-	{Type: "util.log", Category: categoryOutput, Label: "Protokoll", Icon: "notes",
-		Description: "Schreibt eine Meldung ins Lauf-Protokoll.", Outputs: []string{portMain},
+	{Type: "util.log", Category: CategoryOutput, Label: "Protokoll", Icon: "notes",
+		Description: "Schreibt eine Meldung ins Lauf-Protokoll.", Outputs: []string{PortMain},
 		Params: []nodeParam{{Key: "message", Label: "Meldung", Type: "textarea", Required: true}}},
 }
 
@@ -353,26 +355,26 @@ func conditionParams() []nodeParam {
 	}
 }
 
-var flowNodeIndex = func() map[string]*nodeType {
-	index := make(map[string]*nodeType, len(flowNodeTypes))
-	for i := range flowNodeTypes {
-		index[flowNodeTypes[i].Type] = &flowNodeTypes[i]
+var flowNodeIndex = func() map[string]*NodeType {
+	index := make(map[string]*NodeType, len(NodeTypes))
+	for i := range NodeTypes {
+		index[NodeTypes[i].Type] = &NodeTypes[i]
 	}
 	return index
 }()
 
-func lookupNodeType(t string) (*nodeType, bool) {
+func LookupNodeType(t string) (*NodeType, bool) {
 	nt, ok := flowNodeIndex[t]
 	return nt, ok
 }
 
 func isTriggerType(t string) bool {
-	nt, ok := lookupNodeType(t)
-	return ok && nt.Category == categoryTrigger
+	nt, ok := LookupNodeType(t)
+	return ok && nt.Category == CategoryTrigger
 }
 
 func nodeHasPort(t, port string) bool {
-	nt, ok := lookupNodeType(t)
+	nt, ok := LookupNodeType(t)
 	if !ok {
 		return false
 	}

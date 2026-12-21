@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 	"github.com/tonkago/tonkago"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -24,7 +25,6 @@ const (
 	workerInterval  = 5 * time.Second
 	eventBatch      = 50
 	maxEventsPerTic = 500
-	maxChainDepth   = 3
 )
 
 var _ tonkago.EventSubscriber = (*aiBundle)(nil)
@@ -96,7 +96,7 @@ func (b *aiBundle) onBusEvent(ctx context.Context, event tonkago.Event) error {
 	if _, err := b.Store(); err != nil {
 		return nil
 	}
-	if event.Depth >= maxChainDepth {
+	if event.Depth >= automation.MaxChainDepth {
 		return nil
 	}
 	data, err := json.Marshal(event.Data)
@@ -124,11 +124,11 @@ func (b *aiBundle) refreshTriggers(flows []automationFlow) {
 		if !f.Enabled || f.Graph == nil {
 			continue
 		}
-		trigger := f.Graph.trigger()
+		trigger := f.Graph.Trigger()
 		switch {
 		case trigger == nil:
 		case trigger.Type == "trigger.element":
-			for _, action := range splitList(trigger.Params["actions"]) {
+			for _, action := range automation.SplitList(trigger.Params["actions"]) {
 				listen[trigger.Params["kind"]+":"+action] = true
 			}
 		case trigger.Type == "trigger.event":
@@ -190,20 +190,7 @@ func (w *automationWorker) tick(ctx context.Context) {
 	b.runDueSchedules(ctx, flows)
 }
 
-type queuedEvent struct {
-	ID         int64
-	Name       string
-	Data       map[string]any
-	Kind       string
-	Action     string
-	ElementID  int64
-	Path       string
-	ActorID    int64
-	OriginFlow int64
-	Depth      int
-}
-
-func (b *aiBundle) claimEvents(ctx context.Context) ([]queuedEvent, error) {
+func (b *aiBundle) claimEvents(ctx context.Context) ([]automation.QueuedEvent, error) {
 	rows, err := b.db.Query(ctx, `DELETE FROM ai_flow_events WHERE id IN (
 			SELECT id FROM ai_flow_events ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
 		RETURNING id, name, data, kind, action, element_id, path, actor_id, origin_flow, depth`, eventBatch)
@@ -211,9 +198,9 @@ func (b *aiBundle) claimEvents(ctx context.Context) ([]queuedEvent, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []queuedEvent
+	var out []automation.QueuedEvent
 	for rows.Next() {
-		var e queuedEvent
+		var e automation.QueuedEvent
 		var data []byte
 		if err := rows.Scan(&e.ID, &e.Name, &data, &e.Kind, &e.Action, &e.ElementID, &e.Path, &e.ActorID, &e.OriginFlow, &e.Depth); err != nil {
 			return nil, err
@@ -241,8 +228,8 @@ func (b *aiBundle) processEvents(ctx context.Context, flows []automationFlow) {
 				if !flow.Enabled {
 					continue
 				}
-				trigger := flow.Graph.trigger()
-				if trigger == nil || !eventMatches(trigger, flow.ID, event) {
+				trigger := flow.Graph.Trigger()
+				if trigger == nil || !automation.EventMatches(trigger, flow.ID, event) {
 					continue
 				}
 				b.runForEvent(ctx, flow, trigger, event)
@@ -251,44 +238,7 @@ func (b *aiBundle) processEvents(ctx context.Context, flows []automationFlow) {
 	}
 }
 
-// eventMatches applies the static trigger filters (kind, action, path,
-// chain rules); class and field filters need the element and run later.
-func eventMatches(trigger *flowNode, flowID int64, event queuedEvent) bool {
-	switch trigger.Type {
-	case "trigger.element":
-		if trigger.Params["kind"] != event.Kind {
-			return false
-		}
-		matched := false
-		for _, action := range splitList(trigger.Params["actions"]) {
-			if action == event.Action {
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			return false
-		}
-	case "trigger.event":
-		if event.Name == "" || !tonkago.MatchEventPattern(trigger.Params["events"], event.Name) {
-			return false
-		}
-	default:
-		return false
-	}
-	if prefix := strings.TrimSpace(trigger.Params["path_prefix"]); prefix != "" && !strings.HasPrefix(event.Path, prefix) {
-		return false
-	}
-	if event.OriginFlow == flowID {
-		return false // a flow never triggers itself
-	}
-	if event.Depth > 0 && trigger.Params["allow_chain"] != "true" {
-		return false
-	}
-	return event.Depth < maxChainDepth
-}
-
-func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigger *flowNode, event queuedEvent) {
+func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigger *automation.Node, event automation.QueuedEvent) {
 	access, err := b.flowAccess(ctx, flow)
 	if err != nil {
 		b.recordFlowError(ctx, flow, err)
@@ -321,7 +271,7 @@ func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigge
 				return
 			}
 			data["object"] = objectMap(obj)
-			if fields := splitList(trigger.Params["watch_fields"]); len(fields) > 0 {
+			if fields := automation.SplitList(trigger.Params["watch_fields"]); len(fields) > 0 {
 				changed, ok := b.watchChanged(ctx, flow.ID, obj, fields)
 				if !ok {
 					return
@@ -384,14 +334,14 @@ func (b *aiBundle) runDueSchedules(ctx context.Context, flows []automationFlow) 
 		if !flow.Enabled {
 			continue
 		}
-		trigger := flow.Graph.trigger()
+		trigger := flow.Graph.Trigger()
 		if trigger == nil || trigger.Type != "trigger.schedule" {
 			continue
 		}
 		if flow.NextRunAt != nil && flow.NextRunAt.After(now) {
 			continue
 		}
-		next := nextRun(trigger.Params, now)
+		next := automation.NextRun(trigger.Params, now)
 		tag, err := b.db.Exec(ctx, `UPDATE ai_flows SET next_run_at=$1 WHERE id=$2 AND next_run_at IS NOT DISTINCT FROM $3`,
 			next, flow.ID, flow.NextRunAt)
 		if err != nil || tag.RowsAffected() == 0 {

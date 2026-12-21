@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -521,7 +522,7 @@ func pageBuilderOtherAreas(req pageBuilderRequest, editables []bundle.Editable) 
 		for _, brick := range pageBuilderAreaBricks(editables, area.Name) {
 			for _, name := range slices.Sorted(maps.Keys(brick.Data)) {
 				if text, ok := brick.Data[name].(string); ok && strings.TrimSpace(text) != "" {
-					texts = append(texts, pageBuilderPlain(htmlToText(text), 80))
+					texts = append(texts, pageBuilderPlain(textutil.HTMLToText(text), 80))
 				}
 			}
 		}
@@ -771,7 +772,7 @@ func pageBuilderValue(field pageBuilderField, value string) (string, bool) {
 		return "", value == ""
 	case "wysiwyg":
 		if !strings.Contains(value, "<") {
-			value = textToHTML(value)
+			value = textutil.TextToHTML(value)
 		}
 		// The host sanitizes rich text again on save and at render.
 		return pageBuilderCut(value, maxLen), true
@@ -782,7 +783,7 @@ func pageBuilderValue(field pageBuilderField, value string) (string, bool) {
 
 // pageBuilderPlain strips markup and caps the length (runes).
 func pageBuilderPlain(value string, maxLen int) string {
-	text := html.UnescapeString(htmlTagPattern.ReplaceAllString(value, " "))
+	text := textutil.StripTags(value)
 	text = strings.TrimSpace(strings.Join(strings.FieldsFunc(text, func(r rune) bool { return r == '\r' || r == '\t' }), " "))
 	return pageBuilderCut(text, maxLen)
 }

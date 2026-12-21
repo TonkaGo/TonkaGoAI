@@ -6,7 +6,7 @@ Each AI function has its own right.
 
 - **Individual persons:** Create a role with the desired AI rights and assign it to the person.
 - **Access to the AI menu:** Already a single AI right opens it. Each person sees only the areas, buttons and panels of their rights; the Studio module is generated per user.
-- **Second check:** Each endpoint checks its right again (`permissions.go`). A new, unallocated endpoint requires `ai.manage`.
+- **Second check:** `internal/permissions/policy.go` maps each endpoint to its required permission. The handler in `permissions.go` checks the current caller and applies the code lock. An unmapped endpoint requires `ai.manage`.
 
 | Legal basis | Permitted |
 |---|---|
