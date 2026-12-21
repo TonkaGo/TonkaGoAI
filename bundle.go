@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago"
@@ -121,8 +122,8 @@ func (b *aiBundle) requestAccess(r *http.Request) (bundle.Access, error) {
 		return bundle.Access{}, errNoHost
 	}
 	access, err := b.host.AccessFromRequest(r)
-	if permission := requiredPermission(r.URL.Path, r.Method); permission != "" {
-		access = access.ForSitePermission(permission, permManage)
+	if permission := permissions.Required(r.URL.Path, r.Method); permission != "" {
+		access = access.ForSitePermission(permission, permissions.Manage)
 	}
 	return access, err
 }

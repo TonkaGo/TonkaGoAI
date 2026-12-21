@@ -12,8 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/quota"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/jackc/pgx/v5"
 	"github.com/tonkago/tonkago/bundle"
@@ -31,165 +32,6 @@ import (
 // role limits, role limits replace the limit for everyone; across
 // several roles the most generous value wins. 0 means unlimited. Admins
 // are exempt. Only admins edit limits and the code lock.
-
-var limitPeriods = []string{"hour", "day", "week", "month"}
-
-var periodLabels = map[string]string{"hour": "Stunde", "day": "Tag", "week": "Woche", "month": "Monat"}
-
-// usageFeatures are the accountable functions (usage.feature values).
-var usageFeatures = []string{"translate", "content", "check", "automations", "images", "code", "providers"}
-
-var featureLabels = map[string]string{
-	"":            "alle KI-Funktionen",
-	"translate":   "Übersetzen",
-	"content":     "Inhalte schreiben",
-	"check":       "Prüfen",
-	"automations": "Automationen",
-	"images":      "Bilder",
-	"code":        "Code",
-	"providers":   "Anbieter-Tests",
-	"manage":      "Verwaltung",
-	"other":       "Sonstiges",
-}
-
-// usageLimit is one row of ai_limits.
-type usageLimit struct {
-	ID          int64  `json:"id,omitempty"`
-	Scope       string `json:"scope"` // all | role | user
-	SubjectID   int64  `json:"subject_id"`
-	Feature     string `json:"feature"` // "" = all functions
-	Period      string `json:"period"`
-	MaxRequests int64  `json:"max_requests"`
-	MaxTokens   int64  `json:"max_tokens"`
-	MaxImages   int64  `json:"max_images"`
-}
-
-func (l usageLimit) validate() error {
-	switch l.Scope {
-	case "all":
-		if l.SubjectID != 0 {
-			return fmt.Errorf("Limit für alle hat keine Person oder Rolle")
-		}
-	case "role", "user":
-		if l.SubjectID <= 0 {
-			return fmt.Errorf("Limit braucht eine Person oder Rolle")
-		}
-	default:
-		return fmt.Errorf("ungültiger Geltungsbereich %q", l.Scope)
-	}
-	if _, ok := periodLabels[l.Period]; !ok {
-		return fmt.Errorf("ungültiger Zeitraum %q", l.Period)
-	}
-	if l.Feature != "" && !contains(usageFeatures, l.Feature) {
-		return fmt.Errorf("unbekannte Funktion %q", l.Feature)
-	}
-	if l.MaxRequests < 0 || l.MaxTokens < 0 || l.MaxImages < 0 {
-		return fmt.Errorf("Limits dürfen nicht negativ sein")
-	}
-	if l.MaxRequests == 0 && l.MaxTokens == 0 && l.MaxImages == 0 && l.Scope == "all" {
-		return fmt.Errorf("Limit für alle ohne Wert ist wirkungslos")
-	}
-	return nil
-}
-
-func contains(list []string, value string) bool {
-	for _, item := range list {
-		if item == value {
-			return true
-		}
-	}
-	return false
-}
-
-// generous merges two limit values (0 = unlimited wins).
-func generous(a, b int64) int64 {
-	if a == 0 || b == 0 {
-		return 0
-	}
-	if a > b {
-		return a
-	}
-	return b
-}
-
-// effectiveLimits reduces the applicable rows to one limit per
-// (feature, period): person before roles before everyone; several roles
-// merge to the most generous values.
-func effectiveLimits(rows []usageLimit) []usageLimit {
-	type slot struct{ feature, period string }
-	rank := map[string]int{"user": 3, "role": 2, "all": 1}
-	best := map[slot]usageLimit{}
-	for _, row := range rows {
-		key := slot{row.Feature, row.Period}
-		current, ok := best[key]
-		switch {
-		case !ok || rank[row.Scope] > rank[current.Scope]:
-			best[key] = row
-		case rank[row.Scope] == rank[current.Scope]:
-			current.MaxRequests = generous(current.MaxRequests, row.MaxRequests)
-			current.MaxTokens = generous(current.MaxTokens, row.MaxTokens)
-			current.MaxImages = generous(current.MaxImages, row.MaxImages)
-			best[key] = current
-		}
-	}
-	out := make([]usageLimit, 0, len(best))
-	for _, limit := range best {
-		if limit.MaxRequests == 0 && limit.MaxTokens == 0 && limit.MaxImages == 0 {
-			continue // a person or role explicitly without limit
-		}
-		out = append(out, limit)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Feature != out[j].Feature {
-			return out[i].Feature < out[j].Feature
-		}
-		return periodIndex(out[i].Period) < periodIndex(out[j].Period)
-	})
-	return out
-}
-
-func periodIndex(period string) int {
-	for i, p := range limitPeriods {
-		if p == period {
-			return i
-		}
-	}
-	return len(limitPeriods)
-}
-
-// usageTotals is the usage of one user in one period.
-type usageTotals struct {
-	Requests int64     `json:"requests"`
-	Tokens   int64     `json:"tokens"`
-	Images   int64     `json:"images"`
-	ResetsAt time.Time `json:"resets_at"`
-}
-
-// limitExceeded returns the refusal text when the usage reached the
-// limit ("" = allowed). Images count only for image calls.
-func limitExceeded(limit usageLimit, used usageTotals, image bool) string {
-	what := ""
-	switch {
-	case limit.MaxRequests > 0 && used.Requests >= limit.MaxRequests:
-		what = formatCount(limit.MaxRequests) + " Anfragen"
-	case limit.MaxTokens > 0 && used.Tokens >= limit.MaxTokens:
-		what = formatCount(limit.MaxTokens) + " Tokens"
-	case image && limit.MaxImages > 0 && used.Images >= limit.MaxImages:
-		what = formatCount(limit.MaxImages) + " Bilder"
-	default:
-		return ""
-	}
-	return fmt.Sprintf("KI-Limit erreicht: %s pro %s (%s). Wieder möglich ab %s.",
-		what, periodLabels[limit.Period], featureLabels[limit.Feature], used.ResetsAt.Local().Format("02.01.2006 15:04"))
-}
-
-func formatCount(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "\u202f" + s[i:]
-	}
-	return s
-}
 
 // --- meter ---------------------------------------------------------------
 
@@ -232,7 +74,7 @@ func (m *usageMeter) roleIDs(ctx context.Context) []int64 {
 // failing lookup lets the call pass (logged): limits guard cost, a
 // database hiccup must not stop the editors.
 func (m *usageMeter) Reserve(ctx context.Context, config provider.Config, model string, expected provider.Usage) (provider.Reservation, error) {
-	call := &usageCall{meter: m, provider: truncateRunes(config.Name, 80), model: truncateRunes(model, 120)}
+	call := &usageCall{meter: m, provider: textutil.TruncateRunes(config.Name, 80), model: textutil.TruncateRunes(model, 120)}
 	if m.access.IsAdmin() {
 		return call, nil
 	}
@@ -256,7 +98,7 @@ func (m *usageMeter) Reserve(ctx context.Context, config provider.Config, model 
 	return call, nil
 }
 
-func (m *usageMeter) book(ctx context.Context, call *usageCall, limits []usageLimit, expected provider.Usage) (int64, error) {
+func (m *usageMeter) book(ctx context.Context, call *usageCall, limits []quota.Limit, expected provider.Usage) (int64, error) {
 	tx, err := m.b.db.Begin(ctx)
 	if err != nil {
 		return 0, err
@@ -270,7 +112,7 @@ func (m *usageMeter) book(ctx context.Context, call *usageCall, limits []usageLi
 		if err != nil {
 			return 0, err
 		}
-		if message := limitExceeded(limit, used, expected.Images > 0); message != "" {
+		if message := quota.Exceeded(limit, used, expected.Images > 0); message != "" {
 			return 0, &provider.LimitError{Message: message}
 		}
 	}
@@ -325,7 +167,7 @@ func (c *usageCall) Release(ctx context.Context) {
 
 // limitsFor loads the limits that apply to a user and feature and
 // reduces them to the effective ones.
-func (b *aiBundle) limitsFor(ctx context.Context, userID int64, roleIDs []int64, feature string) ([]usageLimit, error) {
+func (b *aiBundle) limitsFor(ctx context.Context, userID int64, roleIDs []int64, feature string) ([]quota.Limit, error) {
 	if roleIDs == nil {
 		roleIDs = []int64{}
 	}
@@ -338,20 +180,20 @@ func (b *aiBundle) limitsFor(ctx context.Context, userID int64, roleIDs []int64,
 		return nil, err
 	}
 	defer rows.Close()
-	var list []usageLimit
+	var list []quota.Limit
 	for rows.Next() {
-		var l usageLimit
+		var l quota.Limit
 		if err := rows.Scan(&l.ID, &l.Scope, &l.SubjectID, &l.Feature, &l.Period, &l.MaxRequests, &l.MaxTokens, &l.MaxImages); err != nil {
 			return nil, err
 		}
 		list = append(list, l)
 	}
-	return effectiveLimits(list), rows.Err()
+	return quota.EffectiveLimits(list), rows.Err()
 }
 
 // usageIn sums the usage of a user in the current calendar period
 // (feature "" = all functions).
-func (b *aiBundle) usageIn(ctx context.Context, userID int64, feature, period string) (usageTotals, error) {
+func (b *aiBundle) usageIn(ctx context.Context, userID int64, feature, period string) (quota.Totals, error) {
 	return usageIn(ctx, b.db, userID, feature, period)
 }
 
@@ -359,8 +201,8 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func usageIn(ctx context.Context, db rowQuerier, userID int64, feature, period string) (usageTotals, error) {
-	var t usageTotals
+func usageIn(ctx context.Context, db rowQuerier, userID int64, feature, period string) (quota.Totals, error) {
+	var t quota.Totals
 	err := db.QueryRow(ctx, `SELECT count(*), COALESCE(sum(input_tokens + output_tokens), 0), COALESCE(sum(images), 0),
 			date_trunc($3, now()) + ('1 ' || $3)::interval
 		FROM ai_usage
@@ -415,13 +257,13 @@ func (b *aiBundle) serveUsage(w http.ResponseWriter, r *http.Request) {
 type periodUsage struct {
 	Period string `json:"period"`
 	Label  string `json:"label"`
-	usageTotals
+	quota.Totals
 }
 
 type limitStatus struct {
-	usageLimit
-	Label string      `json:"label"`
-	Used  usageTotals `json:"used"`
+	quota.Limit
+	Label string       `json:"label"`
+	Used  quota.Totals `json:"used"`
 }
 
 type userUsage struct {
@@ -438,19 +280,19 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 	userID := access.UserID()
 	out := map[string]any{
 		"admin":          access.IsAdmin(),
-		"periods":        limitPeriods,
-		"period_labels":  periodLabels,
-		"features":       usageFeatures,
-		"feature_labels": featureLabels,
+		"periods":        quota.Periods,
+		"period_labels":  quota.PeriodLabels,
+		"features":       quota.Features,
+		"feature_labels": quota.FeatureLabels,
 	}
 	var mine []periodUsage
-	for _, period := range limitPeriods {
+	for _, period := range quota.Periods {
 		used, err := b.usageIn(ctx, userID, "", period)
 		if err != nil {
 			writeActionError(w, http.StatusInternalServerError, "Verbrauch nicht lesbar.")
 			return
 		}
-		mine = append(mine, periodUsage{Period: period, Label: periodLabels[period], usageTotals: used})
+		mine = append(mine, periodUsage{Period: period, Label: quota.PeriodLabels[period], Totals: used})
 	}
 	out["mine"] = mine
 	var roleIDs []int64
@@ -460,7 +302,7 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 	var statuses []limitStatus
 	if !access.IsAdmin() {
 		seen := map[string]bool{}
-		for _, feature := range append([]string{""}, usageFeatures...) {
+		for _, feature := range append([]string{""}, quota.Features...) {
 			limits, err := b.limitsFor(ctx, userID, roleIDs, feature)
 			if err != nil {
 				continue
@@ -472,7 +314,7 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 				}
 				seen[key] = true
 				used, _ := b.usageIn(ctx, userID, limit.Feature, limit.Period)
-				statuses = append(statuses, limitStatus{usageLimit: limit, Label: featureLabels[limit.Feature] + " pro " + periodLabels[limit.Period], Used: used})
+				statuses = append(statuses, limitStatus{Limit: limit, Label: quota.FeatureLabels[limit.Feature] + " pro " + quota.PeriodLabels[limit.Period], Used: used})
 			}
 		}
 	}
@@ -559,16 +401,16 @@ func (b *aiBundle) monthUsageByUser(ctx context.Context, names map[int64]string)
 	return out, rows.Err()
 }
 
-func (b *aiBundle) allLimits(ctx context.Context) ([]usageLimit, error) {
+func (b *aiBundle) allLimits(ctx context.Context) ([]quota.Limit, error) {
 	rows, err := b.db.Query(ctx, `SELECT id, scope, subject_id, feature, period, max_requests, max_tokens, max_images
 		FROM ai_limits ORDER BY CASE scope WHEN 'all' THEN 0 WHEN 'role' THEN 1 ELSE 2 END, subject_id, feature, period`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	list := []usageLimit{}
+	list := []quota.Limit{}
 	for rows.Next() {
-		var l usageLimit
+		var l quota.Limit
 		if err := rows.Scan(&l.ID, &l.Scope, &l.SubjectID, &l.Feature, &l.Period, &l.MaxRequests, &l.MaxTokens, &l.MaxImages); err != nil {
 			return nil, err
 		}
@@ -588,7 +430,7 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 		return
 	}
 	var body struct {
-		Limits []usageLimit `json:"limits"`
+		Limits []quota.Limit `json:"limits"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil {
 		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
@@ -602,7 +444,7 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 	for i, limit := range body.Limits {
 		limit.Feature = strings.TrimSpace(limit.Feature)
 		body.Limits[i] = limit
-		if err := limit.validate(); err != nil {
+		if err := limit.Validate(); err != nil {
 			writeActionError(w, http.StatusBadRequest, "Zeile "+strconv.Itoa(i+1)+": "+err.Error()+".")
 			return
 		}

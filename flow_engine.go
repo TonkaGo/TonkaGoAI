@@ -10,6 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago"
 	"github.com/tonkago/tonkago/bundle"
@@ -55,8 +58,8 @@ type runState struct {
 	b        *aiBundle
 	access   bundle.Access
 	flow     *automationFlow
-	graph    *flowGraph
-	scope    exprScope
+	graph    *automation.Graph
+	scope    automation.ExprScope
 	steps    []runStep
 	executed int
 	stopped  bool
@@ -73,7 +76,7 @@ const maxStoredBytes = 32 << 20
 
 // keep accounts the stored output of a node or a variable.
 func (s *runState) keep(key string, value any) error {
-	size, ok := valueSize(value, maxStoredBytes)
+	size, ok := automation.ValueSize(value, maxStoredBytes)
 	if s.sizes == nil {
 		s.sizes = map[string]int{}
 	}
@@ -87,22 +90,6 @@ func (s *runState) keep(key string, value any) error {
 
 // errStopRun ends a run from logic.stop.
 var errStopRun = errors.New("stop")
-
-// flowOrigin travels in the context of every host call a flow makes, so
-// the after hook can tell flow-made changes apart (loop protection).
-type flowOrigin struct {
-	FlowID int64
-	Depth  int
-}
-
-type flowOriginKey struct{}
-
-func withFlowOrigin(ctx context.Context, origin flowOrigin) context.Context {
-	// The host bus stamps events caused by this run with the same
-	// origin, so their depth bounds chains across the bus too.
-	ctx = tonkago.WithEventOrigin(ctx, flowOriginName(origin.FlowID), origin.Depth)
-	return context.WithValue(ctx, flowOriginKey{}, origin)
-}
 
 // flowOriginName is the bus origin of a flow run ("ai.flow:<id>").
 func flowOriginName(flowID int64) string {
@@ -118,23 +105,18 @@ func flowFromOrigin(origin string) int64 {
 	return id
 }
 
-func originFrom(ctx context.Context) (flowOrigin, bool) {
-	origin, ok := ctx.Value(flowOriginKey{}).(flowOrigin)
-	return origin, ok
-}
-
 // runGraph executes a flow and records the run. mode is manual, test,
 // schedule, event or webhook; trigger is the trigger output.
 func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bundle.Access, mode string, trigger map[string]any, depth int) runResult {
 	ctx, cancel := context.WithTimeout(ctx, runTimeout)
 	defer cancel()
-	ctx = withFlowOrigin(ctx, flowOrigin{FlowID: flow.ID, Depth: depth + 1})
+	ctx = tonkago.WithEventOrigin(ctx, flowOriginName(flow.ID), depth+1)
 	// Provider calls of the flow count (and are limited) as the owner's
 	// automation usage.
-	ctx = b.withMeter(ctx, access, featureOf(permAutomations))
+	ctx = b.withMeter(ctx, access, permissions.Feature(permissions.Automations))
 	graph := flow.Graph
 	if graph == nil {
-		graph = legacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
+		graph = automation.LegacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
 	}
 	if trigger == nil {
 		trigger = map[string]any{}
@@ -142,7 +124,7 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 	now := time.Now()
 	state := &runState{
 		b: b, access: access, flow: flow, graph: graph, status: "ok",
-		scope: exprScope{
+		scope: automation.ExprScope{
 			"trigger": trigger,
 			"nodes":   map[string]any{},
 			"vars":    map[string]any{},
@@ -150,18 +132,18 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 			"now": map[string]any{
 				"iso": now.Format(time.RFC3339), "date": now.Format("2006-01-02"), "time": now.Format("15:04"),
 				"year": float64(now.Year()), "month": float64(now.Month()), "day": float64(now.Day()),
-				"weekday": float64(isoWeekday(now)), "unix": float64(now.Unix()),
+				"weekday": float64(automation.ISOWeekday(now)), "unix": float64(now.Unix()),
 				"de": now.Format("02.01.2006"),
 			},
 		},
 	}
 	runID := b.startRunRecord(ctx, flow.ID, mode, trigger)
-	if msg := validateGraph(graph); msg != "" {
+	if msg := automation.ValidateGraph(graph); msg != "" {
 		state.status, state.message = "error", msg
-	} else if root := graph.trigger(); root != nil {
+	} else if root := graph.Trigger(); root != nil {
 		state.scope["nodes"].(map[string]any)[root.ID] = trigger
-		state.steps = append(state.steps, runStep{Node: root.ID, Type: root.Type, Name: root.Name, Status: "ok", Port: portMain, Output: previewValue(trigger)})
-		if err := state.follow(ctx, root.ID, portMain); err != nil && !errors.Is(err, errStopRun) {
+		state.steps = append(state.steps, runStep{Node: root.ID, Type: root.Type, Name: root.Name, Status: "ok", Port: automation.PortMain, Output: previewValue(trigger)})
+		if err := state.follow(ctx, root.ID, automation.PortMain); err != nil && !errors.Is(err, errStopRun) {
 			state.status = "error"
 			state.message = err.Error()
 		}
@@ -172,9 +154,9 @@ func (b *aiBundle) runGraph(ctx context.Context, flow *automationFlow, access bu
 	if state.message == "" {
 		state.message = state.summary()
 	}
-	result := runResult{RunID: runID, Status: state.status, Message: truncateRunes(state.message, 500), Steps: state.steps}
+	result := runResult{RunID: runID, Status: state.status, Message: textutil.TruncateRunes(state.message, 500), Steps: state.steps}
 	if response, ok := state.scope["vars"].(map[string]any)["response"]; ok {
-		if _, fits := valueSize(response, maxExprBytes); fits {
+		if _, fits := automation.ValueSize(response, automation.MaxExprBytes); fits {
 			result.Response = response
 		}
 	}
@@ -200,7 +182,7 @@ func (s *runState) summary() string {
 
 // follow runs every node connected to one output port of a node.
 func (s *runState) follow(ctx context.Context, id, port string) error {
-	for _, next := range s.graph.outgoing(id, port) {
+	for _, next := range s.graph.Outgoing(id, port) {
 		if err := s.visit(ctx, next); err != nil {
 			return err
 		}
@@ -219,11 +201,11 @@ func (s *runState) visit(ctx context.Context, id string) error {
 	if s.executed > maxExecutedNodes {
 		return fmt.Errorf("mehr als %d Schritte in einem Lauf – Ablauf abgebrochen", maxExecutedNodes)
 	}
-	node := s.graph.node(id)
+	node := s.graph.Node(id)
 	if node == nil {
 		return fmt.Errorf("Knoten %q fehlt", id)
 	}
-	nt, _ := lookupNodeType(node.Type)
+	nt, _ := automation.LookupNodeType(node.Type)
 	if node.Disabled {
 		s.log(runStep{Node: node.ID, Type: node.Type, Name: node.Name, Status: "skipped", Message: ""})
 		if len(nt.Outputs) > 0 {
@@ -245,7 +227,7 @@ func (s *runState) visit(ctx context.Context, id string) error {
 		if node.Type == "logic.set" && key == "assignments" {
 			continue // resolved line by line
 		}
-		if params[key], resolveErr = resolveString(value, s.scope, paramMode(key)); resolveErr != nil {
+		if params[key], resolveErr = automation.ResolveString(value, s.scope, automation.ParamMode(key)); resolveErr != nil {
 			break
 		}
 	}
@@ -275,15 +257,15 @@ func (s *runState) visit(ctx context.Context, id string) error {
 		step.Message = err.Error()
 		s.log(step)
 		nodes[node.ID] = map[string]any{"error": err.Error()}
-		if targets := s.graph.outgoing(id, portError); len(targets) > 0 {
+		if targets := s.graph.Outgoing(id, automation.PortError); len(targets) > 0 {
 			s.failed = true
-			return s.follow(ctx, id, portError)
+			return s.follow(ctx, id, automation.PortError)
 		}
 		if node.ContinueOnError {
 			s.failed = true
-			return s.follow(ctx, id, portMain)
+			return s.follow(ctx, id, automation.PortMain)
 		}
-		return fmt.Errorf("%s: %v", nodeTitle(node, nt), err)
+		return fmt.Errorf("%s: %v", automation.NodeTitle(node, nt), err)
 	}
 	if output == nil {
 		output = map[string]any{}
@@ -315,14 +297,14 @@ func (s *runState) log(step runStep) {
 }
 
 // runLoop runs the "each" branch for every list item, then "done".
-func (s *runState) runLoop(ctx context.Context, node *flowNode, started time.Time) error {
-	value, err := resolveValue(node.Params["list"], s.scope)
+func (s *runState) runLoop(ctx context.Context, node *automation.Node, started time.Time) error {
+	value, err := automation.ResolveValue(node.Params["list"], s.scope)
 	if err != nil {
 		return err
 	}
 	list := toList(value)
 	limit := maxLoopItems
-	count, err := resolveString(node.Params["max"], s.scope, exprText)
+	count, err := automation.ResolveString(node.Params["max"], s.scope, automation.ExprText)
 	if err != nil {
 		return err
 	}
@@ -338,7 +320,7 @@ func (s *runState) runLoop(ctx context.Context, node *flowNode, started time.Tim
 		return err
 	}
 	nodes[node.ID] = result
-	s.log(runStep{Node: node.ID, Type: node.Type, Name: node.Name, Status: "ok", Port: portEach,
+	s.log(runStep{Node: node.ID, Type: node.Type, Name: node.Name, Status: "ok", Port: automation.PortEach,
 		Ms: time.Since(started).Milliseconds(), Message: fmt.Sprintf("%d Elemente", len(list))})
 	previousItem, previousIndex, previousLogIndex := s.scope["item"], s.scope["index"], s.index
 	for i, item := range list {
@@ -346,13 +328,13 @@ func (s *runState) runLoop(ctx context.Context, node *flowNode, started time.Tim
 		s.scope["item"] = item
 		s.scope["index"] = float64(i)
 		s.index = &idx
-		if err := s.follow(ctx, node.ID, portEach); err != nil {
+		if err := s.follow(ctx, node.ID, automation.PortEach); err != nil {
 			s.scope["item"], s.scope["index"], s.index = previousItem, previousIndex, previousLogIndex
 			return err
 		}
 	}
 	s.scope["item"], s.scope["index"], s.index = previousItem, previousIndex, previousLogIndex
-	return s.follow(ctx, node.ID, portDone)
+	return s.follow(ctx, node.ID, automation.PortDone)
 }
 
 func toList(v any) []any {
@@ -370,7 +352,7 @@ func toList(v any) []any {
 			}
 		}
 		var out []any
-		for _, part := range splitList(t) {
+		for _, part := range automation.SplitList(t) {
 			out = append(out, part)
 		}
 		return out
@@ -379,26 +361,9 @@ func toList(v any) []any {
 	}
 }
 
-// paramMode says how values are inserted into a param.
-func paramMode(key string) exprMode {
-	switch {
-	case isJSONParam(key):
-		return exprJSON
-	case key == "recipients":
-		return exprRecipients
-	case key == "headers":
-		return exprLines
-	}
-	return exprText
-}
-
-func isJSONParam(key string) bool {
-	return strings.HasSuffix(key, "_json") || key == "body"
-}
-
 // previewValue bounds what the run log stores per node.
 func previewValue(v any) any {
-	if _, ok := valueSize(v, maxStoredBytes); !ok {
+	if _, ok := automation.ValueSize(v, maxStoredBytes); !ok {
 		return map[string]any{"_truncated": true, "preview": ""}
 	}
 	raw, err := json.Marshal(v)
@@ -413,26 +378,18 @@ func previewValue(v any) any {
 	return map[string]any{"_truncated": true, "preview": string(raw[:4*1024]) + "…"}
 }
 
-func truncateRunes(s string, n int) string {
-	runes := []rune(s)
-	if len(runes) <= n {
-		return s
-	}
-	return string(runes[:n]) + "…"
-}
-
 // --- node execution ----------------------------------------------------
 
-func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p map[string]string) (map[string]any, []string, error) {
-	main := []string{portMain}
+func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.Node, p map[string]string) (map[string]any, []string, error) {
+	main := []string{automation.PortMain}
 	access := s.access
 	switch node.Type {
 	case "logic.if", "logic.filter":
-		left, err := resolveValue(node.Params["left"], s.scope)
+		left, err := automation.ResolveValue(node.Params["left"], s.scope)
 		if err != nil {
 			return nil, nil, err
 		}
-		ok, err := evalCondition(left, p["operator"], p["right"], p["ignore_case"] != "false")
+		ok, err := automation.EvalCondition(left, p["operator"], p["right"], p["ignore_case"] != "false")
 		if err != nil {
 			return nil, nil, err
 		}
@@ -445,15 +402,15 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			return out, main, nil
 		}
 		if ok {
-			return out, []string{portTrue}, nil
+			return out, []string{automation.PortTrue}, nil
 		}
-		return out, []string{portFalse}, nil
+		return out, []string{automation.PortFalse}, nil
 	case "logic.switch":
-		resolved, err := resolveValue(node.Params["value"], s.scope)
+		resolved, err := automation.ResolveValue(node.Params["value"], s.scope)
 		if err != nil {
 			return nil, nil, err
 		}
-		value := stringify(resolved)
+		value := automation.Stringify(resolved)
 		for _, c := range []string{"case1", "case2", "case3", "case4"} {
 			if want, ok := p[c]; ok && want != "" && strings.EqualFold(strings.TrimSpace(want), strings.TrimSpace(value)) {
 				return map[string]any{"value": value, "matched": c}, []string{c}, nil
@@ -469,10 +426,10 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			if !ok || name == "" {
 				continue
 			}
-			if !nodeIDPattern.MatchString(name) {
+			if !automation.ValidNodeID(name) {
 				return nil, nil, fmt.Errorf("ungültiger Variablenname %q", name)
 			}
-			value, err := resolveValue(strings.TrimSpace(expr), s.scope)
+			value, err := automation.ResolveValue(strings.TrimSpace(expr), s.scope)
 			if err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", name, err)
 			}
@@ -498,11 +455,11 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		}
 		return map[string]any{"message": fmt.Sprintf("%d s gewartet", seconds)}, main, nil
 	case "logic.stop":
-		s.status = firstNonEmpty(p["status"], "ok")
-		s.message = firstNonEmpty(p["message"], "Lauf beendet")
+		s.status = textutil.FirstNonEmpty(p["status"], "ok")
+		s.message = textutil.FirstNonEmpty(p["message"], "Lauf beendet")
 		return nil, nil, errStopRun
 	case "util.log":
-		return map[string]any{"message": truncateRunes(p["message"], 500)}, main, nil
+		return map[string]any{"message": textutil.TruncateRunes(p["message"], 500)}, main, nil
 	}
 
 	if b.host == nil {
@@ -583,7 +540,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			if field == "" {
 				return nil, nil, fmt.Errorf("Feld fehlt")
 			}
-			value, err := resolveValue(node.Params["value"], s.scope)
+			value, err := automation.ResolveValue(node.Params["value"], s.scope)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -686,13 +643,13 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			switch e.Type {
 			case "input", "text", "textarea", "wysiwyg":
 				if t, ok := e.Data["text"].(string); ok && strings.TrimSpace(t) != "" {
-					text = append(text, htmlToText(t))
+					text = append(text, textutil.HTMLToText(t))
 				}
 			}
 		}
 		return map[string]any{"document": documentMap(doc), "editables": list, "text": strings.Join(text, "\n\n")}, main, nil
 	case "document.list":
-		filter := bundle.DocumentFilter{Type: flowDocumentType(p["type"]), PathPrefix: p["path_prefix"], Language: p["language"], Query: p["query"], PerPage: boundedLimit(p["limit"], 20, 200)}
+		filter := bundle.DocumentFilter{Type: automation.DocumentType(p["type"]), PathPrefix: p["path_prefix"], Language: p["language"], Query: p["query"], PerPage: boundedLimit(p["limit"], 20, 200)}
 		if v := p["published"]; v == "true" || v == "false" {
 			published := v == "true"
 			filter.Published = &published
@@ -723,7 +680,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			parentID = &v
 		}
 		created, err := b.host.CreateDocument(ctx, access, bundle.NewDocument{
-			ParentID: parentID, Key: key, Type: flowDocumentType(firstNonEmpty(p["type"], bundle.DocumentTypeDocument)),
+			ParentID: parentID, Key: key, Type: automation.DocumentType(textutil.FirstNonEmpty(p["type"], bundle.DocumentTypeDocument)),
 			Template: p["template"], Language: p["language"], SeoTitle: p["seo_title"], NavName: p["nav_name"],
 		})
 		if err != nil {
@@ -774,7 +731,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			if err != nil || doc == nil {
 				return nil, nil, fmt.Errorf("Seite %d nicht gefunden", id)
 			}
-			if err := b.host.UpdateDocumentSettings(ctx, access, id, firstNonEmpty(p["seo_title"], doc.SeoTitle), firstNonEmpty(p["nav_name"], doc.NavName)); err != nil {
+			if err := b.host.UpdateDocumentSettings(ctx, access, id, textutil.FirstNonEmpty(p["seo_title"], doc.SeoTitle), textutil.FirstNonEmpty(p["nav_name"], doc.NavName)); err != nil {
 				return nil, nil, err
 			}
 			notes = append(notes, "Einstellungen gespeichert")
@@ -849,13 +806,13 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		}
 		return out, main, nil
 	case "ai.text":
-		task := firstNonEmpty(p["task"], provider.TaskAutomate)
-		system := firstNonEmpty(p["system"], "Du bist ein deutscher Redaktionsassistent. Antworte nur mit dem gewünschten Ergebnis, ohne Einleitung.")
+		task := textutil.FirstNonEmpty(p["task"], provider.TaskAutomate)
+		system := textutil.FirstNonEmpty(p["system"], "Du bist ein deutscher Redaktionsassistent. Antworte nur mit dem gewünschten Ergebnis, ohne Einleitung.")
 		text, err := b.complete(ctx, task, system, p["prompt"], boundedLimit(p["max_tokens"], 800, 4000))
 		if err != nil {
 			return nil, nil, err
 		}
-		return map[string]any{"text": text, "html": textToHTML(text), "message": truncateRunes(text, 120)}, main, nil
+		return map[string]any{"text": text, "html": textutil.TextToHTML(text), "message": textutil.TruncateRunes(text, 120)}, main, nil
 	case "ai.summarize":
 		instruction := map[string]string{
 			"short":  "Fasse den Text in ein bis zwei Sätzen zusammen.",
@@ -867,16 +824,16 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			instruction = "Fasse den Text kurz zusammen."
 		}
 		text, err := b.complete(ctx, provider.TaskAutomate, "Du fasst Texte präzise auf Deutsch zusammen. Antworte nur mit der Zusammenfassung.",
-			instruction+"\n\nText:\n"+htmlToText(p["input"]), 600)
+			instruction+"\n\nText:\n"+textutil.HTMLToText(p["input"]), 600)
 		if err != nil {
 			return nil, nil, err
 		}
 		if p["length"] == "meta" {
-			text = truncateRunes(strings.Trim(text, `"„“ `), 155)
+			text = textutil.TruncateRunes(strings.Trim(text, `"„“ `), 155)
 		}
-		return map[string]any{"text": text, "message": truncateRunes(text, 120)}, main, nil
+		return map[string]any{"text": text, "message": textutil.TruncateRunes(text, 120)}, main, nil
 	case "ai.classify":
-		categories := splitList(p["categories"])
+		categories := automation.SplitList(p["categories"])
 		if len(categories) < 2 {
 			return nil, nil, fmt.Errorf("mindestens zwei Kategorien angeben")
 		}
@@ -885,14 +842,14 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		if hint := strings.TrimSpace(p["instructions"]); hint != "" {
 			prompt += "\nHinweise: " + hint
 		}
-		answer, err := b.complete(ctx, provider.TaskAutomate, "Du bist ein präziser Klassifikator.", prompt+"\n\nText:\n"+htmlToText(p["input"]), 30)
+		answer, err := b.complete(ctx, provider.TaskAutomate, "Du bist ein präziser Klassifikator.", prompt+"\n\nText:\n"+textutil.HTMLToText(p["input"]), 30)
 		if err != nil {
 			return nil, nil, err
 		}
 		category := matchCategory(answer, categories)
-		return map[string]any{"category": category, "raw": answer, "message": "Kategorie: " + firstNonEmpty(category, "(keine)")}, main, nil
+		return map[string]any{"category": category, "raw": answer, "message": "Kategorie: " + textutil.FirstNonEmpty(category, "(keine)")}, main, nil
 	case "ai.extract":
-		fields := splitList(p["fields"])
+		fields := automation.SplitList(p["fields"])
 		if len(fields) == 0 {
 			return nil, nil, fmt.Errorf("Felder fehlen")
 		}
@@ -901,13 +858,13 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		if hint := strings.TrimSpace(p["instructions"]); hint != "" {
 			prompt += "\nHinweise: " + hint
 		}
-		answer, err := b.complete(ctx, provider.TaskAutomate, "Du extrahierst Daten und antwortest nur mit gültigem JSON.", prompt+"\n\nText:\n"+htmlToText(p["input"]), 800)
+		answer, err := b.complete(ctx, provider.TaskAutomate, "Du extrahierst Daten und antwortest nur mit gültigem JSON.", prompt+"\n\nText:\n"+textutil.HTMLToText(p["input"]), 800)
 		if err != nil {
 			return nil, nil, err
 		}
 		data, err := firstJSONObject(answer)
 		if err != nil {
-			return nil, nil, fmt.Errorf("KI-Antwort ist kein JSON: %s", truncateRunes(answer, 120))
+			return nil, nil, fmt.Errorf("KI-Antwort ist kein JSON: %s", textutil.TruncateRunes(answer, 120))
 		}
 		return map[string]any{"data": data, "message": fmt.Sprintf("%d Felder gelesen", len(data))}, main, nil
 	case "ai.translate":
@@ -921,7 +878,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		if err != nil {
 			return nil, nil, err
 		}
-		return map[string]any{"text": text, "message": truncateRunes(text, 120)}, main, nil
+		return map[string]any{"text": text, "message": textutil.TruncateRunes(text, 120)}, main, nil
 	case "ai.site_check":
 		report, err := b.runSiteChecks(ctx, access)
 		if err != nil {
@@ -1074,79 +1031,4 @@ func documentMap(doc *bundle.Document) map[string]any {
 func assetMap(asset *bundle.Asset) map[string]any {
 	return map[string]any{"id": float64(asset.ID), "path": asset.Path, "filename": asset.Filename, "type": asset.Type,
 		"mime_type": asset.MimeType, "width": float64(asset.Width), "height": float64(asset.Height)}
-}
-
-// --- schedule ----------------------------------------------------------
-
-func parseClock(s string) (int, int, bool) {
-	h, m, ok := strings.Cut(strings.TrimSpace(s), ":")
-	if !ok {
-		return 0, 0, false
-	}
-	hour, err1 := strconv.Atoi(h)
-	minute, err2 := strconv.Atoi(m)
-	if err1 != nil || err2 != nil || hour < 0 || hour > 23 || minute < 0 || minute > 59 {
-		return 0, 0, false
-	}
-	return hour, minute, true
-}
-
-func parseWeekdays(s string) map[int]bool {
-	out := map[int]bool{}
-	for _, part := range splitList(s) {
-		if d, err := strconv.Atoi(part); err == nil && d >= 1 && d <= 7 {
-			out[d] = true
-		}
-	}
-	return out
-}
-
-func isoWeekday(t time.Time) int {
-	d := int(t.Weekday())
-	if d == 0 {
-		return 7
-	}
-	return d
-}
-
-func loadLocation(name string) (*time.Location, error) {
-	if strings.TrimSpace(name) == "" {
-		return time.Local, nil
-	}
-	return time.LoadLocation(name)
-}
-
-// nextRun computes the next run of a schedule trigger after from.
-func nextRun(params map[string]string, from time.Time) time.Time {
-	switch params["mode"] {
-	case "daily", "weekly":
-		hour, minute, ok := parseClock(params["time"])
-		if !ok {
-			return from.Add(time.Hour)
-		}
-		loc, err := loadLocation(params["timezone"])
-		if err != nil {
-			loc = time.Local
-		}
-		local := from.In(loc)
-		days := parseWeekdays(params["weekdays"])
-		for i := 0; i <= 8; i++ {
-			day := local.AddDate(0, 0, i)
-			candidate := time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
-			if !candidate.After(from) {
-				continue
-			}
-			if params["mode"] == "weekly" && !days[isoWeekday(candidate)] {
-				continue
-			}
-			return candidate
-		}
-		return from.Add(24 * time.Hour)
-	default:
-		minutes, err := strconv.Atoi(firstNonEmpty(params["every_minutes"], "60"))
-		if err != nil || minutes < 1 {
-			minutes = 60
-		}
-		return from.Add(time.Duration(minutes) * time.Minute)
-	}
 }

@@ -464,7 +464,7 @@ func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target,
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, fmt.Errorf("response: %w", err)

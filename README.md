@@ -130,7 +130,23 @@ API and the declarative studio integration. How this works is explained in
 | `manifest.go`, `integration.go` | menu, rights, studio integration |
 | `provider/` | connection to the providers |
 | `pagebuilder_api.go`, `theme_api.go` | AI assistant |
-| `permissions.go` | rights check |
+| `permissions.go` | HTTP authorization and request identity |
+| `internal/permissions/` | Role catalog, action rights and endpoint mapping |
+| `internal/automation/` | Graphs, templates, expressions, scheduling and event filters |
+| `internal/quota/` | Usage limits and precedence for users and roles |
+| `internal/imaging/` | Local image processing, masks, resizing and compositing |
+| `internal/theme/` | Static checks and trust rules for proposed theme changes |
+| `internal/textutil/` | Shared text conversion and Unicode truncation |
+
+Register the bundle with `tonkagoai.Bundle()` as before. The root package
+keeps the public API, host bindings, request handlers and execution logic.
+Internal packages have no independent routes and use no additional permissions.
+Tests for individual rules live alongside the implementation. Tests involving
+the host, roles or more than one feature remain in the root package.
+
+Run `go test -race ./...` with `TEST_DATABASE_URL` set to a disposable
+PostgreSQL test database to include persistence and permission checks.
+External model and media tests remain opt-in.
 
 ## License
 

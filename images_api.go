@@ -15,10 +15,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/imaging"
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago"
 	"github.com/tonkago/tonkago/bundle"
-
-	"github.com/TonkaGo/TonkaGoAI/provider"
 )
 
 // AI image editing for the studio image editor (Integration.ImageTools):
@@ -66,7 +67,7 @@ func imageTools() []tonkago.ImageToolSpec {
 		Key: "ai-image-edit", Label: "AI", Icon: "auto_awesome",
 		Description:    "Edit the image with text prompts",
 		Placeholder:    "What should change? e.g. “Bluer sky, remove the person on the right”",
-		ActionEndpoint: "/images/edit", Permission: anyOf(permImages), Presets: presets,
+		ActionEndpoint: "/images/edit", Permission: permissions.AnyOf(permissions.Images), Presets: presets,
 	}}
 }
 
@@ -179,21 +180,21 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 	if req.Token != "" {
 		source, err = b.loadPreview(ctx, req.Token, access.UserID(), req.AssetID)
 	} else {
-		source, _, _, err = host.ImageForEdit(ctx, access, req.AssetID, aiImageWorkSide)
+		source, _, _, err = host.ImageForEdit(ctx, access, req.AssetID, imaging.WorkSide)
 	}
 	if err != nil {
 		imageError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	base, err := decodeImage(source)
+	base, err := imaging.DecodeImage(source)
 	if err != nil {
 		imageError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 
-	inputW, inputH := fitSide(base.Rect.Dx(), base.Rect.Dy(), aiImageInputSide)
-	input := scaleImage(base, inputW, inputH)
-	inputPNG, err := encodePNG(input)
+	inputW, inputH := imaging.FitSide(base.Rect.Dx(), base.Rect.Dy(), imaging.InputSide)
+	input := imaging.ScaleImage(base, inputW, inputH)
+	inputPNG, err := imaging.EncodePNG(input)
 	if err != nil {
 		imageError(w, http.StatusInternalServerError, "Bild konnte nicht vorbereitet werden.")
 		return
@@ -202,17 +203,17 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 
 	var mask *image.Alpha
 	if strings.TrimSpace(req.Mask) != "" {
-		mask, err = parseMask(req.Mask, base.Rect.Dx(), base.Rect.Dy())
+		mask, err = imaging.ParseMask(req.Mask, base.Rect.Dx(), base.Rect.Dy())
 		switch {
-		case errors.Is(err, errEmptyMask):
+		case errors.Is(err, imaging.ErrEmptyMask):
 			mask = nil
 		case err != nil:
 			imageError(w, http.StatusBadRequest, err.Error())
 			return
 		default:
-			small := scaleAlpha(mask, inputW, inputH)
-			if edit.EditMask, err = openAIMask(small); err == nil {
-				edit.Marked, err = markedImage(input, small)
+			small := imaging.ScaleAlpha(mask, inputW, inputH)
+			if edit.EditMask, err = imaging.OpenAIMask(small); err == nil {
+				edit.Marked, err = imaging.MarkedImage(input, small)
 			}
 			if err != nil {
 				imageError(w, http.StatusInternalServerError, "Maske konnte nicht vorbereitet werden.")
@@ -256,24 +257,24 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 		imageError(w, http.StatusBadGateway, truncate(strings.Join(failures, " | "), 600))
 		return
 	}
-	result, err := decodeImage(answer.Data)
+	result, err := imaging.DecodeImage(answer.Data)
 	if err != nil {
 		imageError(w, http.StatusBadGateway, "Die KI hat kein lesbares Bild geliefert.")
 		return
 	}
 	var final *image.NRGBA
 	if mask != nil {
-		final = composite(base, result, mask)
+		final = imaging.Composite(base, result, mask)
 	} else {
-		final = fitResult(base, result)
+		final = imaging.FitResult(base, result)
 	}
-	full, err := encodePNG(final)
+	full, err := imaging.EncodePNG(final)
 	if err != nil {
 		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
 		return
 	}
-	displayW, displayH := fitSide(final.Rect.Dx(), final.Rect.Dy(), aiImageDisplaySide)
-	display, err := encodePNG(scaleImage(final, displayW, displayH))
+	displayW, displayH := imaging.FitSide(final.Rect.Dx(), final.Rect.Dy(), imaging.DisplaySide)
+	display, err := imaging.EncodePNG(imaging.ScaleImage(final, displayW, displayH))
 	if err != nil {
 		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
 		return

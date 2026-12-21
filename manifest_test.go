@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/tonkago/tonkago"
 )
 
 func TestBundleImplementsContract(t *testing.T) {
-	var _ tonkago.Bundle = Bundle()
 	bundle := Bundle()
 	if bundle.Manifest().Key != "ai" {
 		t.Fatalf("key = %q", bundle.Manifest().Key)
@@ -48,7 +48,7 @@ func TestAdminHandlerRefusesWithoutAccessOrRight(t *testing.T) {
 		t.Fatalf("without host: status = %d, want 403", recorder.Code)
 	}
 	b := Bundle().(*aiBundle)
-	b.permit = func(permission string) bool { return permission == permImages }
+	b.permit = func(permission string) bool { return permission == permissions.Images }
 	recorder = httptest.NewRecorder()
 	b.AdminHandler().ServeHTTP(recorder, httptest.NewRequest("POST", "/admin/plugins/ai/actions/theme-dev", nil))
 	if recorder.Code != http.StatusForbidden {

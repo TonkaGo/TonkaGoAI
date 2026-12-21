@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 )
 
 // The image and video libraries the page builder may search come from a
@@ -50,7 +52,7 @@ func (s mediaSource) offers(media string) bool {
 }
 
 func mediaFilePath() string {
-	return firstNonEmpty(strings.TrimSpace(os.Getenv(mediaFileEnv)), defaultMediaFile)
+	return textutil.FirstNonEmpty(strings.TrimSpace(os.Getenv(mediaFileEnv)), defaultMediaFile)
 }
 
 // mediaSources are the sources of the project file. A file that cannot be

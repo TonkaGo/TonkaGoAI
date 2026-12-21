@@ -74,7 +74,9 @@ func TestSaveStoreConfigIncludesAPIKey(t *testing.T) {
 	}
 	// API key should be in the raw JSON (stored server-side only)
 	var parsed map[string]any
-	json.Unmarshal(raw, &parsed)
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatal(err)
+	}
 	providers := parsed["providers"].([]any)
 	first := providers[0].(map[string]any)
 	if first["api_key"] != "sk-secret" {

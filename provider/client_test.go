@@ -17,7 +17,10 @@ func TestHTTPClientCompleteOpenAI(t *testing.T) {
 			t.Errorf("unexpected auth header: %s", r.Header.Get("Authorization"))
 		}
 		var req openAIRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			return
+		}
 		if req.Model != "gpt-4" {
 			t.Errorf("unexpected model: %s", req.Model)
 		}
@@ -27,7 +30,9 @@ func TestHTTPClientCompleteOpenAI(t *testing.T) {
 			},
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 
@@ -71,7 +76,9 @@ func TestHTTPClientCompleteAnthropic(t *testing.T) {
 			},
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 
@@ -98,7 +105,9 @@ func TestHTTPClientCompleteAnthropic(t *testing.T) {
 func TestHTTPClientCompleteError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("internal error"))
+		if _, err := w.Write([]byte("internal error")); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 
@@ -138,7 +147,9 @@ func TestHTTPClientCompleteEmptyResponse(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		resp := openAIResponse{Choices: []openAIChoice{}}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 
@@ -164,7 +175,9 @@ func TestHTTPClientCompleteAPIError(t *testing.T) {
 			}{Message: "rate limited"},
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 

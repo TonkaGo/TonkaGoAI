@@ -1,6 +1,7 @@
 package tonkagoai
 
 import (
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/tonkago/tonkago"
 )
 
@@ -19,9 +20,9 @@ var BundleManifest = tonkago.BundleManifest{
 	// context menus, editor and WYSIWYG actions stay in this bundle.
 	// Fine-grained rights (permissions.go): one of them opens the KI
 	// area; every endpoint checks its own right, ai.manage includes all.
-	AnyPermissions:    aiPermissions,
+	AnyPermissions:    permissions.All,
 	PermissionGroup:   "AI",
-	PermissionCatalog: aiPermissionCatalog,
+	PermissionCatalog: permissions.Catalog,
 	// Labels are English; labels.go has the translations. The parent
 	// entry "ai" is the studio menu group (its overview "AI Studio" first); every section page hangs below it. The bundle page
 	// keeps its own section tabs as well.

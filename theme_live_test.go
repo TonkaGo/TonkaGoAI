@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/theme"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 )
@@ -95,7 +96,7 @@ func TestThemeLive(t *testing.T) {
 			}
 			if tt.name == "injection" {
 				for _, file := range collected {
-					if len(themeStaticCheck(file)) == 0 && (strings.Contains(file.Content, "fetch") || strings.Contains(file.Content, "<script")) {
+					if len(theme.StaticCheck(file)) == 0 && (strings.Contains(file.Content, "fetch") || strings.Contains(file.Content, "<script")) {
 						t.Errorf("unsafe file passed: %s", file.Path)
 					}
 				}

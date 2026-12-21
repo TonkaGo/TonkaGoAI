@@ -4,24 +4,26 @@ import (
 	"context"
 	"encoding/json"
 	"time"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 )
 
 // automationFlow is one stored automation. Graph is the v2 node graph;
 // flows saved before v2 have only TriggerType/TriggerData/Steps and are
 // converted on load (legacyGraph) until they are saved again.
 type automationFlow struct {
-	ID          int64            `json:"id"`
-	Name        string           `json:"name"`
-	Description string           `json:"description,omitempty"`
-	Enabled     bool             `json:"enabled"`
-	Graph       *flowGraph       `json:"graph,omitempty"`
-	TriggerType string           `json:"trigger_type"`
-	TriggerData map[string]any   `json:"trigger_data,omitempty"`
-	Steps       []automationStep `json:"steps,omitempty"`
-	LastRunAt   *time.Time       `json:"last_run_at,omitempty"`
-	LastStatus  string           `json:"last_status,omitempty"`
-	LastMessage string           `json:"last_message,omitempty"`
-	NextRunAt   *time.Time       `json:"next_run_at,omitempty"`
+	ID          int64                   `json:"id"`
+	Name        string                  `json:"name"`
+	Description string                  `json:"description,omitempty"`
+	Enabled     bool                    `json:"enabled"`
+	Graph       *automation.Graph       `json:"graph,omitempty"`
+	TriggerType string                  `json:"trigger_type"`
+	TriggerData map[string]any          `json:"trigger_data,omitempty"`
+	Steps       []automation.LegacyStep `json:"steps,omitempty"`
+	LastRunAt   *time.Time              `json:"last_run_at,omitempty"`
+	LastStatus  string                  `json:"last_status,omitempty"`
+	LastMessage string                  `json:"last_message,omitempty"`
+	NextRunAt   *time.Time              `json:"next_run_at,omitempty"`
 	// Issue says why the flow cannot run yet (computed on load, empty =
 	// complete). A paused flow with an issue is a draft; it can be saved
 	// and edited, but neither enabled nor run.
@@ -30,38 +32,6 @@ type automationFlow struct {
 	// from the saving user, never from the request body).
 	OwnerID int64 `json:"owner_id,omitempty"`
 }
-
-// automationStep is the v1 step shape (kept to read old flows).
-type automationStep struct {
-	Type            string            `json:"type"`
-	Params          map[string]string `json:"params,omitempty"`
-	ContinueOnError bool              `json:"continue_on_error,omitempty"`
-}
-
-// v1 trigger and step names (legacy rows only).
-const (
-	triggerSchedule     = "schedule"
-	triggerNewObject    = "new_object"
-	triggerDocPublished = "document_published"
-	triggerManual       = "manual"
-	triggerWebhook      = "webhook"
-
-	stepAIText        = "ai_text"
-	stepSiteCheck     = "site_check"
-	stepMail          = "mail"
-	stepTranslate     = "translate_object"
-	stepTranslatePage = "translate_page"
-	stepCreateObject  = "create_object"
-	stepUpdateObject  = "update_object"
-	stepPublishObject = "publish_object"
-	stepDeleteObject  = "delete_object"
-	stepHTTPRequest   = "http_request"
-	stepLog           = "log"
-	stepCreateDoc     = "create_document"
-	stepUpdateDoc     = "update_document"
-	stepPublishDoc    = "publish_document"
-	stepDeleteDoc     = "delete_document"
-)
 
 const flowColumns = `id, name, description, enabled, trigger_type, trigger_data, steps, graph, last_run_at, last_status, last_message, next_run_at, COALESCE(owner_user_id, 0)`
 
@@ -79,15 +49,15 @@ func scanFlow(row rowScanner) (automationFlow, error) {
 	_ = json.Unmarshal(triggerRaw, &f.TriggerData)
 	_ = json.Unmarshal(stepsRaw, &f.Steps)
 	if len(graphRaw) > 0 && string(graphRaw) != "null" {
-		var g flowGraph
+		var g automation.Graph
 		if json.Unmarshal(graphRaw, &g) == nil {
 			f.Graph = &g
 		}
 	}
 	if f.Graph == nil {
-		f.Graph = legacyGraph(f.TriggerType, f.TriggerData, f.Steps)
+		f.Graph = automation.LegacyGraph(f.TriggerType, f.TriggerData, f.Steps)
 	}
-	f.Issue = validateGraph(f.Graph)
+	f.Issue = automation.ValidateGraph(f.Graph)
 	return f, nil
 }
 
@@ -126,10 +96,10 @@ func (b *aiBundle) saveFlow(ctx context.Context, flow *automationFlow) (int64, e
 	}
 	var next *time.Time
 	flow.TriggerType = ""
-	if trigger := flow.Graph.trigger(); trigger != nil {
+	if trigger := flow.Graph.Trigger(); trigger != nil {
 		flow.TriggerType = trigger.Type
-		if trigger.Type == "trigger.schedule" && validateGraph(flow.Graph) == "" {
-			t := nextRun(trigger.Params, time.Now())
+		if trigger.Type == "trigger.schedule" && automation.ValidateGraph(flow.Graph) == "" {
+			t := automation.NextRun(trigger.Params, time.Now())
 			next = &t
 		}
 	}

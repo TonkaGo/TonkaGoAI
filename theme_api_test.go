@@ -3,6 +3,8 @@ package tonkagoai
 import (
 	"strings"
 	"testing"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/theme"
 )
 
 func TestThemeCollectRejectsUnsafeFiles(t *testing.T) {
@@ -49,26 +51,8 @@ func TestThemeCollectRejectsUnsafeFiles(t *testing.T) {
 	}
 }
 
-func TestThemeJSRules(t *testing.T) {
-	for _, js := range []string{
-		"eval('1')", "new Function('a')", "localStorage.setItem('a','b')", "document.cookie",
-		"el.innerHTML = x", "var s = document.createElement('script')", "img.src = u",
-		"navigator.sendBeacon('/x')", "new WebSocket('wss://x')", "setTimeout('alert(1)', 10)",
-		"window.open('/')", "location.href = '/admin'", "fetch('/api/x')", "import('./x.js')",
-		"el.style.backgroundImage = 'url(x)'", "const u = 'https://evil.example'",
-	} {
-		if problems := themeStaticCheck(themeFile{Path: "templates/site/assets/theme.js", Content: js}); len(problems) == 0 {
-			t.Errorf("accepted %q", js)
-		}
-	}
-	ok := "// Menü umschalten\ndocument.querySelectorAll('.nav-toggle').forEach((button) => {\n  button.addEventListener('click', () => button.closest('nav').classList.toggle('is-open'));\n});\nsetTimeout(() => document.body.classList.add('ready'), 100);"
-	if problems := themeStaticCheck(themeFile{Path: "templates/site/assets/theme.js", Content: ok}); len(problems) != 0 {
-		t.Fatalf("rejected plain DOM code: %v", problems)
-	}
-}
-
 func TestThemeDropUnchangedAndDiff(t *testing.T) {
-	files := themeDropUnchanged([]themeFile{
+	files := themeDropUnchanged([]theme.File{
 		{Path: "a.css", Content: "x", Before: "x", Existed: true},
 		{Path: "b.css", Delete: true, Existed: false},
 		{Path: "c.css", Content: "y", Before: "x", Existed: true},
@@ -80,7 +64,7 @@ func TestThemeDropUnchangedAndDiff(t *testing.T) {
 	if added != 1 || removed != 1 || !strings.Contains(diff, "- d") || !strings.Contains(diff, "+ D") || !strings.Contains(diff, "  c") || strings.Contains(diff, "  a\n") {
 		t.Fatalf("diff = %d/%d\n%s", added, removed, diff)
 	}
-	view := themeView(themeProposal{ID: "tp_1", Status: "pending", Files: []themeFile{
+	view := themeView(themeProposal{ID: "tp_1", Status: "pending", Files: []theme.File{
 		{Path: "templates/site/assets/theme.css", Content: "a{}\n"},
 		{Path: "bricks/x/render.html", Delete: true, Existed: true, Before: "<p>x</p>"},
 	}})
@@ -100,7 +84,7 @@ func TestThemeReviewNeedsVerdict(t *testing.T) {
 }
 
 func TestThemeApplyHints(t *testing.T) {
-	hints := themeApplyHints([]themeFile{
+	hints := themeApplyHints([]theme.File{
 		{Path: "templates/site/documents/angebot.html", Content: "x"},
 		{Path: "bricks/teaser/brick.json", Content: "{}"},
 		{Path: "templates/site/layout.html", Content: "x", Existed: true},

@@ -17,6 +17,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/automation"
+	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/tonkago/tonkago/bundle"
 )
 
@@ -146,11 +149,11 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			}
 			copyFlow := *flow
 			copyFlow.ID = 0
-			copyFlow.Name = truncateRunes(flow.Name+" (Kopie)", 120)
+			copyFlow.Name = textutil.TruncateRunes(flow.Name+" (Kopie)", 120)
 			copyFlow.Enabled = false
 			copyFlow.OwnerID = access.UserID()
-			if t := copyFlow.Graph.trigger(); t != nil && t.Type == "trigger.webhook" {
-				t.Params["webhook_token"] = newWebhookToken()
+			if t := copyFlow.Graph.Trigger(); t != nil && t.Type == "trigger.webhook" {
+				t.Params["webhook_token"] = automation.NewWebhookToken()
 			}
 			newID, err := b.saveFlow(ctx, &copyFlow)
 			if err != nil {
@@ -171,7 +174,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 // webhook address of this one: a shared secret could not be revoked by
 // renewing it in one of the two.
 func (b *aiBundle) webhookTokenInUse(ctx context.Context, flow *automationFlow) (bool, error) {
-	trigger := flow.Graph.trigger()
+	trigger := flow.Graph.Trigger()
 	if trigger == nil || trigger.Type != "trigger.webhook" || trigger.Params["webhook_token"] == "" {
 		return false, nil
 	}
@@ -180,7 +183,7 @@ func (b *aiBundle) webhookTokenInUse(ctx context.Context, flow *automationFlow) 
 		return false, err
 	}
 	for i := range flows {
-		other := flows[i].Graph.trigger()
+		other := flows[i].Graph.Trigger()
 		if flows[i].ID != flow.ID && other != nil && other.Type == "trigger.webhook" &&
 			other.Params["webhook_token"] == trigger.Params["webhook_token"] {
 			return true, nil
@@ -212,19 +215,19 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	}
 	if flow.Graph == nil {
 		// v1 clients still send trigger_type + steps.
-		flow.Graph = legacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
+		flow.Graph = automation.LegacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
 	}
-	if msg := validateStructure(flow.Graph); msg != "" {
+	if msg := automation.ValidateStructure(flow.Graph); msg != "" {
 		http.Error(w, msg, http.StatusBadRequest)
 		return
 	}
 	// Incomplete flows are kept as drafts, but never active.
-	if msg := validateGraph(flow.Graph); msg != "" && flow.Enabled {
+	if msg := automation.ValidateGraph(flow.Graph); msg != "" && flow.Enabled {
 		http.Error(w, msg, http.StatusUnprocessableEntity)
 		return
 	}
 	if flow.Graph.Nodes == nil {
-		flow.Graph.Nodes = []flowNode{}
+		flow.Graph.Nodes = []automation.Node{}
 	}
 	access, err := b.requestAccess(r)
 	if err != nil || access.UserID() == 0 {
@@ -265,9 +268,9 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 }
 
 type runRequest struct {
-	Payload any        `json:"payload"`
-	Graph   *flowGraph `json:"graph"`
-	Name    string     `json:"name"`
+	Payload any               `json:"payload"`
+	Graph   *automation.Graph `json:"graph"`
+	Name    string            `json:"name"`
 	Element *struct {
 		Kind string `json:"kind"`
 		ID   int64  `json:"id"`
@@ -290,7 +293,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	flow := &automationFlow{ID: 0, Name: firstNonEmpty(req.Name, "Testlauf")}
+	flow := &automationFlow{ID: 0, Name: textutil.FirstNonEmpty(req.Name, "Testlauf")}
 	if id > 0 {
 		stored, err := b.ownFlow(r.Context(), access, id)
 		if err != nil {
@@ -300,7 +303,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		flow = stored
 	}
 	if req.Graph != nil {
-		if msg := validateGraph(req.Graph); msg != "" {
+		if msg := automation.ValidateGraph(req.Graph); msg != "" {
 			http.Error(w, msg, http.StatusBadRequest)
 			return
 		}
@@ -311,7 +314,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		return
 	}
 	trigger := map[string]any{"payload": req.Payload, "test": true}
-	if root := flow.Graph.trigger(); root != nil && root.Type == "trigger.event" {
+	if root := flow.Graph.Trigger(); root != nil && root.Type == "trigger.event" {
 		// Event trigger: the test payload stands for the event data.
 		data, _ := req.Payload.(map[string]any)
 		if data == nil {
@@ -377,38 +380,19 @@ func (b *aiBundle) serveCatalog(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"nodes":     flowNodeTypes,
+		"nodes":     automation.NodeTypes,
 		"classes":   classes,
 		"languages": languages,
-		"templates": flowTemplates(),
+		"templates": automation.Templates(),
 		"categories": []option{
-			{Key: categoryTrigger, Name: "Auslöser"}, {Key: categoryLogic, Name: "Logik"},
-			{Key: categoryData, Name: "Inhalte"}, {Key: categoryAI, Name: "KI"}, {Key: categoryOutput, Name: "Ausgabe"},
+			{Key: automation.CategoryTrigger, Name: "Auslöser"}, {Key: automation.CategoryLogic, Name: "Logik"},
+			{Key: automation.CategoryData, Name: "Inhalte"}, {Key: automation.CategoryAI, Name: "KI"}, {Key: automation.CategoryOutput, Name: "Ausgabe"},
 		},
 		"webhook_base": "/b/ai/webhook/",
 	})
 }
 
 // --- security ----------------------------------------------------------------
-
-// forbiddenAutomationTokens lists substrings that must never appear in
-// a node type or parameter key: automations may not touch user
-// accounts, login data, passwords or roles — connecting the bundle to
-// the identity surface is strictly forbidden, however a node is named.
-var forbiddenAutomationTokens = []string{
-	"user", "password", "passwd", "pwd", "credential", "login",
-	"role", "permission", "auth", "session", "token_", "api_key", "apikey", "secret",
-}
-
-func automationForbidden(s string) bool {
-	lower := strings.ToLower(s)
-	for _, token := range forbiddenAutomationTokens {
-		if strings.Contains(lower, token) {
-			return true
-		}
-	}
-	return false
-}
 
 // flowAccess resolves the rights a triggered flow runs with: those of
 // its owner, re-read on every run (a revoked role or a disabled user
@@ -425,10 +409,10 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 	if err != nil {
 		return bundle.Access{}, fmt.Errorf("Besitzer des Flows ist nicht mehr aktiv")
 	}
-	if !hasAI(access, permAutomations) {
+	if !permissions.Has(access, permissions.Automations) {
 		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht „KI-Automationen“ nicht mehr")
 	}
-	return access.ForSitePermission(permAutomations, permManage), nil
+	return access.ForSitePermission(permissions.Automations, permissions.Manage), nil
 }
 
 // recordFlowError stores a run that could not start.
@@ -440,11 +424,6 @@ func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, er
 }
 
 // --- webhook -------------------------------------------------------------
-
-// minWebhookTokenLength is the shortest accepted webhook token, both at
-// save time and here, so a webhook flow can never be triggered with a
-// guessable secret.
-const minWebhookTokenLength = 32
 
 // serveWebhook runs the enabled webhook flow whose token matches the
 // path (POST /b/ai/webhook/{token}, constant-time compare). The JSON
@@ -461,7 +440,7 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 		token = r.URL.Path[idx+len("/webhook/"):]
 	}
 	token = strings.Trim(token, "/")
-	if len(token) < minWebhookTokenLength || len(token) > 128 {
+	if len(token) < automation.MinWebhookTokenLength || len(token) > 128 {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
@@ -480,12 +459,12 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	for i := range flows {
 		flow := &flows[i]
-		trigger := flow.Graph.trigger()
+		trigger := flow.Graph.Trigger()
 		if !flow.Enabled || trigger == nil || trigger.Type != "trigger.webhook" {
 			continue
 		}
 		want := trigger.Params["webhook_token"]
-		if len(want) < minWebhookTokenLength || subtle.ConstantTimeCompare([]byte(want), []byte(token)) != 1 {
+		if len(want) < automation.MinWebhookTokenLength || subtle.ConstantTimeCompare([]byte(want), []byte(token)) != 1 {
 			continue
 		}
 		access, err := b.flowAccess(r.Context(), flow)
@@ -538,7 +517,7 @@ func parseEditableParams(raw string) ([]bundle.Editable, error) {
 }
 
 func truncate(s string, n int) string {
-	s = htmlToText(s)
+	s = textutil.HTMLToText(s)
 	if len(s) > n {
 		return s[:n] + "…"
 	}
@@ -569,7 +548,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return nil, fmt.Errorf("URL muss mit http:// oder https:// beginnen")
 	}
-	method := strings.ToUpper(firstNonEmpty(p["method"], http.MethodGet))
+	method := strings.ToUpper(textutil.FirstNonEmpty(p["method"], http.MethodGet))
 	if !allowedHTTPMethods[method] {
 		return nil, fmt.Errorf("Methode %s nicht erlaubt", method)
 	}
@@ -613,7 +592,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
 	out := map[string]any{"status": float64(resp.StatusCode), "body": string(raw),
 		"message": fmt.Sprintf("%s %s → %d", method, parsed.Host, resp.StatusCode)}

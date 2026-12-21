@@ -1,4 +1,4 @@
-package tonkagoai
+package automation
 
 import (
 	"encoding/json"
@@ -7,18 +7,19 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/tonkago/tonkago/bundle"
 )
 
-// flowGraph is an automation as a node graph (n8n style): exactly one
-// trigger node, any number of action/logic nodes, and directed
+// Graph is an automation as a node graph (n8n style): exactly one
+// Trigger node, any number of action/logic nodes, and directed
 // connections from an output port of one node to the input of another.
-type flowGraph struct {
-	Nodes       []flowNode       `json:"nodes"`
-	Connections []flowConnection `json:"connections"`
+type Graph struct {
+	Nodes       []Node       `json:"nodes"`
+	Connections []Connection `json:"connections"`
 }
 
-type flowNode struct {
+type Node struct {
 	ID              string            `json:"id"`
 	Type            string            `json:"type"`
 	Name            string            `json:"name,omitempty"`
@@ -32,29 +33,29 @@ type flowNode struct {
 
 // Normalize only the legacy document parameter. Empty list filters must
 // still match every type. Expressions are normalized again at execution.
-func flowDocumentType(value string) string {
+func DocumentType(value string) string {
 	if value == "page" {
 		return bundle.DocumentTypeDocument
 	}
 	return value
 }
 
-func (n *flowNode) UnmarshalJSON(data []byte) error {
-	type wire flowNode
+func (n *Node) UnmarshalJSON(data []byte) error {
+	type wire Node
 	var node wire
 	if err := json.Unmarshal(data, &node); err != nil {
 		return err
 	}
 	if node.Type == "document.list" || node.Type == "document.create" {
 		if value, ok := node.Params["type"]; ok {
-			node.Params["type"] = flowDocumentType(value)
+			node.Params["type"] = DocumentType(value)
 		}
 	}
-	*n = flowNode(node)
+	*n = Node(node)
 	return nil
 }
 
-type flowConnection struct {
+type Connection struct {
 	From string `json:"from"`
 	Port string `json:"port,omitempty"` // empty = main
 	To   string `json:"to"`
@@ -68,8 +69,8 @@ const (
 
 var nodeIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,40}$`)
 
-// trigger returns the single trigger node (validated graphs have one).
-func (g *flowGraph) trigger() *flowNode {
+// Trigger returns the single trigger node (validated graphs have one).
+func (g *Graph) Trigger() *Node {
 	for i := range g.Nodes {
 		if isTriggerType(g.Nodes[i].Type) {
 			return &g.Nodes[i]
@@ -78,7 +79,7 @@ func (g *flowGraph) trigger() *flowNode {
 	return nil
 }
 
-func (g *flowGraph) node(id string) *flowNode {
+func (g *Graph) Node(id string) *Node {
 	for i := range g.Nodes {
 		if g.Nodes[i].ID == id {
 			return &g.Nodes[i]
@@ -87,14 +88,14 @@ func (g *flowGraph) node(id string) *flowNode {
 	return nil
 }
 
-// outgoing returns the target node ids of one output port, in the
+// Outgoing returns the target node ids of one output port, in the
 // order of the connection list.
-func (g *flowGraph) outgoing(id, port string) []string {
+func (g *Graph) Outgoing(id, port string) []string {
 	var out []string
 	for _, c := range g.Connections {
 		p := c.Port
 		if p == "" {
-			p = portMain
+			p = PortMain
 		}
 		if c.From == id && p == port {
 			out = append(out, c.To)
@@ -103,21 +104,21 @@ func (g *flowGraph) outgoing(id, port string) []string {
 	return out
 }
 
-// validateGraph checks that a flow can run: the structure
+// ValidateGraph checks that a flow can run: the structure
 // (validateStructure) and that it is complete. It never trusts the
 // editor: everything the engine relies on is enforced here.
-func validateGraph(g *flowGraph) string {
+func ValidateGraph(g *Graph) string {
 	if g == nil || len(g.Nodes) == 0 {
 		return "Der Flow hat keine Knoten."
 	}
-	if msg := validateStructure(g); msg != "" {
+	if msg := ValidateStructure(g); msg != "" {
 		return msg
 	}
 	triggers := 0
 	for i := range g.Nodes {
 		n := &g.Nodes[i]
-		nt, _ := lookupNodeType(n.Type) // known: checked with the structure
-		if nt.Category == categoryTrigger {
+		nt, _ := LookupNodeType(n.Type) // known: checked with the structure
+		if nt.Category == CategoryTrigger {
 			triggers++
 		}
 		if msg := validateNodeParams(n, nt); msg != "" {
@@ -130,10 +131,10 @@ func validateGraph(g *flowGraph) string {
 	return ""
 }
 
-// validateStructure is what every stored graph must satisfy, drafts
+// ValidateStructure is what every stored graph must satisfy, drafts
 // included: limits, known node types, no protected areas and sound,
 // acyclic connections. Missing settings or a missing trigger are fine.
-func validateStructure(g *flowGraph) string {
+func ValidateStructure(g *Graph) string {
 	if g == nil {
 		return "Der Flow hat keinen Graphen."
 	}
@@ -146,7 +147,7 @@ func validateStructure(g *flowGraph) string {
 	ids := map[string]string{}
 	for i := range g.Nodes {
 		n := &g.Nodes[i]
-		if !nodeIDPattern.MatchString(n.ID) {
+		if !ValidNodeID(n.ID) {
 			return fmt.Sprintf("Ungültige Knoten-ID %q.", n.ID)
 		}
 		if _, dup := ids[n.ID]; dup {
@@ -155,7 +156,7 @@ func validateStructure(g *flowGraph) string {
 		if automationForbidden(n.Type) {
 			return "Knotentyp berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): " + n.Type
 		}
-		if _, ok := lookupNodeType(n.Type); !ok {
+		if _, ok := LookupNodeType(n.Type); !ok {
 			return "Unbekannter Knotentyp: " + n.Type
 		}
 		ids[n.ID] = n.Type
@@ -185,7 +186,7 @@ func validateStructure(g *flowGraph) string {
 		}
 		port := c.Port
 		if port == "" {
-			port = portMain
+			port = PortMain
 		}
 		if !nodeHasPort(fromType, port) {
 			return fmt.Sprintf("Knoten %q hat keinen Ausgang %q.", c.From, port)
@@ -200,21 +201,22 @@ func validateStructure(g *flowGraph) string {
 	return ""
 }
 
-func validateNodeParams(n *flowNode, nt *nodeType) string {
+func validateNodeParams(n *Node, nt *NodeType) string {
 	param := func(key string) string { return strings.TrimSpace(n.Params[key]) }
 	for _, p := range nt.Params {
 		if p.Required && !n.Disabled && param(p.Key) == "" && p.Default == "" {
-			return fmt.Sprintf("%s: „%s“ fehlt.", nodeTitle(n, nt), p.Label)
+			return fmt.Sprintf("%s: „%s“ fehlt.", NodeTitle(n, nt), p.Label)
 		}
 	}
 	switch n.Type {
 	case "trigger.webhook":
 		token := param("webhook_token")
-		if len(token) < minWebhookTokenLength || len(token) > 128 {
+		if len(token) < MinWebhookTokenLength || len(token) > 128 {
 			return "Webhook: Token braucht mindestens 32 Zeichen."
 		}
 		for _, r := range token {
-			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			valid := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_'
+			if !valid {
 				return "Webhook: Token darf nur Buchstaben, Ziffern, '-' und '_' enthalten."
 			}
 		}
@@ -222,7 +224,7 @@ func validateNodeParams(n *flowNode, nt *nodeType) string {
 		mode := param("mode")
 		switch mode {
 		case "", "interval":
-			minutes, err := strconv.Atoi(firstNonEmpty(param("every_minutes"), "60"))
+			minutes, err := strconv.Atoi(textutil.FirstNonEmpty(param("every_minutes"), "60"))
 			if err != nil || minutes < 1 || minutes > 60*24*31 {
 				return "Zeitplan: Intervall in Minuten (1 bis 44640) angeben."
 			}
@@ -242,12 +244,12 @@ func validateNodeParams(n *flowNode, nt *nodeType) string {
 			}
 		}
 	case "trigger.event":
-		patterns := splitList(param("events"))
+		patterns := SplitList(param("events"))
 		if len(patterns) == 0 {
 			return "Ereignis: mindestens ein Ereignis angeben (z. B. form.submitted)."
 		}
 		for _, pattern := range patterns {
-			if !validEventPattern(pattern) {
+			if !ValidEventPattern(pattern) {
 				return "Ereignis: ungültiges Muster " + pattern
 			}
 		}
@@ -257,7 +259,7 @@ func validateNodeParams(n *flowNode, nt *nodeType) string {
 		default:
 			return "Element-Ereignis: Elementtyp object, document oder asset wählen."
 		}
-		actions := splitList(param("actions"))
+		actions := SplitList(param("actions"))
 		if len(actions) == 0 {
 			return "Element-Ereignis: mindestens ein Ereignis angeben."
 		}
@@ -270,16 +272,16 @@ func validateNodeParams(n *flowNode, nt *nodeType) string {
 	return ""
 }
 
-func nodeTitle(n *flowNode, nt *nodeType) string {
+func NodeTitle(n *Node, nt *NodeType) string {
 	if strings.TrimSpace(n.Name) != "" {
 		return n.Name
 	}
 	return nt.Label
 }
 
-// validEventPattern accepts "*", "name.part" and "name.*" (lower case);
+// ValidEventPattern accepts "*", "name.part" and "name.*" (lower case);
 // security.* is never delivered to automations.
-func validEventPattern(p string) bool {
+func ValidEventPattern(p string) bool {
 	if p == "*" {
 		return true
 	}
@@ -300,7 +302,7 @@ func validElementAction(a string) bool {
 }
 
 // cyclic reports whether the connections contain a directed cycle.
-func cyclic(g *flowGraph) bool {
+func cyclic(g *Graph) bool {
 	adjacency := map[string][]string{}
 	for _, c := range g.Connections {
 		adjacency[c.From] = append(adjacency[c.From], c.To)
@@ -335,7 +337,7 @@ func cyclic(g *flowGraph) bool {
 	return false
 }
 
-func splitList(s string) []string {
+func SplitList(s string) []string {
 	var out []string
 	for _, part := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {
 		if v := strings.TrimSpace(part); v != "" {
@@ -345,21 +347,12 @@ func splitList(s string) []string {
 	return out
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
-}
-
 // --- Legacy (v1) flows -------------------------------------------------
 
 // legacyStepTypes maps the v1 linear step types to node types; the
 // params keep their names.
 var legacyStepTypes = map[string]string{
-	stepAIText:        "ai.text",
+	StepAIText:        "ai.text",
 	stepSiteCheck:     "ai.site_check",
 	stepMail:          "mail.send",
 	stepTranslate:     "object.translate",
@@ -369,24 +362,24 @@ var legacyStepTypes = map[string]string{
 	stepPublishObject: "object.publish",
 	stepDeleteObject:  "object.delete",
 	stepHTTPRequest:   "http.request",
-	stepLog:           "util.log",
+	StepLog:           "util.log",
 	stepCreateDoc:     "document.create",
 	stepUpdateDoc:     "document.update",
 	stepPublishDoc:    "document.publish",
 	stepDeleteDoc:     "document.delete",
 }
 
-// legacyGraph converts a v1 flow (trigger + linear step list) into a
+// LegacyGraph converts a v1 flow (trigger + linear step list) into a
 // graph laid out from left to right.
-func legacyGraph(triggerType string, triggerData map[string]any, steps []automationStep) *flowGraph {
-	g := &flowGraph{}
-	trigger := flowNode{ID: "trigger", X: 40, Y: 160, Params: map[string]string{}}
+func LegacyGraph(triggerType string, triggerData map[string]any, steps []LegacyStep) *Graph {
+	g := &Graph{}
+	trigger := Node{ID: "trigger", X: 40, Y: 160, Params: map[string]string{}}
 	switch triggerType {
 	case triggerSchedule:
 		trigger.Type = "trigger.schedule"
 		trigger.Params["mode"] = "interval"
 		trigger.Params["every_minutes"] = anyToString(triggerData["every_minutes"])
-	case triggerNewObject:
+	case TriggerNewObject:
 		trigger.Type = "trigger.element"
 		trigger.Params["kind"] = "object"
 		trigger.Params["actions"] = "create"
@@ -423,9 +416,9 @@ func legacyGraph(triggerType string, triggerData map[string]any, steps []automat
 			params["headers"] = strings.Join(headers, "\n")
 		}
 		id := fmt.Sprintf("step%d", i+1)
-		g.Nodes = append(g.Nodes, flowNode{ID: id, Type: nodeType, X: 40 + float64(i+1)*280, Y: 160,
+		g.Nodes = append(g.Nodes, Node{ID: id, Type: nodeType, X: 40 + float64(i+1)*280, Y: 160,
 			Params: params, ContinueOnError: step.ContinueOnError})
-		g.Connections = append(g.Connections, flowConnection{From: previous, To: id})
+		g.Connections = append(g.Connections, Connection{From: previous, To: id})
 		previous = id
 	}
 	return g
@@ -443,3 +436,6 @@ func anyToString(v any) string {
 		return fmt.Sprint(t)
 	}
 }
+
+// ValidNodeID checks identifiers shared by graph nodes and named variables.
+func ValidNodeID(name string) bool { return nodeIDPattern.MatchString(name) }
