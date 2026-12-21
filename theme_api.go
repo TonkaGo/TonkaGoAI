@@ -243,6 +243,7 @@ type themeAnswer struct {
 
 // themeFile is one file of a stored proposal (with the state before).
 type themeFile struct {
+	SiteKey string `json:"site_key,omitempty"`
 	Path    string `json:"path"`
 	Content string `json:"content,omitempty"`
 	Delete  bool   `json:"delete,omitempty"`
@@ -310,7 +311,7 @@ func (b *aiBundle) themeDev(w http.ResponseWriter, r *http.Request) {
 		writeActionError(w, http.StatusNotImplemented, "Dieser Core bietet keinen Zugriff auf Theme-Dateien.")
 		return
 	}
-	if _, err := files.ProjectFiles(r.Context(), access); err != nil {
+	if !access.Has("theme.files") {
 		writeActionError(w, http.StatusForbidden, "Für Theme-Änderungen fehlt das Recht „Theme-Dateien bearbeiten“.")
 		return
 	}
@@ -335,6 +336,14 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	if err != nil {
 		writeActionError(w, http.StatusNotFound, err.Error())
 		return
+	}
+	var siteKey string
+	if scoped, ok := files.(bundle.DocumentThemeHost); ok {
+		access, siteKey, err = scoped.ThemeAccess(ctx, access, req.ID)
+		if err != nil {
+			actionError(w, err)
+			return
+		}
 	}
 	list, err := files.ProjectFiles(ctx, access)
 	if err != nil {
@@ -368,6 +377,7 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	message := pageBuilderPlain(answer.Message, 500)
 	proposed, problems := themeCollect(answer)
 	for i := range proposed {
+		proposed[i].SiteKey = siteKey
 		if proposed[i].Download {
 			continue // not readable through the host; shown as new
 		}
@@ -543,7 +553,11 @@ func themePrompt(ctx context.Context, access bundle.Access, files bundle.Project
 			continue
 		}
 		done[p] = true
-		content, exists, err := files.ReadProjectFile(ctx, access, p)
+		read := files.ReadProjectFile
+		if host, ok := files.(bundle.DocumentThemeHost); ok {
+			read = host.ReadThemeSource
+		}
+		content, exists, err := read(ctx, access, p)
 		if err != nil {
 			return "", err
 		}
@@ -639,6 +653,22 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 	if err != nil {
 		writeActionError(w, http.StatusNotFound, "Vorschlag nicht gefunden.")
 		return
+	}
+	if req.Action != "discard" {
+		var key string
+		if scoped, ok := files.(bundle.DocumentThemeHost); ok {
+			access, key, err = scoped.ThemeAccess(ctx, access, proposal.DocumentID)
+			if err != nil {
+				actionError(w, err)
+				return
+			}
+		}
+		for _, file := range proposal.Files {
+			if file.SiteKey != key {
+				writeActionError(w, http.StatusForbidden, "Website changed. Create a new proposal.")
+				return
+			}
+		}
 	}
 	// Decisions are part of the history (no request text).
 	record := func(answer string) {
