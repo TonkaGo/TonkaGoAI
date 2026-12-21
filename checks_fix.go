@@ -91,14 +91,14 @@ func (b *aiBundle) languageVersions(ctx context.Context, access bundle.Access, i
 	}
 	versions := []bundle.Document{*doc}
 	if doc.TranslationGroupID != nil {
-		all, err := b.allDocuments(ctx, access)
-		if err != nil {
-			return nil, err
-		}
-		for _, other := range all {
+		err := bundle.EachDocument(ctx, b.host, access, bundle.DocumentFilter{}, func(other bundle.Document) bool {
 			if other.ID != doc.ID && other.TranslationGroupID != nil && *other.TranslationGroupID == *doc.TranslationGroupID {
 				versions = append(versions, other)
 			}
+			return true
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	order := map[string]int{}

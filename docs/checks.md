@@ -65,3 +65,7 @@ The report selector offers all accessible sites or a single site. The server der
 AI document requests combine the relevant feature right or `ai.manage` with the user's document workspaces. Automated jobs resolve the owner's current automation rights. Provider administration requires project-wide rights. The existing administrator-only code switch remains in effect.
 
 With scoped theme editing, AI can read inherited template sources and writes overrides under `templates/sites/<key>/site/`. Applying or undoing a proposal rechecks the target site. Shared bricks require unrestricted editing rights. If the target changes, generate a fresh proposal.
+
+## Large reports
+
+Page checks, the site picker, language-version lookup and translation status use `bundle.EachDocument` with the caller's access. The site picker retains only unique site keys. The check still keeps visible link targets and language groups available across permitted sites, and reads editables for the selected documents. Paginated automation nodes continue to use `ListDocuments` for exact totals.

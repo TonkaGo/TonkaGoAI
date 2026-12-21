@@ -41,15 +41,9 @@ func finding(doc bundle.Document, severity, code, message string) checkFinding {
 // allDocuments lists every document the caller may view.
 func (b *aiBundle) allDocuments(ctx context.Context, access bundle.Access) ([]bundle.Document, error) {
 	var documents []bundle.Document
-	for page := 1; ; page++ {
-		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{IncludeSite: true, Page: page, PerPage: 500})
-		if err != nil {
-			return nil, fmt.Errorf("documents: %w", err)
-		}
-		documents = append(documents, result.Items...)
-		if int64(page*result.PerPage) >= result.Total || len(result.Items) == 0 {
-			break
-		}
+	err := bundle.EachDocument(ctx, b.host, access, bundle.DocumentFilter{IncludeSite: true}, func(doc bundle.Document) bool { documents = append(documents, doc); return true })
+	if err != nil {
+		return nil, fmt.Errorf("documents: %w", err)
 	}
 	return documents, nil
 }
@@ -86,16 +80,16 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/admin/plugins/ai/checks/sites" {
-		docs, err := b.allDocuments(r.Context(), access)
-		if err != nil {
-			http.Error(w, "site lookup failed", 500)
-			return
-		}
 		sites := map[string]bool{}
-		for _, doc := range docs {
+		err := bundle.EachDocument(r.Context(), b.host, access, bundle.DocumentFilter{IncludeSite: true, ExcludeTypes: []string{bundle.DocumentTypeFolder}}, func(doc bundle.Document) bool {
 			if doc.SiteKey != "" && doc.Type != bundle.DocumentTypeFolder {
 				sites[doc.SiteKey] = true
 			}
+			return true
+		})
+		if err != nil {
+			http.Error(w, "site lookup failed", http.StatusInternalServerError)
+			return
 		}
 		writeJSON(w, http.StatusOK, sites)
 		return
