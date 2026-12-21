@@ -3,6 +3,8 @@ package tonkagoai
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"strings"
 
@@ -16,13 +18,13 @@ type generateAPI struct {
 
 func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, bundle.Translator(r)("Method not allowed."), http.StatusMethodNotAllowed)
 		return
 	}
 
 	registry, err := a.bundle.Registry()
 	if err != nil {
-		http.Error(w, "provider config error", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Could not read provider settings."), http.StatusInternalServerError)
 		return
 	}
 	client := provider.NewHTTPClient(0)
@@ -34,19 +36,19 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Tone     string `json:"tone"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 		return
 	}
 
 	if strings.TrimSpace(req.Keywords) == "" {
-		http.Error(w, "keywords are required", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Keywords are required."), http.StatusBadRequest)
 		return
 	}
 
 	// Get provider for generate task
 	cfg, ok := registry.ForTask(provider.TaskGenerate)
 	if !ok {
-		http.Error(w, "no provider configured for generate task", http.StatusServiceUnavailable)
+		http.Error(w, bundle.Translator(r)("No provider configured for generation."), http.StatusServiceUnavailable)
 		return
 	}
 
@@ -69,7 +71,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		system = "You are a German web designer. Respond with valid JSON."
 		prompt = fmt.Sprintf("Schlage eine Seitenstruktur für folgendes Thema vor: %s\nTon: %s\nSprache: %s\n\nGib JSON zurück: {\"title\": \"...\", \"sections\": [{\"brick\": \"headline\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"richtext\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"image\", \"fields\": {\"caption\": \"...\"}}]}. Maximal 6 Abschnitte, nur Platzhalter-Texte.", req.Keywords, req.Tone, req.Language)
 	default:
-		http.Error(w, "invalid type", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid type."), http.StatusBadRequest)
 		return
 	}
 
@@ -80,7 +82,7 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		MaxTokens:   1200,
 	})
 	if err != nil {
-		http.Error(w, fmt.Sprintf("generation failed: %v", err), http.StatusInternalServerError)
+		http.Error(w, i18n.Format(bundle.Translator(r)("Generation failed: {reason}"), map[string]any{"reason": err}), http.StatusInternalServerError)
 		return
 	}
 

@@ -109,13 +109,13 @@ func panelMessages(rows []panelRow, name func(int64) string, proposal func(strin
 // panelHistory handles GET /actions/{build-page,theme-dev}/history?id=.
 func (b *aiBundle) panelHistory(w http.ResponseWriter, r *http.Request, panel string) {
 	if r.Method != http.MethodGet {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur GET erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only GET is allowed."))
 		return
 	}
 	id, _ := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	ctx := r.Context()

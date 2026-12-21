@@ -42,12 +42,12 @@ type docLangRow struct {
 // serveTranslationStatus handles GET /admin/plugins/ai/translate/status.
 func (b *aiBundle) serveTranslationStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, bundle.Translator(r)("Method not allowed."), http.StatusMethodNotAllowed)
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	report, err := b.translationStatus(r.Context(), access)

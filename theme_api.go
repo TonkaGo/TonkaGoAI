@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"path"
 	"regexp"
@@ -202,26 +203,26 @@ type themeProposalView struct {
 // apply, undo and discard.
 func (b *aiBundle) themeDev(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return
 	}
 	var req themeRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	files, ok := b.host.(bundle.ProjectFilesHost)
 	if !ok {
-		writeActionError(w, http.StatusNotImplemented, "Dieser Core bietet keinen Zugriff auf Theme-Dateien.")
+		writeActionError(w, http.StatusNotImplemented, bundle.Translator(r)("This Core does not support theme file access."))
 		return
 	}
 	if !access.Has("theme.files") {
-		writeActionError(w, http.StatusForbidden, "Für Theme-Änderungen fehlt das Recht „Theme-Dateien bearbeiten“.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Permission to edit theme files required."))
 		return
 	}
 	switch req.Action {
@@ -230,7 +231,7 @@ func (b *aiBundle) themeDev(w http.ResponseWriter, r *http.Request) {
 	case "apply", "undo", "discard":
 		b.themeDecide(w, r, access, files, req)
 	default:
-		writeActionError(w, http.StatusBadRequest, "Unbekannte Aktion.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Unknown action."))
 	}
 }
 
@@ -238,7 +239,7 @@ func (b *aiBundle) themePropose(w http.ResponseWriter, r *http.Request, access b
 	ctx := r.Context()
 	req.Prompt = strings.TrimSpace(req.Prompt)
 	if req.ID <= 0 || req.Prompt == "" || len(req.Prompt) > themeMaxPrompt {
-		writeActionError(w, http.StatusBadRequest, "Auftrag oder Seite fehlt oder ist ungültig.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Missing or invalid task or page."))
 		return
 	}
 	doc, err := b.loadDocument(ctx, access, req.ID)
@@ -560,7 +561,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 	ctx := r.Context()
 	proposal, err := b.loadThemeProposal(ctx, req.Proposal, access.UserID())
 	if err != nil {
-		writeActionError(w, http.StatusNotFound, "Vorschlag nicht gefunden.")
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Proposal not found."))
 		return
 	}
 	if req.Action != "discard" {
@@ -574,7 +575,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 		for _, file := range proposal.Files {
 			if file.SiteKey != key {
-				writeActionError(w, http.StatusForbidden, "Website changed. Create a new proposal.")
+				writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Website changed. Create a new proposal."))
 				return
 			}
 		}
@@ -586,7 +587,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 	switch req.Action {
 	case "discard":
 		if proposal.Status != "pending" {
-			writeActionError(w, http.StatusConflict, "Der Vorschlag ist nicht mehr offen.")
+			writeActionError(w, http.StatusConflict, bundle.Translator(r)("This proposal is no longer open."))
 			return
 		}
 		proposal.Status = "discarded"
@@ -599,11 +600,11 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		return
 	case "apply":
 		if proposal.Status != "pending" {
-			writeActionError(w, http.StatusConflict, "Der Vorschlag ist nicht mehr offen.")
+			writeActionError(w, http.StatusConflict, bundle.Translator(r)("This proposal is no longer open."))
 			return
 		}
 		if proposal.Blocked {
-			writeActionError(w, http.StatusForbidden, "Die Sicherheitsprüfung hat diesen Vorschlag gesperrt.")
+			writeActionError(w, http.StatusForbidden, bundle.Translator(r)("The security check blocked this proposal."))
 			return
 		}
 		// Rights may have changed since the proposal was made.
@@ -615,7 +616,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 	case "undo":
 		if proposal.Status != "applied" {
-			writeActionError(w, http.StatusConflict, "Nur übernommene Vorschläge lassen sich rückgängig machen.")
+			writeActionError(w, http.StatusConflict, bundle.Translator(r)("Only applied proposals can be undone."))
 			return
 		}
 	}
@@ -634,7 +635,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 			expectExists, expect = !file.Delete, file.Content
 		}
 		if exists != expectExists || (exists && current != expect) {
-			writeActionError(w, http.StatusConflict, fmt.Sprintf("%s wurde inzwischen geändert. Bitte einen neuen Vorschlag erstellen.", file.Path))
+			writeActionError(w, http.StatusConflict, i18n.Format(bundle.Translator(r)("{path} changed. Create a new proposal."), map[string]any{"path": file.Path}))
 			return
 		}
 		if req.Action == "apply" {
@@ -644,11 +645,11 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 		}
 	}
 	if len(changes) == 0 {
-		writeActionError(w, http.StatusBadRequest, "Dieser Vorschlag enthält nur Dateien zum Herunterladen.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("This proposal only contains downloadable files."))
 		return
 	}
 	if err := files.ApplyProjectFiles(ctx, access, themeApplyOrder(changes)); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Nicht übernommen: "+pageBuilderPlain(err.Error(), 600))
+		writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Not applied: {reason}"), map[string]any{"reason": pageBuilderPlain(err.Error(), 600)}))
 		return
 	}
 	message := "Rückgängig gemacht: der vorherige Stand ist wiederhergestellt."

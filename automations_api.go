@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tonkago/tonkago/i18n"
 	"io"
 	"net"
 	"net/http"
@@ -62,12 +63,12 @@ func (b *aiBundle) ownFlow(ctx context.Context, access bundle.Access, id int64) 
 
 func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	if _, err := b.Store(); err != nil {
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/admin/plugins/ai/automations"), "/")
@@ -93,7 +94,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 	case len(segments) >= 1 && segments[0] != "":
 		id, err := strconv.ParseInt(segments[0], 10, 64)
 		if err != nil || id <= 0 {
-			http.Error(w, "not found", http.StatusNotFound)
+			http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 			return
 		}
 		action := ""
@@ -129,11 +130,11 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 				Enabled bool `json:"enabled"`
 			}
 			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
-				http.Error(w, "invalid JSON", http.StatusBadRequest)
+				http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 				return
 			}
 			if body.Enabled && flow.Issue != "" {
-				http.Error(w, "Entwurf kann nicht aktiviert werden. Noch offen: "+flow.Issue, http.StatusUnprocessableEntity)
+				http.Error(w, i18n.Format(bundle.Translator(r)("Cannot activate draft. Pending: {reason}"), map[string]any{"reason": flow.Issue}), http.StatusUnprocessableEntity)
 				return
 			}
 			if err := b.setFlowEnabled(ctx, id, body.Enabled); err != nil {
@@ -144,7 +145,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, map[string]any{"id": id, "enabled": body.Enabled})
 		case r.Method == http.MethodPost && action == "duplicate":
 			if access.UserID() == 0 {
-				http.Error(w, "forbidden", http.StatusForbidden)
+				http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 				return
 			}
 			copyFlow := *flow
@@ -163,10 +164,10 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			copyFlow.ID = newID
 			writeJSON(w, http.StatusCreated, copyFlow)
 		default:
-			http.Error(w, "not found", http.StatusNotFound)
+			http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 		}
 	default:
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 	}
 }
 
@@ -201,16 +202,16 @@ func (b *aiBundle) reloadTriggers(ctx context.Context) {
 func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	var flow automationFlow
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20)).Decode(&flow); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 		return
 	}
 	flow.Name = strings.TrimSpace(flow.Name)
 	if flow.Name == "" || len(flow.Name) > 120 {
-		http.Error(w, "Name fehlt oder ist zu lang.", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Name missing or too long."), http.StatusBadRequest)
 		return
 	}
 	if len(flow.Description) > 2000 {
-		http.Error(w, "Beschreibung ist zu lang.", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Description too long."), http.StatusBadRequest)
 		return
 	}
 	if flow.Graph == nil {
@@ -231,7 +232,7 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil || access.UserID() == 0 {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	if flow.ID > 0 {
@@ -241,10 +242,10 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if used, err := b.webhookTokenInUse(r.Context(), &flow); err != nil {
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
 	} else if used {
-		http.Error(w, "Diese Webhook-Adresse gehört schon zu einem anderen Flow. Bitte im Webhook-Knoten ein neues Token erzeugen.", http.StatusConflict)
+		http.Error(w, bundle.Translator(r)("Another flow uses this webhook URL. Generate a new token in the webhook node."), http.StatusConflict)
 		return
 	}
 	// The saving user becomes the owner: triggered runs use their rights.
@@ -284,13 +285,13 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 	var req runRequest
 	if r.ContentLength != 0 {
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-			http.Error(w, "invalid JSON", http.StatusBadRequest)
+			http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 			return
 		}
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	flow := &automationFlow{ID: 0, Name: textutil.FirstNonEmpty(req.Name, "Testlauf")}
@@ -310,7 +311,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		flow.Graph = req.Graph
 	}
 	if flow.Graph == nil {
-		http.Error(w, "Der Flow hat keine Knoten.", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("The flow has no nodes."), http.StatusBadRequest)
 		return
 	}
 	trigger := map[string]any{"payload": req.Payload, "test": true}
@@ -432,7 +433,7 @@ func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, er
 // that value is returned.
 func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, bundle.Translator(r)("Method not allowed."), http.StatusMethodNotAllowed)
 		return
 	}
 	token := ""
@@ -441,11 +442,11 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	token = strings.Trim(token, "/")
 	if len(token) < automation.MinWebhookTokenLength || len(token) > 128 {
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 		return
 	}
 	if _, err := b.Store(); err != nil {
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
 	}
 	var raw []byte
@@ -454,7 +455,7 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	flows, err := b.listFlows(r.Context())
 	if err != nil {
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
 	}
 	for i := range flows {
@@ -470,7 +471,7 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 		access, err := b.flowAccess(r.Context(), flow)
 		if err != nil {
 			b.recordFlowError(r.Context(), flow, err)
-			http.Error(w, "flow unavailable", http.StatusServiceUnavailable)
+			http.Error(w, bundle.Translator(r)("Flow unavailable."), http.StatusServiceUnavailable)
 			return
 		}
 		var payload any
@@ -486,7 +487,7 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 			"message": result.Message, "response": result.Response})
 		return
 	}
-	http.Error(w, "not found", http.StatusNotFound)
+	http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 }
 
 // --- helpers --------------------------------------------------------------

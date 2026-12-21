@@ -80,7 +80,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		case "admin.js", "admin.css", "automations.js", "automations.css", "providers.js", "usage.js", "checks.js":
 			data, err := fs.ReadFile(aiadmin.Files, "static/"+name)
 			if err != nil {
-				http.Error(w, "failed to load AI asset", http.StatusInternalServerError)
+				http.Error(w, bundle.Translator(r)("Could not load asset."), http.StatusInternalServerError)
 				return
 			}
 			if strings.HasSuffix(name, ".css") {
@@ -124,7 +124,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.New("layout.html").Funcs(template.FuncMap{"t": t, "lang": lang}).ParseFS(aiadmin.Files,
 		"templates/layout.html", "templates/"+section+".html")
 	if err != nil {
-		http.Error(w, "failed to load AI template", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Could not load template."), http.StatusInternalServerError)
 		return
 	}
 	// The host names the studio language of the user.
@@ -145,7 +145,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 			{Key: "usage", Label: t("Usage & limits"), Icon: "data_usage", Route: "/admin/plugins/ai/usage"},
 		}),
 	}); err != nil {
-		http.Error(w, "failed to render AI page", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Could not render page."), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

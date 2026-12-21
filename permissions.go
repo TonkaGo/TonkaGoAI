@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/i18n"
 )
 
 // authorize checks the right of a bundle request and attaches the usage
@@ -12,26 +14,26 @@ func (b *aiBundle) authorize(w http.ResponseWriter, r *http.Request) (*http.Requ
 	permission := permissions.Required(r.URL.Path, r.Method)
 	if b.permit != nil { // package tests only (no host, no access)
 		if !b.permit(permission) {
-			writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+			writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 			return r, false
 		}
 		return r, true
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return r, false
 	}
 	if (permission == permissions.Providers || permission == permissions.Manage) && !access.HasSite(permission, 0) && !access.HasSite(permissions.Manage, 0) {
-		writeActionError(w, http.StatusForbidden, "Project-wide permission required.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Project-wide permission required."))
 		return r, false
 	}
 	if !permissions.Has(access, permission) {
-		writeActionError(w, http.StatusForbidden, "Dafür fehlt das Recht „"+permissionLabel(permission)+"“.")
+		writeActionError(w, http.StatusForbidden, i18n.Format(bundle.Translator(r)("Permission required: {permission}."), map[string]any{"permission": bundle.Translator(r)(permissionLabel(permission))}))
 		return r, false
 	}
 	if permission == permissions.Code && !access.IsAdmin() && b.codeAdminOnly(r.Context()) {
-		writeActionError(w, http.StatusForbidden, "Code mit KI schreiben ist nur für Admins freigegeben (Code-Sperre).")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Only admins can write code with AI while the code lock is active."))
 		return r, false
 	}
 	feature := permissions.Feature(permission)
@@ -45,7 +47,7 @@ func (b *aiBundle) authorize(w http.ResponseWriter, r *http.Request) (*http.Requ
 func permissionLabel(permission string) string {
 	for _, entry := range permissions.Catalog {
 		if entry.Key == permission {
-			return translateLabel("de", entry.Label)
+			return entry.Label
 		}
 	}
 	return permission
