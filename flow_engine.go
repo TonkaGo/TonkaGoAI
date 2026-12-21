@@ -692,7 +692,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 		}
 		return map[string]any{"document": documentMap(doc), "editables": list, "text": strings.Join(text, "\n\n")}, main, nil
 	case "document.list":
-		filter := bundle.DocumentFilter{Type: p["type"], PathPrefix: p["path_prefix"], Language: p["language"], Query: p["query"], PerPage: boundedLimit(p["limit"], 20, 200)}
+		filter := bundle.DocumentFilter{Type: flowDocumentType(p["type"]), PathPrefix: p["path_prefix"], Language: p["language"], Query: p["query"], PerPage: boundedLimit(p["limit"], 20, 200)}
 		if v := p["published"]; v == "true" || v == "false" {
 			published := v == "true"
 			filter.Published = &published
@@ -723,7 +723,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *flowNode, p m
 			parentID = &v
 		}
 		created, err := b.host.CreateDocument(ctx, access, bundle.NewDocument{
-			ParentID: parentID, Key: key, Type: firstNonEmpty(p["type"], "page"),
+			ParentID: parentID, Key: key, Type: flowDocumentType(firstNonEmpty(p["type"], bundle.DocumentTypeDocument)),
 			Template: p["template"], Language: p["language"], SeoTitle: p["seo_title"], NavName: p["nav_name"],
 		})
 		if err != nil {

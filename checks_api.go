@@ -134,11 +134,11 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 
 	assetExists := map[int64]bool{}
 	for _, doc := range documents {
-		if doc.Type == "folder" {
+		if doc.Type == bundle.DocumentTypeFolder {
 			continue
 		}
 		report.Scanned++
-		if doc.Type == "page" && len(languages) > 1 {
+		if doc.Type == bundle.DocumentTypeDocument && len(languages) > 1 {
 			present := map[string]bool{doc.Language: true}
 			if doc.TranslationGroupID != nil {
 				present = groupLanguages[*doc.TranslationGroupID]
@@ -153,7 +153,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 				report.Findings = append(report.Findings, finding(doc, "hint", "translation_missing", "Keine verknüpfte Sprachversion für "+strings.Join(missing, ", ")+"."))
 			}
 		}
-		if doc.Type == "page" || doc.Type == "snippet" {
+		if doc.Type == bundle.DocumentTypeDocument || doc.Type == bundle.DocumentTypeSnippet {
 			if strings.TrimSpace(doc.SeoTitle) == "" {
 				f := finding(doc, "warning", "seo_title_missing", "Kein SEO-Titel gesetzt.")
 				f.Fix = "seo_title"
@@ -170,7 +170,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 		}
 
 		// Link documents pointing at unpublished documents.
-		if doc.Type == "link" && doc.LinkTarget != "" {
+		if doc.Type == bundle.DocumentTypeLink && doc.LinkTarget != "" {
 			if parsed, perr := url.Parse(doc.LinkTarget); perr == nil && parsed.Path != "" && !strings.HasPrefix(parsed.Path, "/_tonkago/") {
 				if !publishedPaths[parsed.Path] {
 					report.Findings = append(report.Findings, finding(doc, "error", "dead_link_target", "Linkziel "+parsed.Path+" ist nicht veröffentlicht oder fehlt."))

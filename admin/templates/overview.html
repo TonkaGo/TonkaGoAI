@@ -1,22 +1,22 @@
 {{ define "content" }}
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">grid_view</span><h2>KI-Bereiche</h2></header>
-  <p>Alle KI-Funktionen leben in diesem Bundle unter Einstellungen — wähle oben einen Bereich oder hier:</p>
+  <header><span class="material-symbol" aria-hidden="true">grid_view</span><h2>{{ t "AI tools" }}</h2></header>
+  <p>{{ t "All AI functions live in this bundle under Settings — select an area at the top or here:" }}</p>
   <ul class="steps">
-    <li><a href="/admin/plugins/ai/providers"><strong>Anbieter:</strong></a> KI-Anbieter konfigurieren und Aufgaben zuweisen (Übersetzung, Generierung, Prüfung, Automatisierung, Umschreiben).</li>
-    <li><a href="/admin/plugins/ai/translate"><strong>Übersetzung:</strong></a> Ganze Seiten, Snippets oder Editables automatisch in die installierten Sprachen übersetzen — als Entwurf, nie direkt veröffentlicht.</li>
-    <li><a href="/admin/plugins/ai/generate"><strong>Seitenbau:</strong></a> Seiten und Templates per KI anlegen (Inhalte, Struktur, Bricks) — ausschließlich über Editables und Bricks.</li>
-    <li><a href="/admin/plugins/ai/checks"><strong>Seitenprüfung:</strong></a> Website auf Fehler prüfen (tote Links, fehlende Metadaten, leere Editables, Broken Pages) mit Bericht je Seite.</li>
-    <li><a href="/admin/plugins/ai/automations"><strong>Automatisierungen:</strong></a> Wiederkehrende Abläufe im n8n-Stil (Trigger → Schritte → Aktion) über die dokumentierten Erweiterungspunkte.</li>
-    <li><strong>WYSIWYG-KI:</strong> Texte in der Dokumentvorschau markieren und umschreiben, kürzen, umformulieren oder übersetzen lassen.</li>
+    <li><a href="/admin/plugins/ai/providers"><strong>{{ t "Providers:" }}</strong></a> {{ t "Configure AI providers and assign tasks (translation, generation, testing, automation, rewriting)." }}</li>
+    <li><a href="/admin/plugins/ai/translate"><strong>{{ t "Translation:" }}</strong></a> {{ t "Automatically translate entire pages, snippets or editables into the installed languages — as a draft, never published directly." }}</li>
+    <li><a href="/admin/plugins/ai/generate"><strong>{{ t "Page builder:" }}</strong></a> {{ t "Create pages and templates via AI (content, structure, bricks) – exclusively via editables and bricks." }}</li>
+    <li><a href="/admin/plugins/ai/checks"><strong>{{ t "Page check:" }}</strong></a> {{ t "Check website for errors (dead links, missing metadata, empty editables, broken pages) with report per page." }}</li>
+    <li><a href="/admin/plugins/ai/automations"><strong>{{ t "Automation:" }}</strong></a> {{ t "Recurring processes in the n8n style (trigger → steps → action) via the documented extension points." }}</li>
+    <li><strong>{{ t "WYSIWYG-KI:" }}</strong> {{ t "Mark texts in the document preview and have them rewritten, shortened, reformulated or translated." }}</li>
   </ul>
 </section>
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">checklist</span><h2>Voraussetzungen</h2></header>
+  <header><span class="material-symbol" aria-hidden="true">checklist</span><h2>{{ t "Requirements" }}</h2></header>
   <ul class="steps">
-    <li>Ein KI-Anbieter ist konfiguriert (<a href="/admin/plugins/ai/providers">Anbieter verwalten</a>); ohne Anbieter startet keine KI-Aktion.</li>
-    <li>Recht <code>ai.manage</code> (Administratoren haben es automatisch).</li>
-    <li>KI-Aktionen erzeugen Entwürfe; Veröffentlichen bleibt immer eine bewusste Redaktionsentscheidung.</li>
+    <li>{{ t "An AI provider is configured ()" }}<a href="/admin/plugins/ai/providers">{{ t "Manage providers" }}</a>{{ t "); without a provider, no AI action starts." }}</li>
+    <li>{{ t "Permission" }} <code>ai.manage</code> {{ t "(administrators have this permission by default)." }}</li>
+    <li>{{ t "AI actions generate drafts; publishing always remains a conscious editorial decision." }}</li>
   </ul>
 </section>
 {{ end }}

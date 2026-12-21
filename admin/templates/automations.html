@@ -1,129 +1,129 @@
 {{ define "content" }}
 <div id="flow-app" class="flow-app" data-webhook-base="/b/ai/webhook/">
-  <aside class="flow-side" aria-label="Flows und Bausteine">
+  <aside class="flow-side" aria-label="{{ t "Flows and nodes" }}">
     <div class="flow-tabs" role="tablist">
-      <button type="button" class="flow-tab is-active" data-tab="flows" role="tab"><span class="material-symbol" aria-hidden="true">account_tree</span>Flows</button>
-      <button type="button" class="flow-tab" data-tab="palette" role="tab"><span class="material-symbol" aria-hidden="true">widgets</span>Bausteine</button>
+      <button type="button" class="flow-tab is-active" data-tab="flows" role="tab"><span class="material-symbol" aria-hidden="true">account_tree</span>{{ t "Flows" }}</button>
+      <button type="button" class="flow-tab" data-tab="palette" role="tab"><span class="material-symbol" aria-hidden="true">widgets</span>{{ t "Nodes" }}</button>
     </div>
     <div class="flow-side-panel" data-panel="flows">
       <div class="flow-side-head">
-        <input type="search" id="flow-search" placeholder="Flows suchen" aria-label="Flows suchen">
-        <button type="button" id="btn-new-flow" class="primary is-small" title="Neuer Flow"><span class="material-symbol" aria-hidden="true">add</span>Neu</button>
+        <input type="search" id="flow-search" placeholder="{{ t "Search flows" }}" aria-label="{{ t "Search flows" }}">
+        <button type="button" id="btn-new-flow" class="primary is-small" title="{{ t "New Flow" }}"><span class="material-symbol" aria-hidden="true">add</span>{{ t "New" }}</button>
       </div>
       <ul id="flow-list" class="flow-list"></ul>
     </div>
     <div class="flow-side-panel" data-panel="palette" hidden>
       <div class="flow-side-head">
-        <input type="search" id="palette-search" placeholder="Baustein suchen" aria-label="Baustein suchen">
+        <input type="search" id="palette-search" placeholder="{{ t "Find a node" }}" aria-label="{{ t "Find a node" }}">
       </div>
-      <p class="hint flow-palette-hint">Auf die Fläche ziehen oder anklicken. Mit Klick wird der Baustein an den gewählten Knoten angehängt.</p>
+      <p class="hint flow-palette-hint">{{ t "Drag or click on the surface. With click, the module is attached to the selected node." }}</p>
       <div id="palette" class="flow-palette"></div>
     </div>
   </aside>
 
   <section class="flow-main">
     <div class="flow-toolbar">
-      <button type="button" id="btn-toggle-side" class="flow-icon-btn" title="Seitenleiste ein/aus"><span class="material-symbol" aria-hidden="true">left_panel_close</span></button>
-      <input type="text" id="flow-name" class="flow-name" placeholder="Name des Flows" aria-label="Name des Flows" maxlength="120">
-      <label class="flow-switch" title="Aktive Flows laufen automatisch"><input type="checkbox" id="flow-enabled"><span class="flow-switch-track"></span><span>Aktiv</span></label>
-      <span id="flow-draft" class="flow-draft" hidden>Entwurf</span>
+      <button type="button" id="btn-toggle-side" class="flow-icon-btn" title="{{ t "Sidebar on/off" }}"><span class="material-symbol" aria-hidden="true">left_panel_close</span></button>
+      <input type="text" id="flow-name" class="flow-name" placeholder="{{ t "Name of the flow" }}" aria-label="{{ t "Name of the flow" }}" maxlength="120">
+      <label class="flow-switch" title="{{ t "Active flows run automatically" }}"><input type="checkbox" id="flow-enabled"><span class="flow-switch-track"></span><span>{{ t "Active" }}</span></label>
+      <span id="flow-draft" class="flow-draft" hidden>{{ t "Draft" }}</span>
       <span id="flow-dirty" class="flow-dirty" hidden>ungespeichert</span>
       <span class="flow-toolbar-spacer"></span>
-      <button type="button" id="btn-ai-draft" title="Flow aus einer Beschreibung erzeugen"><span class="material-symbol" aria-hidden="true">auto_awesome</span>KI-Entwurf</button>
-      <button type="button" id="btn-test" title="Aktuellen Stand ausführen (Strg+Enter)"><span class="material-symbol" aria-hidden="true">play_arrow</span>Testlauf</button>
-      <button type="button" id="btn-save" class="primary" title="Speichern (Strg+S)"><span class="material-symbol" aria-hidden="true">save</span>Speichern</button>
+      <button type="button" id="btn-ai-draft" title="{{ t "Create flow from a description" }}"><span class="material-symbol" aria-hidden="true">auto_awesome</span>{{ t "AI draft" }}</button>
+      <button type="button" id="btn-test" title="{{ t "Execute current status (Ctrl+Enter)" }}"><span class="material-symbol" aria-hidden="true">play_arrow</span>{{ t "Test run" }}</button>
+      <button type="button" id="btn-save" class="primary" title="{{ t "Storage (Ctrl+S)" }}"><span class="material-symbol" aria-hidden="true">save</span>{{ t "Save" }}</button>
       <div class="flow-menu">
-        <button type="button" id="btn-more" class="flow-icon-btn" aria-haspopup="true" title="Weitere Aktionen"><span class="material-symbol" aria-hidden="true">more_vert</span></button>
+        <button type="button" id="btn-more" class="flow-icon-btn" aria-haspopup="true" title="{{ t "Further actions" }}"><span class="material-symbol" aria-hidden="true">more_vert</span></button>
         <div id="more-menu" class="flow-menu-list" role="menu" hidden>
-          <button type="button" data-action="layout" role="menuitem"><span class="material-symbol" aria-hidden="true">account_tree</span>Automatisch anordnen</button>
-          <button type="button" data-action="duplicate" role="menuitem"><span class="material-symbol" aria-hidden="true">content_copy</span>Flow duplizieren</button>
-          <button type="button" data-action="export" role="menuitem"><span class="material-symbol" aria-hidden="true">download</span>Exportieren (JSON)</button>
-          <button type="button" data-action="import" role="menuitem"><span class="material-symbol" aria-hidden="true">upload</span>Importieren (JSON)</button>
-          <button type="button" data-action="delete" class="is-danger" role="menuitem"><span class="material-symbol" aria-hidden="true">delete</span>Flow löschen</button>
+          <button type="button" data-action="layout" role="menuitem"><span class="material-symbol" aria-hidden="true">account_tree</span>{{ t "Arrange automatically" }}</button>
+          <button type="button" data-action="duplicate" role="menuitem"><span class="material-symbol" aria-hidden="true">content_copy</span>{{ t "Duplicate flow" }}</button>
+          <button type="button" data-action="export" role="menuitem"><span class="material-symbol" aria-hidden="true">download</span>{{ t "Export (JSON)" }}</button>
+          <button type="button" data-action="import" role="menuitem"><span class="material-symbol" aria-hidden="true">upload</span>{{ t "Import (JSON)" }}</button>
+          <button type="button" data-action="delete" class="is-danger" role="menuitem"><span class="material-symbol" aria-hidden="true">delete</span>{{ t "Delete the flow" }}</button>
         </div>
       </div>
-      <button type="button" id="btn-toggle-inspector" class="flow-icon-btn" title="Eigenschaften ein/aus"><span class="material-symbol" aria-hidden="true">right_panel_close</span></button>
+      <button type="button" id="btn-toggle-inspector" class="flow-icon-btn" title="{{ t "Characteristics on/off" }}"><span class="material-symbol" aria-hidden="true">right_panel_close</span></button>
     </div>
 
-    <div class="flow-stage" id="flow-stage" tabindex="0" aria-label="Flow-Fläche">
+    <div class="flow-stage" id="flow-stage" tabindex="0" aria-label="{{ t "Flow canvas" }}">
       <div class="flow-viewport" id="flow-viewport">
         <svg class="flow-edges" id="flow-edges" aria-hidden="true"></svg>
         <div class="flow-nodes" id="flow-nodes"></div>
       </div>
       <div class="flow-empty" id="flow-empty">
         <span class="material-symbol" aria-hidden="true">bolt</span>
-        <p>Wähle links einen Flow oder lege einen neuen an.</p>
-        <button type="button" class="primary" data-action="new">Neuen Flow anlegen</button>
+        <p>{{ t "Select a flow on the left or create a new one." }}</p>
+        <button type="button" class="primary" data-action="new">{{ t "Creating a new flow" }}</button>
       </div>
-      <div class="flow-zoom" aria-label="Ansicht">
-        <button type="button" data-zoom="out" title="Verkleinern"><span class="material-symbol" aria-hidden="true">remove</span></button>
+      <div class="flow-zoom" aria-label="{{ t "View" }}">
+        <button type="button" data-zoom="out" title="{{ t "Zoom out" }}"><span class="material-symbol" aria-hidden="true">remove</span></button>
         <span id="zoom-level">100%</span>
-        <button type="button" data-zoom="in" title="Vergrößern"><span class="material-symbol" aria-hidden="true">add</span></button>
-        <button type="button" data-zoom="fit" title="Alles zeigen (F)"><span class="material-symbol" aria-hidden="true">fit_screen</span></button>
-        <button type="button" data-zoom="full" title="Vollbild"><span class="material-symbol" aria-hidden="true">fullscreen</span></button>
+        <button type="button" data-zoom="in" title="{{ t "Zoom in" }}"><span class="material-symbol" aria-hidden="true">add</span></button>
+        <button type="button" data-zoom="fit" title="{{ t "Show everything (F)" }}"><span class="material-symbol" aria-hidden="true">fit_screen</span></button>
+        <button type="button" data-zoom="full" title="{{ t "Full screen" }}"><span class="material-symbol" aria-hidden="true">fullscreen</span></button>
       </div>
       <div class="flow-quickadd" id="quick-add" hidden>
-        <input type="search" id="quick-add-search" placeholder="Baustein hinzufügen…" aria-label="Baustein hinzufügen">
+        <input type="search" id="quick-add-search" placeholder="{{ t "Add node…" }}" aria-label="{{ t "Add node" }}">
         <div id="quick-add-list" class="flow-quickadd-list"></div>
       </div>
     </div>
 
     <div class="flow-runs" id="flow-runs">
       <div class="flow-runs-head">
-        <button type="button" id="btn-toggle-runs" class="flow-icon-btn" title="Ausführungen ein/aus"><span class="material-symbol" aria-hidden="true">expand_less</span></button>
-        <strong>Ausführungen</strong>
+        <button type="button" id="btn-toggle-runs" class="flow-icon-btn" title="{{ t "Toggle run history" }}"><span class="material-symbol" aria-hidden="true">expand_less</span></button>
+        <strong>{{ t "Runs" }}</strong>
         <span id="runs-summary" class="hint"></span>
         <span class="flow-toolbar-spacer"></span>
-        <button type="button" id="btn-clear-run" class="is-small" hidden>Markierung entfernen</button>
-        <button type="button" id="btn-reload-runs" class="is-small"><span class="material-symbol" aria-hidden="true">refresh</span>Aktualisieren</button>
+        <button type="button" id="btn-clear-run" class="is-small" hidden>{{ t "Remove marking" }}</button>
+        <button type="button" id="btn-reload-runs" class="is-small"><span class="material-symbol" aria-hidden="true">refresh</span>{{ t "Refresh" }}</button>
       </div>
       <div class="flow-runs-body" id="runs-body" hidden>
         <ul id="runs-list" class="flow-runs-list"></ul>
-        <div id="run-detail" class="flow-run-detail"><p class="hint">Eine Ausführung wählen, um die Schritte zu sehen.</p></div>
+        <div id="run-detail" class="flow-run-detail"><p class="hint">{{ t "Choose an execution to see the steps." }}</p></div>
       </div>
     </div>
   </section>
 
-  <aside class="flow-inspector" id="flow-inspector" aria-label="Eigenschaften"></aside>
+  <aside class="flow-inspector" id="flow-inspector" aria-label="{{ t "Properties" }}"></aside>
 </div>
 
 <dialog id="dlg-new" class="flow-dialog flow-dialog-wide">
   <form method="dialog">
-    <h3>Neuer Flow</h3>
-    <p class="hint">Mit einer Vorlage starten oder die KI einen Entwurf bauen lassen.</p>
+    <h3>{{ t "New Flow" }}</h3>
+    <p class="hint">{{ t "Start with a template or let the AI build a draft." }}</p>
     <div id="template-grid" class="flow-template-grid"></div>
-    <div class="plugin-actions is-end"><button value="cancel">Abbrechen</button></div>
+    <div class="plugin-actions is-end"><button value="cancel">{{ t "Cancel" }}</button></div>
   </form>
 </dialog>
 
 <dialog id="dlg-ai" class="flow-dialog">
   <form method="dialog" id="form-ai">
-    <h3><span class="material-symbol" aria-hidden="true">auto_awesome</span> Flow mit KI entwerfen</h3>
-    <p class="hint">Beschreibe in eigenen Worten, wann der Flow starten und was er tun soll. Der Entwurf wird nur geöffnet, nicht gespeichert oder ausgeführt.</p>
-    <textarea id="ai-prompt" rows="6" placeholder="Beispiel: Wenn ein neues Produkt angelegt wird, soll die KI eine kurze Beschreibung schreiben, ins Feld teaser speichern und das Team per Mail informieren."></textarea>
+    <h3><span class="material-symbol" aria-hidden="true">auto_awesome</span> {{ t "Design a flow with AI" }}</h3>
+    <p class="hint">{{ t "Describe in your own words when the flow starts and what it should do; the design is only opened, not saved or executed." }}</p>
+    <textarea id="ai-prompt" rows="6" placeholder="{{ t "Example: When a new product is created, the AI should write a short description, save it to the field teaser and inform the team by mail." }}"></textarea>
     <p id="ai-status" class="hint" hidden></p>
     <div class="plugin-actions is-end">
-      <button value="cancel">Abbrechen</button>
-      <button type="submit" id="btn-ai-go" class="primary" value="go">Entwurf erstellen</button>
+      <button value="cancel">{{ t "Cancel" }}</button>
+      <button type="submit" id="btn-ai-go" class="primary" value="go">{{ t "Creating a draft" }}</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="dlg-test" class="flow-dialog">
   <form method="dialog" id="form-test">
-    <h3>Testlauf</h3>
-    <p class="hint" id="test-hint">Der Testlauf führt den aktuellen Stand mit deinen Rechten aus – auch ungespeicherte Änderungen. Aktionen wirken echt (Inhalte werden gespeichert, Mails versendet).</p>
+    <h3>{{ t "Test run" }}</h3>
+    <p class="hint" id="test-hint">{{ t "The test run executes the current status with your rights – even unstored changes. Actions are real (content is saved, mails sent)." }}</p>
     <div class="studio-field" id="test-element-field" hidden>
-      <label for="test-element-id">ID des auslösenden Elements</label>
-      <input type="number" id="test-element-id" min="1" placeholder="z. B. 42">
+      <label for="test-element-id">{{ t "ID of the triggering element" }}</label>
+      <input type="number" id="test-element-id" min="1" placeholder="{{ t "e.g. 42" }}">
     </div>
     <div class="studio-field" id="test-payload-field">
       <label for="test-payload">Test-Daten (JSON, als {{ "{{" }}trigger.payload{{ "}}" }})</label>
       <textarea id="test-payload" rows="6" class="flow-code">{}</textarea>
     </div>
     <div class="plugin-actions is-end">
-      <button value="cancel">Abbrechen</button>
-      <button type="submit" class="primary" value="run">Ausführen</button>
+      <button value="cancel">{{ t "Cancel" }}</button>
+      <button type="submit" class="primary" value="run">{{ t "Run" }}</button>
     </div>
   </form>
 </dialog>

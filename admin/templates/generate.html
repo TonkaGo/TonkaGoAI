@@ -1,77 +1,76 @@
 {{ define "content" }}
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>Seitenbau mit KI</h2></header>
-  <p class="hint">Seiten und Templates per KI anlegen: Inhalte strukturieren, Bricks setzen, Entwürfe erzeugen.
-    Die KI arbeitet ausschließlich über Editables und Bricks — Core, Studio und Plugins bleiben unberührt.</p>
+  <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>{{ t "Side construction with AI" }}</h2></header>
+  <p class="hint">{{ t "Create pages and templates via AI: structuring content, setting bricks, creating drafts. The AI works exclusively through editables and bricks — core, studio and plugins remain untouched." }}</p>
 
   <div class="generate-form plugin-stack">
     <div class="studio-field">
-      <label for="generate-type">Was soll generiert werden?</label>
+      <label for="generate-type">{{ t "What should be generated?" }}</label>
       <select id="generate-type">
-        <option value="document">Dokument (Title, Description, Content)</option>
-        <option value="snippet">Snippet (wiederverwendbarer Inhalt)</option>
-        <option value="brick">Brick-Inhalt (Headline, Text, etc.)</option>
-        <option value="template">Template-Vorschlag (Seitenstruktur)</option>
+        <option value="document">{{ t "Document (Title, Description, Content)" }}</option>
+        <option value="snippet">{{ t "Snippet (reusable content)" }}</option>
+        <option value="brick">{{ t "Brick content (headline, text, etc.)" }}</option>
+        <option value="template">{{ t "Template proposal (side structure)" }}</option>
       </select>
     </div>
     <div class="studio-field">
-      <label for="generate-keywords">Stichwörter / Thema *</label>
-      <textarea id="generate-keywords" rows="3" placeholder="z.B. Kaffee, Rösterei, Bochum, Handwerk, Qualität…"></textarea>
+      <label for="generate-keywords">{{ t "Keywords / Topic *" }}</label>
+      <textarea id="generate-keywords" rows="3" placeholder="{{ t "e.g. coffee, roasting, Bochum, craftsmanship, quality..." }}"></textarea>
     </div>
     <div class="studio-card-fields">
       <div class="studio-field">
-        <label for="generate-language">Sprache</label>
+        <label for="generate-language">{{ t "Language" }}</label>
         <select id="generate-language">
-          <option value="de">Deutsch</option>
-          <option value="en">Englisch</option>
-          <option value="fr">Französisch</option>
-          <option value="it">Italienisch</option>
-          <option value="es">Spanisch</option>
+          <option value="de">{{ t "German" }}</option>
+          <option value="en">{{ t "English" }}</option>
+          <option value="fr">{{ t "French" }}</option>
+          <option value="it">{{ t "Italian" }}</option>
+          <option value="es">{{ t "Spanish" }}</option>
         </select>
       </div>
       <div class="studio-field">
-        <label for="generate-tone">Ton / Stil</label>
+        <label for="generate-tone">{{ t "Tone/Style" }}</label>
         <select id="generate-tone">
-          <option value="professional">Professionell</option>
-          <option value="casual">Locker</option>
-          <option value="friendly">Freundlich</option>
-          <option value="formal">Formell</option>
+          <option value="professional">{{ t "Professional" }}</option>
+          <option value="casual">{{ t "Casual" }}</option>
+          <option value="friendly">{{ t "Friendly" }}</option>
+          <option value="formal">{{ t "Formal" }}</option>
         </select>
       </div>
       <div class="studio-field">
-        <label for="generate-parent">Übergeordneter Ordner (Pfad)</label>
-        <input type="text" id="generate-parent" placeholder="z.B. / oder /produkte" />
-        <small>Leer lassen für Wurzel. Der Ordner wird angelegt, falls er fehlt.</small>
+        <label for="generate-parent">{{ t "Higher level folder (path)" }}</label>
+        <input type="text" id="generate-parent" placeholder="{{ t "e.g. / or /products" }}" />
+        <small>{{ t "Leave blank for root. The folder is created if it's missing." }}</small>
       </div>
       <div class="studio-field">
-        <label for="generate-key">Dokumentschlüssel</label>
-        <input type="text" id="generate-key" placeholder="z.B. kaffee-bochum" />
-        <small>Eindeutiger Schlüssel im Ordner (Buchstaben, Zahlen, Bindestrich).</small>
+        <label for="generate-key">{{ t "Document keys" }}</label>
+        <input type="text" id="generate-key" placeholder="{{ t "e.g. coffee bochum" }}" />
+        <small>{{ t "Unique key in the folder (letters, numbers, hyphen)." }}</small>
       </div>
     </div>
-    <div class="plugin-actions"><button type="button" id="btn-generate" class="primary">Generieren</button></div>
+    <div class="plugin-actions"><button type="button" id="btn-generate" class="primary">{{ t "Generate" }}</button></div>
   </div>
 </section>
 
 <section id="generate-result" class="studio-card generate-result" hidden>
-  <header><span class="material-symbol" aria-hidden="true">draft</span><h2>Vorschlag</h2></header>
+  <header><span class="material-symbol" aria-hidden="true">draft</span><h2>{{ t "Suggestion" }}</h2></header>
   <div class="result-content">
     <div class="studio-field result-field">
-      <label>Titel</label>
+      <label>{{ t "Title" }}</label>
       <div id="result-title" class="result-text"></div>
     </div>
     <div class="studio-field result-field">
-      <label>Beschreibung</label>
+      <label>{{ t "Description" }}</label>
       <div id="result-description" class="result-text"></div>
     </div>
     <div class="studio-field result-field">
-      <label>Inhalt</label>
+      <label>{{ t "Content" }}</label>
       <div id="result-content" class="result-text"></div>
     </div>
   </div>
   <div class="plugin-actions result-actions">
-    <button type="button" id="btn-accept" class="primary">Übernehmen</button>
-    <button type="button" id="btn-regenerate">Neu generieren</button>
+    <button type="button" id="btn-accept" class="primary">{{ t "Takeover" }}</button>
+    <button type="button" id="btn-regenerate">{{ t "Re-generating" }}</button>
   </div>
 </section>
 {{ end }}

@@ -1,50 +1,49 @@
 {{ define "content" }}
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">translate</span><h2>Übersetzung</h2></header>
-  <p class="hint">Ganze Seiten, Snippets oder einzelne Editables in die installierten Sprachen übersetzen.
-    Ergebnisse landen als Entwurf oder Sprachversion und werden nie ungeprüft veröffentlicht.</p>
+  <header><span class="material-symbol" aria-hidden="true">translate</span><h2>{{ t "Translation" }}</h2></header>
+  <p class="hint">{{ t "Entire pages, snippets or individual editables are translated into the installed languages. Results end up as a draft or language version and are never published unchecked." }}</p>
 
   <div class="translate-form plugin-stack">
     <div class="plugin-inline">
       <div class="studio-field">
-        <label for="translate-source">Quelldokument</label>
+        <label for="translate-source">{{ t "Source document" }}</label>
         <select id="translate-source">
-          <option value="">Dokument auswählen…</option>
+          <option value="">{{ t "Select the document..." }}</option>
         </select>
       </div>
       <div class="studio-field">
-        <label for="translate-target">Zielsprache</label>
+        <label for="translate-target">{{ t "Target language" }}</label>
         <select id="translate-target">
-          <option value="">Sprache auswählen…</option>
+          <option value="">{{ t "Choose the language..." }}</option>
         </select>
       </div>
     </div>
     <label class="checkbox">
       <input type="checkbox" id="translate-inherit" checked>
-      Struktur übernehmen (Ordner, Template, Editables)
+      {{ t "Adopt structure (folder, template, editables)" }}
     </label>
-    <div class="plugin-actions"><button type="button" id="btn-translate" class="primary">Übersetzen</button></div>
+    <div class="plugin-actions"><button type="button" id="btn-translate" class="primary">{{ t "Translating" }}</button></div>
   </div>
 
   <div id="translate-progress" class="translate-progress plugin-stack" hidden>
-    <h3>Fortschritt</h3>
+    <h3>{{ t "Progress" }}</h3>
     <div class="plugin-progress">
       <span class="progress-fill" id="progress-fill"></span>
     </div>
-    <p id="progress-text" class="hint">Bereit…</p>
+    <p id="progress-text" class="hint">{{ t "Ready..." }}</p>
   </div>
 
   <div id="translate-results" class="translate-results" hidden>
-    <h3>Ergebnisse</h3>
+    <h3>{{ t "Results" }}</h3>
     <ul id="results-list"></ul>
   </div>
 </section>
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>Übersetzungs-Status</h2></header>
-  <div class="plugin-actions"><button type="button" id="btn-status" class="is-small">Status laden</button>
+  <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>{{ t "Translation status" }}</h2></header>
+  <div class="plugin-actions"><button type="button" id="btn-status" class="is-small">{{ t "Loading status" }}</button>
      <span id="status-summary" class="hint"></span></div>
   <table class="grid-table" id="status-table" hidden>
-    <thead><tr><th>Seite</th><th>Vorhanden</th><th>Fehlt</th><th>Zustand</th></tr></thead>
+    <thead><tr><th>{{ t "Page" }}</th><th>{{ t "Existing" }}</th><th>{{ t "Missing" }}</th><th>{{ t "State" }}</th></tr></thead>
     <tbody></tbody>
   </table>
 </section>
