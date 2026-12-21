@@ -21,11 +21,34 @@ somebody has explicitly included publishing.
 | **[Automations](docs/automations.md)** | flows built from nodes, for example "new news item → summarize → mail" | AI → Automations |
 | **[Rights and limits](docs/permissions.md)** | grants every function separately, limits the usage | Roles & rights, AI → Usage & limits |
 
-> **AI → Translation** copies the structure and the content of the page into the new
-> language version; it does not translate the texts. The entry "Translate page with AI"
-> in the context menu translates the texts but does not save the result yet. To
-> translate a page and save it as a draft, use the node `document.translate` in an
-> [automation](docs/automations.md).
+## Translating pages and trees
+
+Save the source first. **AI → Translation** offers separate actions for
+copying a draft and translating text. **More → AI → Translate page with AI**
+uses the selected active language and stores the result as a draft.
+
+To translate a branch, right-click its start document and choose
+**Translate document tree with AI**. Confirm or change the source, select
+the target language and choose the target start document. Check both paths
+before confirming. For example, use `/DE` → `/EN` with locale `en_gb`.
+The existing linked start page is proposed first. If there is no link,
+pick an existing target or let the action find or create a language root.
+To change an existing pairing, unlink it in **More → Translation** first.
+
+- The action requires `ai.translate` or equivalent management rights plus
+  the applicable document and site permissions. It uses the caller's access.
+- The progress dialog shows the current path and position in the visible
+  source branch. The action processes the source language only. Folders
+  and page counterparts are linked. Published targets and saved target
+  content are preserved, and no page is published automatically.
+- Text fields and common nested brick fields are translated. HTML tags,
+  asset references and URLs stay intact. Check custom fields, navigation
+  metadata, links and the result before publishing.
+- Each completed node is saved separately. On failure, check the indicated
+  path, provider model and connectivity, then restart with the same pair.
+  Completed drafts are preserved. For HTTP 401 or 403 check provider access,
+  for 429 check quota, and for 502 check the upstream model server.
+  A disconnected browser may interrupt the operation.
 
 ## Installation
 

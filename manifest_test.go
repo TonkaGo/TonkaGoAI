@@ -109,7 +109,7 @@ func TestIntegrationDeclaration(t *testing.T) {
 	if len(integration.Tabs) != 1 || len(integration.Nav) != 0 || len(BundleManifest.Navigation) != 7 {
 		t.Fatalf("tabs=%d nav=%d manifestNav=%d, want 1 tab, no integration nav, 7 manifest entries", len(integration.Tabs), len(integration.Nav), len(BundleManifest.Navigation))
 	}
-	if len(integration.ContextMenus) != 4 || len(integration.WysiwygActions) != 5 {
+	if len(integration.ContextMenus) != 5 || len(integration.WysiwygActions) != 5 {
 		t.Fatalf("menus=%d wysiwyg=%d", len(integration.ContextMenus), len(integration.WysiwygActions))
 	}
 	js := tonkago.StudioModuleJS(BundleManifest.Key, integration)

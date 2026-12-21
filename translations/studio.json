@@ -1,4 +1,34 @@
 {
+  "Translation provider failed.": [
+    "Übersetzungsanbieter fehlgeschlagen.",
+    "Échec du fournisseur de traduction.",
+    "Errore del fornitore di traduzione.",
+    "Fallo del proveedor de traducción."
+  ],
+  "Provider unavailable. Check the connection, model and timeout.": [
+    "Anbieter nicht verfügbar. Verbindung, Modell und Zeitlimit prüfen.",
+    "Fournisseur indisponible. Vérifiez la connexion, le modèle et le délai.",
+    "Servizio non disponibile. Controlla connessione, modello e timeout.",
+    "Proveedor no disponible. Revisa la conexión, el modelo y el tiempo de espera."
+  ],
+  "Configure a translation provider in AI settings.": [
+    "Richte in den KI-Einstellungen einen Anbieter für Übersetzungen ein.",
+    "Configurez un fournisseur de traduction dans les paramètres IA.",
+    "Configura un fornitore di traduzioni nelle impostazioni IA.",
+    "Configura un proveedor de traducción en los ajustes de IA."
+  ],
+  "Translation stopped. Check the target language, permissions, edit locks and provider settings.": [
+    "Übersetzung gestoppt. Prüfe Zielsprache, Berechtigungen, Bearbeitungssperren und KI-Anbieter.",
+    "Traduction interrompue. Vérifiez la langue, les droits, les verrous et le fournisseur.",
+    "Traduzione interrotta. Controlla lingua, autorizzazioni, blocchi e fornitore.",
+    "Traducción detenida. Comprueba el idioma, los permisos, los bloqueos y el proveedor."
+  ],
+  "Target %s: %d drafts or folders prepared, %d existing documents kept.": [
+    "Ziel %s: %d Entwürfe oder Ordner vorbereitet, %d vorhandene Dokumente beibehalten.",
+    "Cible %s : %d brouillons ou dossiers préparés, %d documents conservés.",
+    "Destinazione %s: %d bozze o cartelle preparate, %d documenti conservati.",
+    "Destino %s: %d borradores o carpetas preparados, %d documentos conservados."
+  ],
   "Low": [
     "Gering",
     "Faible",
@@ -1180,6 +1210,12 @@
     "Ton/Style",
     "Tono/Stile",
     "Tono/Estilo"
+  ],
+  "Copy without AI": [
+    "Ohne KI kopieren",
+    "Copier sans IA",
+    "Copia senza IA",
+    "Copiar sin IA"
   ],
   "Translating": [
     "Übersetzen",

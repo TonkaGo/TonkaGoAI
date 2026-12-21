@@ -50,7 +50,7 @@ Rules:
 - [x] Use document translation API (already available in the core)
 - [x] Batch translation: whole side tree (z.B. DE → EN)
 - [x] Create Parallel Page Tree with Translated Content
-- [x] Translate Editables (text, WYSIWYG) via /actions/translate-page; Brick fields follow
+- [x] Translate text, WYSIWYG and common nested brick fields via /actions/translate-page and /actions/translate-tree
 - [x] Show translation status (translated/untranslated/outdated) — /translate/status + table on the translation page
 
 ### 3. text generation

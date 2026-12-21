@@ -284,6 +284,7 @@
       .then(function (languages) {
         if (!Array.isArray(languages)) return;
         languages.forEach(function (lang) {
+          if (!lang.active) return;
           var opt = document.createElement("option");
           opt.value = lang.code;
           opt.textContent = lang.name || lang.code;
@@ -351,7 +352,10 @@
       });
     }
 
-    translateBtn.addEventListener("click", function () {
+    var aiTranslateBtn = document.getElementById("btn-translate-ai");
+    translateBtn.addEventListener("click", function () { translatePage(false); });
+    aiTranslateBtn.addEventListener("click", function () { translatePage(true); });
+    function translatePage(useAI) {
       var sourceId = translateSource.value;
       var targetLang = targetSelect.value;
       var inherit = inheritCheck.checked;
@@ -370,10 +374,12 @@
       progressFill.style.width = "0%";
       progressText.textContent = "Erstelle Übersetzung…";
 
-      apiFetch("/admin/api/v1/documents/" + sourceId + "/translations/create", {
+      translateBtn.disabled = aiTranslateBtn.disabled = true;
+      var endpoint = useAI ? "/admin/plugins/ai/actions/translate-page" : "/admin/api/v1/documents/" + sourceId + "/translations/create";
+      apiFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language: targetLang, inherit: inherit })
+        body: JSON.stringify(useAI ? { id: Number(sourceId), language: targetLang } : { language: targetLang, inherit: inherit })
       })
         .then(function (r) {
           if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
@@ -381,6 +387,11 @@
         })
         .then(function (doc) {
           progressFill.style.width = "100%";
+          if (useAI) {
+            progressText.textContent = doc.message;
+            showNotice(doc.message);
+            return;
+          }
           progressText.textContent = "Übersetzung erstellt: " + doc.path;
           resultsDiv.hidden = false;
           var li = document.createElement("li");
@@ -391,8 +402,9 @@
         .catch(function (err) {
           progressText.textContent = "Fehler: " + err.message;
           showNotice("Fehler bei der Übersetzung: " + err.message);
-        });
-    });
+        })
+        .finally(function () { translateBtn.disabled = aiTranslateBtn.disabled = false; });
+    }
   }
 
   // Checks page: checks.js

@@ -22,7 +22,10 @@
       <input type="checkbox" id="translate-inherit" checked>
       {{ t "Adopt structure (folder, template, editables)" }}
     </label>
-    <div class="plugin-actions"><button type="button" id="btn-translate" class="primary">{{ t "Translating" }}</button></div>
+    <div class="plugin-actions">
+      <button type="button" id="btn-translate-ai" class="primary">{{ t "Translate page with AI" }}</button>
+      <button type="button" id="btn-translate">{{ t "Copy without AI" }}</button>
+    </div>
   </div>
 
   <div id="translate-progress" class="translate-progress plugin-stack" hidden>

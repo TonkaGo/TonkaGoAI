@@ -77,6 +77,7 @@ var BundleManifest = tonkago.BundleManifest{
 		// the admin session, POST + >=32-char token, see PublicRoutes).
 		{Method: "POST", Path: "/b/ai/webhook/{token}"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-page"},
+		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-tree"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/check-page"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/translate-object"},
 		{Method: "POST", Path: "/admin/plugins/ai/actions/check-object"},

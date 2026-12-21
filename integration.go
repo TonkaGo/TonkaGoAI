@@ -30,7 +30,8 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		ContextMenus: []tonkago.ElementActionSpec{
 			// One action per kind: keys must be unique across both groups.
 			{Key: "ai-translate-page", Label: "Translate page with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, TargetLanguage: true, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
+			{Key: "ai-translate-tree", Label: "Translate document tree with AI", Icon: "translate", TargetLanguage: true, TranslationTree: true, OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-tree", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-page", Label: "Check page with AI", Icon: "fact_check",
 				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: permissions.AnyOf(permissions.Check)},
 			{Key: "ai-translate-object", Label: "Translate object with AI", Icon: "translate",
@@ -40,7 +41,7 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		},
 		EditorActions: []tonkago.ElementActionSpec{
 			{Key: "ai-translate-page-editor", Label: "Translate page with AI", Icon: "translate",
-				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
+				OnlyKinds: []string{tonkago.IntegrationKindDocument}, TargetLanguage: true, ActionEndpoint: "/actions/translate-page", Permission: permissions.AnyOf(permissions.Translate)},
 			{Key: "ai-check-page-editor", Label: "Check page with AI", Icon: "fact_check",
 				OnlyKinds: []string{tonkago.IntegrationKindDocument}, ActionEndpoint: "/actions/check-page", Permission: permissions.AnyOf(permissions.Check)},
 			{Key: "ai-translate-object-editor", Label: "Translate object with AI", Icon: "translate",

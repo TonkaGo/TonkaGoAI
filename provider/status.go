@@ -85,3 +85,6 @@ func shorten(text string, limit int) string {
 	}
 	return string(runes[:limit]) + "…"
 }
+
+// HTTPStatus lets callers classify failures without forwarding provider bodies.
+func (e *statusError) HTTPStatus() int { return e.Code }
