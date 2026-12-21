@@ -78,30 +78,24 @@ func (b *aiBundle) translationStatus(ctx context.Context, access bundle.Access) 
 
 	byGroup := map[string][]docLangRow{}
 	order := []string{}
-	for page := 1; ; page++ {
-		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{ExcludeTypes: []string{"folder"}, Page: page, PerPage: 500})
-		if err != nil {
-			return nil, fmt.Errorf("documents: %w", err)
+	err = bundle.EachDocument(ctx, b.host, access, bundle.DocumentFilter{ExcludeTypes: []string{bundle.DocumentTypeFolder}}, func(doc bundle.Document) bool {
+		if doc.Language == "" {
+			return true
 		}
-		for _, doc := range result.Items {
-			if doc.Language == "" {
-				continue
-			}
-			d := docLangRow{id: doc.ID, path: doc.Path, language: doc.Language, groupID: doc.TranslationGroupID, updatedAt: doc.UpdatedAt}
-			key := fmt.Sprintf("id:%d", d.id)
-			if d.groupID != nil {
-				key = fmt.Sprintf("g:%d", *d.groupID)
-			}
-			if _, ok := byGroup[key]; !ok {
-				order = append(order, key)
-			}
-			byGroup[key] = append(byGroup[key], d)
+		d := docLangRow{id: doc.ID, path: doc.Path, language: doc.Language, groupID: doc.TranslationGroupID, updatedAt: doc.UpdatedAt}
+		key := fmt.Sprintf("id:%d", d.id)
+		if d.groupID != nil {
+			key = fmt.Sprintf("g:%d", *d.groupID)
 		}
-		if int64(page*result.PerPage) >= result.Total || len(result.Items) == 0 {
-			break
+		if _, ok := byGroup[key]; !ok {
+			order = append(order, key)
 		}
+		byGroup[key] = append(byGroup[key], d)
+		return true
+	})
+	if err != nil {
+		return nil, fmt.Errorf("documents: %w", err)
 	}
-
 	groups := make([]translationGroupStatus, 0, len(order))
 	for _, key := range order {
 		members := byGroup[key]
