@@ -119,6 +119,10 @@ func (b *aiBundle) authorize(w http.ResponseWriter, r *http.Request) (*http.Requ
 		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
 		return r, false
 	}
+	if (permission == permProviders || permission == permManage) && !access.HasSite(permission, 0) && !access.HasSite(permManage, 0) {
+		writeActionError(w, http.StatusForbidden, "Project-wide permission required.")
+		return r, false
+	}
 	if !hasAI(access, permission) {
 		writeActionError(w, http.StatusForbidden, "Dafür fehlt das Recht „"+permissionLabel(permission)+"“.")
 		return r, false

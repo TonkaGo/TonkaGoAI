@@ -144,4 +144,10 @@ The bundle embeds `translations/studio.json` and `translations/manifest.json`. E
 
 ## Multisite reports
 
-The report selector offers all accessible sites or a single site. The server derives these choices from documents you may view. An unknown site returns 404. Repeated site parameters return 400. Omit `site` for the existing combined report. Use `POST /admin/plugins/ai/checks/sites` for the choices and `POST /admin/plugins/ai/checks/run?site=KEY` to check one site. Linked translations and link targets remain visible across permitted sites. Automations keep the combined report. Editing shared templates through AI requires AI code access and the Core permission `theme.files`. This permission is project-wide.
+The report selector offers all accessible sites or a single site. The server derives these choices from documents you may view. An unknown site returns 404. Repeated site parameters return 400. Omit `site` for the existing combined report. Use `POST /admin/plugins/ai/checks/sites` for the choices and `POST /admin/plugins/ai/checks/run?site=KEY` to check one site. Linked translations and link targets remain visible across permitted sites. Automations keep the combined report. Editing shared templates through AI requires AI code access and the Core permission `theme.files`. Unrestricted grants retain project-wide access.
+
+## Website roles
+
+AI document requests combine the relevant feature right or `ai.manage` with the user's document workspaces. Automated jobs resolve the owner's current automation rights. Provider administration requires project-wide rights. The existing administrator-only code switch remains in effect.
+
+With scoped theme editing, AI can read inherited template sources and writes overrides under `templates/sites/<key>/site/`. Applying or undoing a proposal rechecks the target site. Shared bricks require unrestricted editing rights. If the target changes, generate a fresh proposal.

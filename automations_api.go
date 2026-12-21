@@ -428,7 +428,7 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 	if !hasAI(access, permAutomations) {
 		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht „KI-Automationen“ nicht mehr")
 	}
-	return access, nil
+	return access.ForSitePermission(permAutomations, permManage), nil
 }
 
 // recordFlowError stores a run that could not start.

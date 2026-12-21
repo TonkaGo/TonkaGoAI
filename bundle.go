@@ -120,7 +120,11 @@ func (b *aiBundle) requestAccess(r *http.Request) (bundle.Access, error) {
 	if b.host == nil {
 		return bundle.Access{}, errNoHost
 	}
-	return b.host.AccessFromRequest(r)
+	access, err := b.host.AccessFromRequest(r)
+	if permission := requiredPermission(r.URL.Path, r.Method); permission != "" {
+		access = access.ForSitePermission(permission, permManage)
+	}
+	return access, err
 }
 
 // Registry lazily builds the provider registry from the providers file
