@@ -55,3 +55,7 @@ All calls are POST. Except for `run`, the body is
 | `/admin/plugins/ai/checks/versions` | language versions with the current value, `max_length`, `can_suggest` |
 | `/admin/plugins/ai/checks/suggest` | AI suggestions `{suggestions: {document_id: text}}`; saves nothing |
 | `/admin/plugins/ai/checks/apply` | save `values:[{document_id, value}]` |
+
+## Multisite reports
+
+The report selector offers all accessible sites or a single site. The server derives these choices from documents you may view. An unknown site returns 404. Repeated site parameters return 400. Omit `site` for the existing combined report. Use `POST /admin/plugins/ai/checks/sites` for the choices and `POST /admin/plugins/ai/checks/run?site=KEY` to check one site. Linked translations and link targets remain visible across permitted sites. Automations keep the combined report. Editing shared templates through AI requires AI code access and the Core permission `theme.files`. This permission is project-wide.

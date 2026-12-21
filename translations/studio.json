@@ -1366,5 +1366,17 @@
     "(les administrateurs ont cette autorisation par défaut).",
     "(gli amministratori hanno questo permesso per impostazione predefinita).",
     "(Los administradores tienen este permiso por defecto)."
+  ],
+  "All accessible sites": [
+    "Alle zugänglichen Websites",
+    "Tous les sites accessibles",
+    "Tutti i siti accessibili",
+    "Todos los sitios accesibles"
+  ],
+  "Site": [
+    "Website",
+    "Site",
+    "Sito",
+    "Sitio web"
   ]
 }

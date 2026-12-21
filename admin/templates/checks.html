@@ -3,6 +3,7 @@
   <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>{{ t "Page check" }}</h2></header>
   <p class="hint">{{ t "Checking the website for errors: dead internal links, missing SEO titles and descriptions, old texts, empty text edits, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, either itself or with AI." }}</p>
   <div class="plugin-actions">
+    <label>{{ t "Site" }} <select id="checks-site"><option value="">{{ t "All accessible sites" }}</option></select></label>
     <button type="button" id="btn-run-checks" class="primary">{{ t "Start check" }}</button>
     <label class="checks-filter">{{ t "Show" }}
       <select id="checks-filter">
