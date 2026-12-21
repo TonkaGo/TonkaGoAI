@@ -141,3 +141,7 @@ API and the declarative studio integration. How this works is explained in
 Run `tonkago translations install` after installing or updating bundles. This adds missing entries and keeps saved edits. In Studio, open **Translations**, select `studio`, then choose **Bundle · ai**. Edit a cell, save and reload the affected view. The explicit `--overwrite` option resets existing catalog entries across bundles and Core.
 
 The bundle embeds `translations/studio.json` and `translations/manifest.json`. Each English key maps to German, French, Italian and Spanish, in that order. Rebuild the application after changing the files. Studio labels follow the user profile language across sites. Site content and access rights are managed independently.
+
+## Multisite reports
+
+The report selector offers all accessible sites or a single site. The server derives these choices from documents you may view. An unknown site returns 404. Repeated site parameters return 400. Omit `site` for the existing combined report. Use `POST /admin/plugins/ai/checks/sites` for the choices and `POST /admin/plugins/ai/checks/run?site=KEY` to check one site. Linked translations and link targets remain visible across permitted sites. Automations keep the combined report. Editing shared templates through AI requires AI code access and the Core permission `theme.files`. This permission is project-wide.

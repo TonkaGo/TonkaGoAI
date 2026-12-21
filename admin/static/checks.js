@@ -139,13 +139,21 @@
     }
   }
 
+  const site = $("checks-site");
+  post("/sites", {}).then((sites) => {
+    for (const key of Object.keys(sites).sort()) site.add(new Option(key, key));
+  }).catch((error) => {
+    $("checks-status").hidden = false;
+    $("checks-status").textContent = error.message;
+  });
+  site.addEventListener("change", () => { $("checks-result").hidden = true; });
   async function run() {
     const status = $("checks-status");
-    runButton.disabled = true;
+    site.disabled = runButton.disabled = true;
     status.hidden = false;
     status.textContent = "Prüfung läuft…";
     try {
-      const report = await post("/run", {});
+      const report = await post("/run?site=" + encodeURIComponent(site.value), {});
       findings = report.findings || [];
       const fixable = findings.filter((f) => f.fix).length;
       $("checks-summary").textContent = report.scanned + " Seiten geprüft, " + findings.length + " Befunde, davon " +
@@ -156,7 +164,7 @@
     } catch (e) {
       status.textContent = "Fehler: " + e.message;
     } finally {
-      runButton.disabled = false;
+      site.disabled = runButton.disabled = false;
     }
   }
 

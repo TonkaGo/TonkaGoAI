@@ -42,7 +42,7 @@ func finding(doc bundle.Document, severity, code, message string) checkFinding {
 func (b *aiBundle) allDocuments(ctx context.Context, access bundle.Access) ([]bundle.Document, error) {
 	var documents []bundle.Document
 	for page := 1; ; page++ {
-		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{Page: page, PerPage: 500})
+		result, err := b.host.ListDocuments(ctx, access, bundle.DocumentFilter{IncludeSite: true, Page: page, PerPage: 500})
 		if err != nil {
 			return nil, fmt.Errorf("documents: %w", err)
 		}
@@ -85,15 +85,43 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	report, err := b.runSiteChecks(r.Context(), access)
+	if r.URL.Path == "/admin/plugins/ai/checks/sites" {
+		docs, err := b.allDocuments(r.Context(), access)
+		if err != nil {
+			http.Error(w, "site lookup failed", 500)
+			return
+		}
+		sites := map[string]bool{}
+		for _, doc := range docs {
+			if doc.SiteKey != "" && doc.Type != bundle.DocumentTypeFolder {
+				sites[doc.SiteKey] = true
+			}
+		}
+		writeJSON(w, http.StatusOK, sites)
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query["site"]) > 1 {
+		http.Error(w, "invalid site selection", http.StatusBadRequest)
+		return
+	}
+	report, err := b.checkSite(r.Context(), access, query.Get("site"))
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "check failed", http.StatusInternalServerError)
+		return
+	}
+	if query.Get("site") != "" && report.Scanned == 0 {
+		http.NotFound(w, r)
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
 }
 
 func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*checkReport, error) {
+	return b.checkSite(ctx, access, "")
+}
+
+func (b *aiBundle) checkSite(ctx context.Context, access bundle.Access, site string) (*checkReport, error) {
 	if b.host == nil {
 		return nil, errNoHost
 	}
@@ -134,7 +162,7 @@ func (b *aiBundle) runSiteChecks(ctx context.Context, access bundle.Access) (*ch
 
 	assetExists := map[int64]bool{}
 	for _, doc := range documents {
-		if doc.Type == bundle.DocumentTypeFolder {
+		if (site != "" && doc.SiteKey != site) || doc.Type == bundle.DocumentTypeFolder {
 			continue
 		}
 		report.Scanned++
