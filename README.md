@@ -151,3 +151,9 @@ The report selector offers all accessible sites or a single site. The server der
 AI document requests combine the relevant feature right or `ai.manage` with the user's document workspaces. Automated jobs resolve the owner's current automation rights. Provider administration requires project-wide rights. The existing administrator-only code switch remains in effect.
 
 With scoped theme editing, AI can read inherited template sources and writes overrides under `templates/sites/<key>/site/`. Applying or undoing a proposal rechecks the target site. Shared bricks require unrestricted editing rights. If the target changes, generate a fresh proposal.
+
+## Shared Studio controls
+
+Page checks use the Studio site and findings filters. Findings, provider lists and monthly usage use sortable Studio grids. Sorting only changes the display. Provider priority, AI permissions, fix dialogs, usage limits and the automation graph keep their existing behavior.
+
+The [Studio iframe controls](https://github.com/TonkaGo/TonkaGoStudio/blob/main/docs/sdk-ui.md#controls-in-bundle-pages) load from the installed Studio build. Update Studio alongside this bundle to enable them. Older installations keep the HTML controls. No new permission or database migration is required.

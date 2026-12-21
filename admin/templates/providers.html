@@ -1,9 +1,10 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">hub</span><h2>{{ t "AI providers" }}</h2></header>
   <p class="hint">{{ t "Any model with an OpenAI-compatible interface can be connected: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face and local servers (Ollama, LM Studio, vLLM, colibri)." }}</p>
   <div class="plugin-stack">
-    <table class="provider-table">
+    <table data-studio-grid class="provider-table">
       <thead>
         <tr>
           <th>{{ t "Name" }}</th>
@@ -12,7 +13,7 @@
           <th>{{ t "Tasks" }}</th>
           <th>{{ t "Priority" }}</th>
           <th>{{ t "Status" }}</th>
-          <th>{{ t "Actions" }}</th>
+          <th data-actions>{{ t "Actions" }}</th>
         </tr>
       </thead>
       <tbody id="prov-tbody">
