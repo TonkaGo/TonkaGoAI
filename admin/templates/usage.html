@@ -7,6 +7,26 @@
   <div id="usage-my-limits"></div>
 </section>
 
+<section class="studio-card" id="history-card" hidden>
+  <header><span class="material-symbol" aria-hidden="true">history</span><h2>{{ t "My assistant history" }}</h2></header>
+  <p class="hint">{{ t "Private by default. Sharing shows this question and answer to people with access to the document and AI mode. Review both before sharing." }}</p>
+  <div id="history-items" data-share="{{ t "Share exchange" }}" data-private="{{ t "Stop sharing" }}" data-content="{{ t "Content" }}" data-theme="{{ t "Theme" }}" data-empty="{{ t "No exchanges on this page." }}"></div>
+  <div class="plugin-actions is-end">
+    <button type="button" id="history-newest" hidden>{{ t "Latest" }}</button>
+    <button type="button" id="history-more">{{ t "Show history" }}</button>
+    <button type="button" id="history-older" hidden>{{ t "Older" }}</button>
+  </div>
+</section>
+
+<section class="studio-card" id="history-admin" hidden>
+  <header><span class="material-symbol" aria-hidden="true">schedule</span><h2>{{ t "Assistant history retention" }}</h2></header>
+  <p class="hint">{{ t "Applies to all sites. Zero disables age limits. Older exchanges disappear immediately and are permanently deleted hourly." }}</p>
+  <form class="plugin-actions" id="history-settings">
+    <label>{{ t "Days to keep" }} <input type="number" id="history-days" required min="0" max="3650"></label>
+    <button type="submit" class="primary">{{ t "Save retention" }}</button>
+  </form>
+</section>
+
 <section class="studio-card" id="usage-admin" hidden>
   <header><span class="material-symbol" aria-hidden="true">group</span><h2>{{ t "Consumption of all users (this month)" }}</h2></header>
   <table data-studio-grid class="provider-table">

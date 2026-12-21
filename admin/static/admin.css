@@ -85,3 +85,8 @@
 .fix-dialog { width: min(720px, 96vw); }
 .fix-dialog textarea { width: 100%; resize: vertical; }
 .fix-dialog .flow-toolbar-spacer { flex: 1; }
+
+.history-exchange { padding: var(--tonkago-space-2) 0; border-bottom: 1px solid var(--tonkago-color-border); overflow-wrap: anywhere; }
+.history-exchange summary { cursor: pointer; }
+.history-exchange summary span { vertical-align: middle; margin-inline-end: var(--tonkago-space-2); }
+.history-exchange p { white-space: pre-wrap; }

@@ -187,3 +187,10 @@ service responses can retain their original language.
 ## Error handling
 
 Studio actions return localized failure messages instead of raw provider and database errors. Failed panel entries and flow error summaries are masked on read. Server diagnostics record the failure category and Go error type. Check provider connectivity and settings when a provider operation fails.
+
+## Assistant history
+
+History is private by default. Manage individual exchanges under **AI → Usage
+& limits**. Administrators can set a retention period there. Apply migration
+`910011` and install the updated Studio catalog when upgrading. See
+[sharing and retention](docs/assistant.md#private-and-shared-history).

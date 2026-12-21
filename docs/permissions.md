@@ -72,6 +72,8 @@ A database error during the check lets the call through and is logged. Limits li
 |---|---|---|
 | GET | `/admin/plugins/ai/usage/api` | Own consumption and own limits. admins in addition: all users, roles, limits, code lock |
 | PUT | `/admin/plugins/ai/usage/limits` | `{limits:[{scope, subject_id, feature, period, max_requests, max_tokens, max_images}]}` replaces all limits (admins only, maximum 500 lines) |
-| PUT | `/admin/plugins/ai/usage/settings` | `{code_admin_only: bool}` (Admins only) |
+| PUT | `/admin/plugins/ai/usage/settings` | Admin only. Set exactly one of `code_admin_only` (boolean) or `history_days` (0–3650). |
+| GET | `/admin/plugins/ai/usage/history` | Own eligible exchanges, newest first. Pass `before` from the previous `next` cursor. |
+| PUT | `/admin/plugins/ai/usage/history` | `{"id":123,"shared":true}` shares one owned exchange. Use `false` to revoke. Requires CSRF, mode and document access. |
 
 Migration `910008`: Tables `ai_usage`, `ai_limits` and `ai_settings`.

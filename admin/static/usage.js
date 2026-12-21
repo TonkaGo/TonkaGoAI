@@ -221,11 +221,67 @@
     $("usage-admin").hidden = !admin;
     $("usage-limits-card").hidden = !admin;
     $("usage-code-card").hidden = !admin;
+    $("history-card").hidden = false;
+    $("history-admin").hidden = !admin || !Number.isInteger(state.history_days);
     if (!admin) return;
+    $("history-days").value = state.history_days ?? "";
     renderMonth();
     renderLimits();
     $("usage-code-lock").checked = state.code_admin_only !== false;
   }
+
+  const historyItems = $("history-items");
+  const labels = historyItems.dataset;
+  let next = 0;
+  async function showHistory(before) {
+    const controls = [$("history-more"), $("history-newest"), $("history-older")];
+    controls.forEach(button => { button.disabled = true; });
+    try {
+      const result = await request("/history?before=" + before);
+      historyItems.replaceChildren();
+      next = result.next;
+      $("history-more").hidden = true;
+      $("history-newest").hidden = !before;
+      $("history-older").hidden = !next;
+      if (!result.items.length) historyItems.append(el("p", "hint", labels.empty));
+      for (const item of result.items) {
+        const row = el("details", "history-exchange");
+        const heading = el("summary");
+        const button = el("button");
+        button.type = "button";
+        function render() {
+          heading.textContent = "#" + item.document + " · " + labels[item.panel] + " · " + when(item.at) + " · " + item.prompt.slice(0, 65);
+          button.textContent = item.shared ? labels.private : labels.share;
+          heading.prepend(el("span", "material-symbol", item.shared ? "group" : "lock"));
+        }
+        render();
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const saved = await request("/history", "PUT", { id: item.id, shared: !item.shared });
+            item.shared = saved.shared;
+            render();
+          } catch (e) { notify(e.message); }
+          finally { button.disabled = false; }
+        });
+        row.append(heading, el("p", "", item.prompt), el("p", "", item.answer), button);
+        historyItems.append(row);
+      }
+    } catch (e) { notify(e.message); }
+    finally { controls.forEach(button => { button.disabled = false; }); }
+  }
+  $("history-more").onclick = $("history-newest").onclick = () => showHistory(0);
+  $("history-older").onclick = () => showHistory(next);
+  $("history-settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const days = $("history-days").valueAsNumber;
+    try {
+      const saved = await request("/settings", "PUT", { history_days: days });
+      state.history_days = days;
+      notify(saved.message);
+      if ($("history-more").hidden) await showHistory(0);
+    } catch (e) { notify(e.message); }
+  });
 
   $("usage-limit-add").addEventListener("click", () => {
     $("usage-limits").appendChild(limitRow({ scope: "all", period: "day" }));
