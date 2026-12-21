@@ -1378,5 +1378,509 @@
     "Site",
     "Sito",
     "Sitio web"
+  ],
+  "Could not load asset.": [
+    "Ressource konnte nicht geladen werden.",
+    "Chargement impossible (ressource).",
+    "Impossibile caricare risorsa.",
+    "No se pudo cargar recurso."
+  ],
+  "Could not load template.": [
+    "Vorlage konnte nicht geladen werden.",
+    "Chargement impossible (modèle).",
+    "Impossibile caricare modello.",
+    "No se pudo cargar plantilla."
+  ],
+  "Could not render page.": [
+    "Seite konnte nicht angezeigt werden.",
+    "Affichage impossible (page).",
+    "Impossibile visualizzare pagina.",
+    "No se pudo mostrar página."
+  ],
+  "Method not allowed.": [
+    "Methode nicht erlaubt.",
+    "Méthode interdite.",
+    "Metodo non consentito.",
+    "Método no permitido."
+  ],
+  "Access denied.": [
+    "Keine Berechtigung.",
+    "Accès refusé.",
+    "Accesso negato.",
+    "Acceso denegado."
+  ],
+  "Describe what the flow should do.": [
+    "Bitte beschreiben, was der Flow tun soll.",
+    "Décrivez le rôle du flux.",
+    "Descrivi lo scopo del flusso.",
+    "Describe qué debe hacer el flujo."
+  ],
+  "AI returned an invalid flow. Add more detail.": [
+    "Die KI hat keinen gültigen Flow geliefert. Bitte genauer beschreiben.",
+    "Flux IA invalide. Précisez la description.",
+    "Flusso IA non valido. Aggiungi dettagli.",
+    "Flujo de IA no válido. Añade detalles."
+  ],
+  "AI returned an invalid flow.": [
+    "Die KI hat keinen gültigen Flow geliefert.",
+    "Flux IA invalide.",
+    "Flusso IA non valido.",
+    "Flujo de IA no válido."
+  ],
+  "Cannot activate draft. Pending: {reason}": [
+    "Entwurf kann nicht aktiviert werden. Noch offen: {reason}",
+    "Activation du brouillon impossible. En attente : {reason}",
+    "Impossibile attivare la bozza. In sospeso: {reason}",
+    "No se puede activar el borrador. Pendiente: {reason}"
+  ],
+  "Database unavailable.": [
+    "Datenbank nicht verfügbar.",
+    "Base de données indisponible.",
+    "Database non disponibile.",
+    "Base de datos no disponible."
+  ],
+  "Not found.": [
+    "Nicht gefunden.",
+    "Introuvable.",
+    "Non trovato.",
+    "No encontrado."
+  ],
+  "Invalid JSON.": [
+    "Ungültiges JSON.",
+    "JSON invalide.",
+    "JSON non valido.",
+    "JSON no válido."
+  ],
+  "Name missing or too long.": [
+    "Name fehlt oder ist zu lang.",
+    "Nom absent ou trop long.",
+    "Nome mancante o troppo lungo.",
+    "Falta el nombre o es demasiado largo."
+  ],
+  "Description too long.": [
+    "Beschreibung ist zu lang.",
+    "Description trop longue.",
+    "Descrizione troppo lunga.",
+    "Descripción demasiado larga."
+  ],
+  "Another flow uses this webhook URL. Generate a new token in the webhook node.": [
+    "Diese Webhook-Adresse gehört schon zu einem anderen Flow. Bitte im Webhook-Knoten ein neues Token erzeugen.",
+    "Un autre flux utilise cette URL. Générez un jeton dans le nœud webhook.",
+    "Un altro flusso usa questo URL. Genera un token nel nodo webhook.",
+    "Otro flujo usa esta URL. Genera un token en el nodo webhook."
+  ],
+  "The flow has no nodes.": [
+    "Der Flow hat keine Knoten.",
+    "Le flux est sans nœuds.",
+    "Il flusso non ha nodi.",
+    "El flujo no tiene nodos."
+  ],
+  "Flow unavailable.": [
+    "Flow nicht verfügbar.",
+    "Flux indisponible.",
+    "Flusso non disponibile.",
+    "Flujo no disponible."
+  ],
+  "Only POST is allowed.": [
+    "Nur POST erlaubt.",
+    "Seul POST est autorisé.",
+    "È consentito solo POST.",
+    "Solo se permite POST."
+  ],
+  "Invalid request.": [
+    "Ungültige Anfrage.",
+    "Requête invalide.",
+    "Richiesta non valida.",
+    "Solicitud no válida."
+  ],
+  "Missing or invalid task, page or area.": [
+    "Auftrag, Seite oder Bereich fehlt oder ist ungültig.",
+    "Tâche, page ou zone absente ou invalide.",
+    "Attività, pagina o area mancante o non valida.",
+    "Tarea, página o área ausente o no válida."
+  ],
+  "AI can only design pages and snippets.": [
+    "Nur Seiten und Snippets können mit KI gestaltet werden.",
+    "L’IA ne peut créer que des pages et des extraits.",
+    "L’IA può progettare solo pagine e frammenti.",
+    "La IA solo puede diseñar páginas y fragmentos."
+  ],
+  "This area does not belong to this page.": [
+    "Der Bereich gehört nicht zu dieser Seite.",
+    "Cette zone ne fait pas partie de cette page.",
+    "Questa area non appartiene alla pagina.",
+    "Esta área no pertenece a la página."
+  ],
+  "Blocks are not allowed in this area.": [
+    "In diesem Bereich sind keine Blöcke erlaubt.",
+    "Blocs interdits dans cette zone.",
+    "Blocchi non consentiti in questa area.",
+    "No se permiten bloques en esta área."
+  ],
+  "Only GET is allowed.": [
+    "Nur GET erlaubt.",
+    "Seul GET est autorisé.",
+    "È consentito solo GET.",
+    "Solo se permite GET."
+  ],
+  "Site lookup failed.": [
+    "Website-Suche fehlgeschlagen.",
+    "Recherche du site impossible.",
+    "Ricerca sito non riuscita.",
+    "Error al buscar el sitio."
+  ],
+  "Invalid site selection.": [
+    "Ungültige Website-Auswahl.",
+    "Sélection de site invalide.",
+    "Selezione sito non valida.",
+    "Selección de sitio no válida."
+  ],
+  "Check failed.": [
+    "Prüfung fehlgeschlagen.",
+    "Échec du contrôle.",
+    "Verifica non riuscita.",
+    "Error de comprobación."
+  ],
+  "Row {row}: {reason}.": [
+    "Zeile {row}: {reason}.",
+    "Ligne {row} : {reason}.",
+    "Riga {row}: {reason}.",
+    "Fila {row}: {reason}."
+  ],
+  "Row {row}: Duplicate limit for scope, function and period.": [
+    "Zeile {row}: Doppeltes Limit für Bereich, Funktion und Zeitraum.",
+    "Ligne {row} : limite en double pour cette portée, fonction et période.",
+    "Riga {row}: limite duplicato per ambito, funzione e periodo.",
+    "Fila {row}: límite duplicado para ámbito, función y periodo."
+  ],
+  "Usage unavailable.": [
+    "Verbrauch nicht verfügbar.",
+    "Consommation indisponible.",
+    "Consumo non disponibile.",
+    "Consumo no disponible."
+  ],
+  "Could not read usage.": [
+    "Verbrauch nicht lesbar.",
+    "Lecture de la consommation impossible.",
+    "Impossibile leggere il consumo.",
+    "No se pudo leer el consumo."
+  ],
+  "Could not read limits.": [
+    "Limits nicht lesbar.",
+    "Lecture des limites impossible.",
+    "Impossibile leggere i limiti.",
+    "No se pudieron leer los límites."
+  ],
+  "Only PUT is allowed.": [
+    "Nur PUT erlaubt.",
+    "Seul PUT est autorisé.",
+    "È consentito solo PUT.",
+    "Solo se permite PUT."
+  ],
+  "Only admins can set AI limits.": [
+    "Nur Admins setzen KI-Limits.",
+    "Seuls les administrateurs peuvent définir les limites IA.",
+    "Solo gli amministratori possono impostare i limiti IA.",
+    "Solo los administradores pueden fijar límites de IA."
+  ],
+  "Maximum of 500 limits.": [
+    "Höchstens 500 Limits.",
+    "500 limites maximum.",
+    "Massimo 500 limiti.",
+    "Máximo de 500 límites."
+  ],
+  "Could not save limits.": [
+    "Limits nicht gespeichert.",
+    "Enregistrement des limites impossible.",
+    "Impossibile salvare i limiti.",
+    "No se pudieron guardar los límites."
+  ],
+  "Only admins can change the code lock.": [
+    "Nur Admins ändern die Code-Sperre.",
+    "Seuls les administrateurs peuvent modifier le verrou du code.",
+    "Solo gli amministratori possono modificare il blocco del codice.",
+    "Solo los administradores pueden cambiar el bloqueo de código."
+  ],
+  "Could not save setting.": [
+    "Einstellung nicht gespeichert.",
+    "Enregistrement du paramètre impossible.",
+    "Impossibile salvare l’impostazione.",
+    "No se pudo guardar el ajuste."
+  ],
+  "Generation failed: {reason}": [
+    "Erstellung fehlgeschlagen: {reason}",
+    "Échec de la génération : {reason}",
+    "Generazione non riuscita: {reason}",
+    "Error de generación: {reason}"
+  ],
+  "Could not read provider settings.": [
+    "Anbieter-Konfiguration nicht lesbar.",
+    "Lecture des paramètres du fournisseur impossible.",
+    "Impossibile leggere le impostazioni del fornitore.",
+    "No se pudieron leer los ajustes del proveedor."
+  ],
+  "Keywords are required.": [
+    "Schlüsselwörter erforderlich.",
+    "Mots-clés requis.",
+    "Parole chiave obbligatorie.",
+    "Se requieren palabras clave."
+  ],
+  "No provider configured for generation.": [
+    "Kein Anbieter für die Generierung eingerichtet.",
+    "Aucun fournisseur configuré pour la génération.",
+    "Nessun fornitore configurato per la generazione.",
+    "No hay proveedor configurado para generar contenido."
+  ],
+  "Invalid type.": [
+    "Ungültiger Typ.",
+    "Type invalide.",
+    "Tipo non valido.",
+    "Tipo no válido."
+  ],
+  "Could not save: {reason}": [
+    "Speichern nicht möglich: {reason}",
+    "Enregistrement impossible : {reason}",
+    "Salvataggio non riuscito: {reason}",
+    "No se pudo guardar: {reason}"
+  ],
+  "Missing asset.": [
+    "Asset fehlt.",
+    "Ressource manquante.",
+    "Risorsa mancante.",
+    "Falta el recurso."
+  ],
+  "Invalid preview.": [
+    "Ungültige Vorschau.",
+    "Aperçu invalide.",
+    "Anteprima non valida.",
+    "Vista previa no válida."
+  ],
+  "Unknown action.": [
+    "Unbekannte Aktion.",
+    "Action inconnue.",
+    "Azione sconosciuta.",
+    "Acción desconocida."
+  ],
+  "Set up an image provider under AI → Providers with the Image task.": [
+    "Kein Anbieter für Bilder eingerichtet: unter KI → Anbieter einen Bild-Anbieter (z. B. OpenAI gpt-image-1 oder Gemini Image) mit der Aufgabe „Bild“ anlegen.",
+    "Configurez un fournisseur dans IA → Fournisseurs avec la tâche Image.",
+    "Configura un fornitore in IA → Fornitori con il compito Immagine.",
+    "Configura un proveedor en IA → Proveedores con la tarea Imagen."
+  ],
+  "Could not prepare image.": [
+    "Bild konnte nicht vorbereitet werden.",
+    "Préparation de l’image impossible.",
+    "Impossibile preparare l’immagine.",
+    "No se pudo preparar la imagen."
+  ],
+  "Could not prepare mask.": [
+    "Maske konnte nicht vorbereitet werden.",
+    "Préparation du masque impossible.",
+    "Impossibile preparare la maschera.",
+    "No se pudo preparar la máscara."
+  ],
+  "Select an image area first.": [
+    "Bitte zuerst den Bereich im Bild markieren.",
+    "Sélectionnez d’abord une zone de l’image.",
+    "Seleziona prima un’area dell’immagine.",
+    "Selecciona primero un área de la imagen."
+  ],
+  "AI returned an unreadable image.": [
+    "Die KI hat kein lesbares Bild geliefert.",
+    "Image IA illisible.",
+    "Immagine IA illeggibile.",
+    "Imagen de IA ilegible."
+  ],
+  "Could not save result.": [
+    "Ergebnis konnte nicht gespeichert werden.",
+    "Enregistrement du résultat impossible.",
+    "Impossibile salvare il risultato.",
+    "No se pudo guardar el resultado."
+  ],
+  "Internal error.": [
+    "Interner Fehler.",
+    "Erreur interne.",
+    "Errore interno.",
+    "Error interno."
+  ],
+  "Could not save preview.": [
+    "Vorschau konnte nicht gespeichert werden.",
+    "Enregistrement de l’aperçu impossible.",
+    "Impossibile salvare l’anteprima.",
+    "No se pudo guardar la vista previa."
+  ],
+  "Missing preview.": [
+    "Vorschau fehlt.",
+    "Aperçu manquant.",
+    "Anteprima mancante.",
+    "Falta la vista previa."
+  ],
+  "Permission required: {permission}.": [
+    "Berechtigung erforderlich: {permission}.",
+    "Autorisation requise : {permission}.",
+    "Permesso richiesto: {permission}.",
+    "Permiso necesario: {permission}."
+  ],
+  "Project-wide permission required.": [
+    "Projektweite Berechtigung erforderlich.",
+    "Autorisation globale du projet requise.",
+    "Serve un permesso per tutto il progetto.",
+    "Se requiere permiso para todo el proyecto."
+  ],
+  "Only admins can write code with AI while the code lock is active.": [
+    "Code mit KI schreiben ist nur für Admins freigegeben (Code-Sperre).",
+    "Code verrouillé. Seuls les administrateurs peuvent coder avec l’IA.",
+    "Con il blocco attivo solo gli amministratori possono scrivere codice con IA.",
+    "Con el bloqueo activo solo los administradores pueden escribir código con IA."
+  ],
+  "No element selected.": [
+    "Kein Element ausgewählt.",
+    "Aucun élément sélectionné.",
+    "Nessun elemento selezionato.",
+    "No se seleccionó ningún elemento."
+  ],
+  "No text selected.": [
+    "Kein Text ausgewählt.",
+    "Aucun texte sélectionné.",
+    "Nessun testo selezionato.",
+    "No se seleccionó texto."
+  ],
+  "Select or enter a prompt.": [
+    "Bitte einen Prompt als Anweisung markieren oder eintippen.",
+    "Sélectionnez ou saisissez une instruction.",
+    "Seleziona o inserisci un’istruzione.",
+    "Selecciona o introduce una instrucción."
+  ],
+  "Object not found.": [
+    "Objekt nicht gefunden.",
+    "Objet introuvable.",
+    "Oggetto non trovato.",
+    "Objeto no encontrado."
+  ],
+  "AI suggestions require {permission}.": [
+    "KI-Vorschläge erfordern das Recht „{permission}“.",
+    "Les suggestions IA nécessitent {permission}.",
+    "I suggerimenti IA richiedono {permission}.",
+    "Las sugerencias de IA requieren {permission}."
+  ],
+  "AI suggestion failed: {reason}": [
+    "KI-Vorschlag fehlgeschlagen: {reason}",
+    "Échec de la suggestion IA : {reason}",
+    "Suggerimento IA non riuscito: {reason}",
+    "Falló la sugerencia de IA: {reason}"
+  ],
+  "Unknown correction.": [
+    "Unbekannte Korrektur.",
+    "Correction inconnue.",
+    "Correzione sconosciuta.",
+    "Corrección desconocida."
+  ],
+  "No editable specified.": [
+    "Kein Editable angegeben.",
+    "Aucun champ modifiable indiqué.",
+    "Nessun campo modificabile specificato.",
+    "No se indicó ningún campo editable."
+  ],
+  "{path} changed. Create a new proposal.": [
+    "{path} wurde geändert. Bitte einen neuen Vorschlag erstellen.",
+    "{path} a changé. Créez une nouvelle proposition.",
+    "{path} è cambiato. Crea una nuova proposta.",
+    "{path} cambió. Crea una propuesta nueva."
+  ],
+  "Not applied: {reason}": [
+    "Nicht übernommen: {reason}",
+    "Non appliqué : {reason}",
+    "Non applicato: {reason}",
+    "No aplicado: {reason}"
+  ],
+  "This Core does not support theme file access.": [
+    "Dieser Core bietet keinen Zugriff auf Theme-Dateien.",
+    "Ce Core ne permet pas l’accès aux fichiers du thème.",
+    "Questo Core non supporta l’accesso ai file del tema.",
+    "Este Core no permite acceder a los archivos del tema."
+  ],
+  "Permission to edit theme files required.": [
+    "Für Theme-Änderungen fehlt das Recht „Theme-Dateien bearbeiten“.",
+    "Droit de modifier les fichiers du thème requis.",
+    "Serve il permesso di modificare i file del tema.",
+    "Se requiere permiso para editar archivos del tema."
+  ],
+  "Missing or invalid task or page.": [
+    "Auftrag oder Seite fehlt oder ist ungültig.",
+    "Tâche ou page absente ou invalide.",
+    "Attività o pagina mancante o non valida.",
+    "Tarea o página ausente o no válida."
+  ],
+  "Proposal not found.": [
+    "Vorschlag nicht gefunden.",
+    "Proposition introuvable.",
+    "Proposta non trovata.",
+    "Propuesta no encontrada."
+  ],
+  "Website changed. Create a new proposal.": [
+    "Website geändert. Neuen Vorschlag erstellen.",
+    "Site modifié. Créez une nouvelle proposition.",
+    "Sito modificato. Crea una nuova proposta.",
+    "Sitio modificado. Crea una propuesta nueva."
+  ],
+  "This proposal is no longer open.": [
+    "Der Vorschlag ist nicht mehr offen.",
+    "Cette proposition est close.",
+    "Questa proposta è chiusa.",
+    "Esta propuesta está cerrada."
+  ],
+  "The security check blocked this proposal.": [
+    "Die Sicherheitsprüfung hat diesen Vorschlag gesperrt.",
+    "Le contrôle de sécurité a bloqué cette proposition.",
+    "Il controllo di sicurezza ha bloccato questa proposta.",
+    "El control de seguridad bloqueó esta propuesta."
+  ],
+  "Only applied proposals can be undone.": [
+    "Nur übernommene Vorschläge lassen sich rückgängig machen.",
+    "Seules les propositions appliquées peuvent être annulées.",
+    "Si possono annullare solo le proposte applicate.",
+    "Solo se pueden deshacer propuestas aplicadas."
+  ],
+  "This proposal only contains downloadable files.": [
+    "Dieser Vorschlag enthält nur Dateien zum Herunterladen.",
+    "Cette proposition ne contient que des fichiers à télécharger.",
+    "Questa proposta contiene solo file da scaricare.",
+    "Esta propuesta solo contiene archivos para descargar."
+  ],
+  "{name}: Name already used in the project file.": [
+    "{name}: Dieser Name ist in der Projektdatei vergeben.",
+    "{name} : nom déjà utilisé dans le fichier du projet.",
+    "{name}: nome già usato nel file di progetto.",
+    "{name}: nombre ya usado en el archivo del proyecto."
+  ],
+  "Update Core to support bundle image editing.": [
+    "Der Core unterstützt keine Bildbearbeitung durch Bundles (Core aktualisieren).",
+    "Actualisez le Core pour modifier les images via les bundles.",
+    "Aggiorna il Core per modificare immagini tramite bundle.",
+    "Actualiza el Core para editar imágenes con bundles."
+  ],
+  "Preview expired. Generate a new preview.": [
+    "Vorschau nicht mehr vorhanden – bitte neu erzeugen.",
+    "Aperçu expiré. Générez un nouvel aperçu.",
+    "Anteprima scaduta. Generane una nuova.",
+    "Vista previa caducada. Genera otra."
+  ],
+  "Unknown quick action.": [
+    "Unbekannte Schnellaktion.",
+    "Action rapide inconnue.",
+    "Azione rapida sconosciuta.",
+    "Acción rápida desconocida."
+  ],
+  "Describe the change or select a quick action.": [
+    "Bitte beschreibe die Änderung oder wähle eine Schnellaktion.",
+    "Décrivez la modification ou choisissez une action rapide.",
+    "Descrivi la modifica o scegli un’azione rapida.",
+    "Describe el cambio o elige una acción rápida."
+  ],
+  "Description too long (maximum {max} characters).": [
+    "Beschreibung zu lang (maximal {max} Zeichen).",
+    "Description trop longue ({max} caractères maximum).",
+    "Descrizione troppo lunga (massimo {max} caratteri).",
+    "Descripción demasiado larga (máximo {max} caracteres)."
   ]
 }

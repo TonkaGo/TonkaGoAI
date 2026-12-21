@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tonkago/tonkago/i18n"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
@@ -235,13 +236,13 @@ func (b *aiBundle) codeAdminOnly(ctx context.Context) bool {
 func (b *aiBundle) serveUsage(w http.ResponseWriter, r *http.Request) {
 	access, err := b.requestAccess(r)
 	if err != nil || b.db == nil {
-		writeActionError(w, http.StatusServiceUnavailable, "Verbrauch nicht verfügbar.")
+		writeActionError(w, http.StatusServiceUnavailable, bundle.Translator(r)("Usage unavailable."))
 		return
 	}
 	switch r.URL.Path {
 	case "/admin/plugins/ai/usage/api":
 		if r.Method != http.MethodGet {
-			writeActionError(w, http.StatusMethodNotAllowed, "Nur GET erlaubt.")
+			writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only GET is allowed."))
 			return
 		}
 		b.usageOverview(w, r, access)
@@ -289,7 +290,7 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 	for _, period := range quota.Periods {
 		used, err := b.usageIn(ctx, userID, "", period)
 		if err != nil {
-			writeActionError(w, http.StatusInternalServerError, "Verbrauch nicht lesbar.")
+			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read usage."))
 			return
 		}
 		mine = append(mine, periodUsage{Period: period, Label: quota.PeriodLabels[period], Totals: used})
@@ -347,13 +348,13 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 		}
 		all, err := b.monthUsageByUser(ctx, names)
 		if err != nil {
-			writeActionError(w, http.StatusInternalServerError, "Verbrauch nicht lesbar.")
+			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read usage."))
 			return
 		}
 		out["month"] = all
 		limits, err := b.allLimits(ctx)
 		if err != nil {
-			writeActionError(w, http.StatusInternalServerError, "Limits nicht lesbar.")
+			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read limits."))
 			return
 		}
 		out["limits"] = limits
@@ -422,22 +423,22 @@ func (b *aiBundle) allLimits(ctx context.Context) ([]quota.Limit, error) {
 // saveLimits replaces all limits (admin only, at most 500 rows).
 func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bundle.Access) {
 	if r.Method != http.MethodPut {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur PUT erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only PUT is allowed."))
 		return
 	}
 	if !access.IsAdmin() {
-		writeActionError(w, http.StatusForbidden, "Nur Admins setzen KI-Limits.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Only admins can set AI limits."))
 		return
 	}
 	var body struct {
 		Limits []quota.Limit `json:"limits"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	if len(body.Limits) > 500 {
-		writeActionError(w, http.StatusBadRequest, "Höchstens 500 Limits.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Maximum of 500 limits."))
 		return
 	}
 	seen := map[string]bool{}
@@ -445,12 +446,12 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 		limit.Feature = strings.TrimSpace(limit.Feature)
 		body.Limits[i] = limit
 		if err := limit.Validate(); err != nil {
-			writeActionError(w, http.StatusBadRequest, "Zeile "+strconv.Itoa(i+1)+": "+err.Error()+".")
+			writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Row {row}: {reason}."), map[string]any{"row": i + 1, "reason": err.Error()}))
 			return
 		}
 		key := fmt.Sprintf("%s/%d/%s/%s", limit.Scope, limit.SubjectID, limit.Feature, limit.Period)
 		if seen[key] {
-			writeActionError(w, http.StatusBadRequest, "Zeile "+strconv.Itoa(i+1)+": Limit doppelt (gleicher Bereich, Funktion und Zeitraum).")
+			writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Row {row}: Duplicate limit for scope, function and period."), map[string]any{"row": i + 1}))
 			return
 		}
 		seen[key] = true
@@ -458,23 +459,23 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 	ctx := r.Context()
 	tx, err := b.db.Begin(ctx)
 	if err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Limits nicht gespeichert.")
+		writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save limits."))
 		return
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `DELETE FROM ai_limits`); err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Limits nicht gespeichert.")
+		writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save limits."))
 		return
 	}
 	for _, l := range body.Limits {
 		if _, err := tx.Exec(ctx, `INSERT INTO ai_limits (scope, subject_id, feature, period, max_requests, max_tokens, max_images)
 			VALUES ($1,$2,$3,$4,$5,$6,$7)`, l.Scope, l.SubjectID, l.Feature, l.Period, l.MaxRequests, l.MaxTokens, l.MaxImages); err != nil {
-			writeActionError(w, http.StatusInternalServerError, "Limits nicht gespeichert.")
+			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save limits."))
 			return
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Limits nicht gespeichert.")
+		writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save limits."))
 		return
 	}
 	slog.InfoContext(ctx, "ai limits saved", "user", access.UserID(), "count", len(body.Limits))
@@ -484,24 +485,24 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 // saveUsageSettings stores the code lock (admin only).
 func (b *aiBundle) saveUsageSettings(w http.ResponseWriter, r *http.Request, access bundle.Access) {
 	if r.Method != http.MethodPut {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur PUT erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only PUT is allowed."))
 		return
 	}
 	if !access.IsAdmin() {
-		writeActionError(w, http.StatusForbidden, "Nur Admins ändern die Code-Sperre.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Only admins can change the code lock."))
 		return
 	}
 	var body struct {
 		CodeAdminOnly *bool `json:"code_admin_only"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil || body.CodeAdminOnly == nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	if _, err := b.db.Exec(r.Context(), `INSERT INTO ai_settings (key, value, updated_at) VALUES ($1, $2, now())
 		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
 		settingCodeAdminOnly, strconv.FormatBool(*body.CodeAdminOnly)); err != nil {
-		writeActionError(w, http.StatusInternalServerError, "Einstellung nicht gespeichert.")
+		writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save setting."))
 		return
 	}
 	slog.InfoContext(r.Context(), "ai code lock changed", "user", access.UserID(), "admin_only", *body.CodeAdminOnly)

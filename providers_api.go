@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"slices"
 	"strings"
@@ -47,7 +49,7 @@ func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/models"):
 		a.models(w, r)
 	default:
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 	}
 }
 
@@ -124,7 +126,7 @@ func (a *providersAPI) load(ctx context.Context) (*provider.StoreConfig, provide
 func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 	cfg, _, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
 		return
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath()) // error: fileState
@@ -193,12 +195,12 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 		Providers []providerInput `json:"providers"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 		return
 	}
 	current, store, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
 		return
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath())
@@ -212,7 +214,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 		inFile := slices.ContainsFunc(fromFile, func(p fileProvider) bool { return p.Name == cfg.Name })
 		known := slices.ContainsFunc(current.Providers, func(p provider.Config) bool { return p.Name == cfg.Name })
 		if inFile && !known {
-			http.Error(w, cfg.Name+": Dieser Name ist in der Projektdatei vergeben.", http.StatusBadRequest)
+			http.Error(w, i18n.Format(bundle.Translator(r)("{name}: Name already used in the project file."), map[string]any{"name": cfg.Name}), http.StatusBadRequest)
 			return
 		}
 		if err := provider.Validate(cfg); err != nil {
@@ -227,7 +229,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := &provider.StoreConfig{Providers: providers}
 	if err := store.Save(r.Context(), cfg); err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
 		return
 	}
 	// The next AI call reads the new configuration.
@@ -251,12 +253,12 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 		Provider *providerInput `json:"provider"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid JSON."), http.StatusBadRequest)
 		return provider.Config{}, false
 	}
 	cfg, _, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
 		return provider.Config{}, false
 	}
 	if req.Provider != nil {

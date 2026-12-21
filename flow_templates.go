@@ -2,6 +2,7 @@ package tonkagoai
 
 import (
 	"encoding/json"
+	"github.com/tonkago/tonkago/bundle"
 	"net/http"
 	"strings"
 
@@ -20,7 +21,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 		Prompt string `json:"prompt"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024)).Decode(&req); err != nil || strings.TrimSpace(req.Prompt) == "" {
-		http.Error(w, "Bitte beschreiben, was der Flow tun soll.", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Describe what the flow should do."), http.StatusBadRequest)
 		return
 	}
 	answer, err := b.completeWithin(r.Context(), provider.TaskAutomate, automation.DraftSystemPrompt(), "Aufgabe:\n"+textutil.TruncateRunes(req.Prompt, 4000), 3000, pageBuilderTimeout)
@@ -30,7 +31,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := firstJSONObject(answer)
 	if err != nil {
-		http.Error(w, "Die KI hat keinen gültigen Flow geliefert. Bitte genauer beschreiben.", http.StatusUnprocessableEntity)
+		http.Error(w, bundle.Translator(r)("AI returned an invalid flow. Add more detail."), http.StatusUnprocessableEntity)
 		return
 	}
 	encoded, _ := json.Marshal(raw)
@@ -41,7 +42,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 		Connections []automation.Connection `json:"connections"`
 	}
 	if err := json.Unmarshal(encoded, &draft); err != nil {
-		http.Error(w, "Die KI hat keinen gültigen Flow geliefert.", http.StatusUnprocessableEntity)
+		http.Error(w, bundle.Translator(r)("AI returned an invalid flow."), http.StatusUnprocessableEntity)
 		return
 	}
 	graph := &automation.Graph{Nodes: draft.Nodes, Connections: draft.Connections}

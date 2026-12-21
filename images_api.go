@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tonkago/tonkago/i18n"
 	"image"
 	"log/slog"
 	"net/http"
@@ -101,7 +102,7 @@ func (b *aiBundle) imageHost() (bundle.ImageAssetHost, error) {
 	}
 	host, ok := b.host.(bundle.ImageAssetHost)
 	if !ok {
-		return nil, errors.New("Der Core unterstützt keine Bildbearbeitung durch Bundles (Core aktualisieren).")
+		return nil, errors.New("Update Core to support bundle image editing.")
 	}
 	return host, nil
 }
@@ -109,39 +110,39 @@ func (b *aiBundle) imageHost() (bundle.ImageAssetHost, error) {
 func (b *aiBundle) serveImageEdit(w http.ResponseWriter, r *http.Request) {
 	var req imageEditRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<20)).Decode(&req); err != nil {
-		imageError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		imageError(w, http.StatusForbidden, "Keine Berechtigung.")
+		imageError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	host, err := b.imageHost()
 	if err != nil {
-		imageError(w, http.StatusServiceUnavailable, err.Error())
+		imageError(w, http.StatusServiceUnavailable, bundle.Translator(r)(err.Error()))
 		return
 	}
 	if req.AssetID <= 0 {
-		imageError(w, http.StatusBadRequest, "Asset fehlt.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Missing asset."))
 		return
 	}
 	if req.Token != "" && !previewTokenPattern.MatchString(req.Token) {
-		imageError(w, http.StatusBadRequest, "Ungültige Vorschau.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid preview."))
 		return
 	}
 	switch req.Action {
 	case "generate":
-		b.generateImage(w, r.Context(), access, host, req)
+		b.generateImage(w, r, access, host, req)
 	case "apply":
-		b.applyImage(w, r.Context(), access, host, req)
+		b.applyImage(w, r, access, host, req)
 	case "discard":
 		if req.Token != "" {
 			_, _ = b.db.Exec(r.Context(), `DELETE FROM ai_image_previews WHERE token=$1 AND user_id=$2`, req.Token, access.UserID())
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"message": "Vorschau verworfen."})
 	default:
-		imageError(w, http.StatusBadRequest, "Unbekannte Aktion.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Unknown action."))
 	}
 }
 
@@ -152,25 +153,26 @@ func (b *aiBundle) loadPreview(ctx context.Context, token string, userID, assetI
 		WHERE token=$1 AND user_id=$2 AND asset_id=$3 AND created_at > now() - $4::interval`,
 		token, userID, assetID, fmt.Sprintf("%d seconds", int(imagePreviewTTL.Seconds()))).Scan(&data)
 	if err != nil {
-		return nil, errors.New("Vorschau nicht mehr vorhanden – bitte neu erzeugen.")
+		return nil, errors.New("Preview expired. Generate a new preview.")
 	}
 	return data, nil
 }
 
-func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+	ctx := r.Context()
 	prompt, err := imagePrompt(req)
 	if err != nil {
-		imageError(w, http.StatusBadRequest, err.Error())
+		imageError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)(err.Error()), map[string]any{"max": maxImagePrompt}))
 		return
 	}
 	registry, err := b.Registry()
 	if err != nil {
-		imageError(w, http.StatusInternalServerError, "Anbieter-Konfiguration nicht lesbar.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read provider settings."))
 		return
 	}
 	candidates := registry.ImageCandidates()
 	if len(candidates) == 0 {
-		imageError(w, http.StatusConflict, "Kein Anbieter für Bilder eingerichtet: unter KI → Anbieter einen Bild-Anbieter (z. B. OpenAI gpt-image-1 oder Gemini Image) mit der Aufgabe „Bild“ anlegen.")
+		imageError(w, http.StatusConflict, bundle.Translator(r)("Set up an image provider under AI → Providers with the Image task."))
 		return
 	}
 
@@ -179,6 +181,10 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 	var source []byte
 	if req.Token != "" {
 		source, err = b.loadPreview(ctx, req.Token, access.UserID(), req.AssetID)
+		if err != nil {
+			imageError(w, http.StatusUnprocessableEntity, bundle.Translator(r)(err.Error()))
+			return
+		}
 	} else {
 		source, _, _, err = host.ImageForEdit(ctx, access, req.AssetID, imaging.WorkSide)
 	}
@@ -196,7 +202,7 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 	input := imaging.ScaleImage(base, inputW, inputH)
 	inputPNG, err := imaging.EncodePNG(input)
 	if err != nil {
-		imageError(w, http.StatusInternalServerError, "Bild konnte nicht vorbereitet werden.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not prepare image."))
 		return
 	}
 	edit := provider.ImageEdit{Prompt: prompt, Image: inputPNG, Timeout: imageEditTimeout}
@@ -216,14 +222,14 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 				edit.Marked, err = imaging.MarkedImage(input, small)
 			}
 			if err != nil {
-				imageError(w, http.StatusInternalServerError, "Maske konnte nicht vorbereitet werden.")
+				imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not prepare mask."))
 				return
 			}
 			edit.Prompt += " Only change the marked area (transparent in the mask, tinted red in the second image); keep everything else exactly as it is."
 		}
 	}
 	if presetNeedsMask(req.Preset) && mask == nil {
-		imageError(w, http.StatusBadRequest, "Bitte zuerst den Bereich im Bild markieren.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Select an image area first."))
 		return
 	}
 
@@ -259,7 +265,7 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 	}
 	result, err := imaging.DecodeImage(answer.Data)
 	if err != nil {
-		imageError(w, http.StatusBadGateway, "Die KI hat kein lesbares Bild geliefert.")
+		imageError(w, http.StatusBadGateway, bundle.Translator(r)("AI returned an unreadable image."))
 		return
 	}
 	var final *image.NRGBA
@@ -270,18 +276,18 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 	}
 	full, err := imaging.EncodePNG(final)
 	if err != nil {
-		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save result."))
 		return
 	}
 	displayW, displayH := imaging.FitSide(final.Rect.Dx(), final.Rect.Dy(), imaging.DisplaySide)
 	display, err := imaging.EncodePNG(imaging.ScaleImage(final, displayW, displayH))
 	if err != nil {
-		imageError(w, http.StatusInternalServerError, "Ergebnis konnte nicht gespeichert werden.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save result."))
 		return
 	}
 	token, err := newPreviewToken()
 	if err != nil {
-		imageError(w, http.StatusInternalServerError, "Interner Fehler.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Internal error."))
 		return
 	}
 	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE created_at < now() - $1::interval`,
@@ -290,7 +296,7 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, ctx context.Context, acc
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
 		token, access.UserID(), req.AssetID, used, truncate(prompt, 2000), full, display, final.Rect.Dx(), final.Rect.Dy()); err != nil {
 		slog.ErrorContext(ctx, "ai image preview store failed", "error", err)
-		imageError(w, http.StatusInternalServerError, "Vorschau konnte nicht gespeichert werden.")
+		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save preview."))
 		return
 	}
 	message := fmt.Sprintf("Vorschau von %s (%d × %d px). Übernehmen speichert sie als neue Version.", used, final.Rect.Dx(), final.Rect.Dy())
@@ -320,7 +326,7 @@ func presetNeedsMask(key string) bool {
 func imagePrompt(req imageEditRequest) (string, error) {
 	user := strings.TrimSpace(req.Prompt)
 	if len([]rune(user)) > maxImagePrompt {
-		return "", fmt.Errorf("Beschreibung ist zu lang (höchstens %d Zeichen).", maxImagePrompt)
+		return "", errors.New("Description too long (maximum {max} characters).")
 	}
 	var parts []string
 	if req.Preset != "" {
@@ -332,32 +338,33 @@ func imagePrompt(req imageEditRequest) (string, error) {
 			}
 		}
 		if !found {
-			return "", errors.New("Unbekannte Schnellaktion.")
+			return "", errors.New("Unknown quick action.")
 		}
 	}
 	if user != "" {
 		parts = append(parts, "Edit the image as follows: "+user)
 	}
 	if len(parts) == 0 {
-		return "", errors.New("Bitte beschreibe die Änderung oder wähle eine Schnellaktion.")
+		return "", errors.New("Describe the change or select a quick action.")
 	}
 	parts = append(parts, "Keep the framing, perspective and aspect ratio. Do not add text, logos or watermarks unless asked.")
 	return strings.Join(parts, " "), nil
 }
 
-func (b *aiBundle) applyImage(w http.ResponseWriter, ctx context.Context, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+func (b *aiBundle) applyImage(w http.ResponseWriter, r *http.Request, access bundle.Access, host bundle.ImageAssetHost, req imageEditRequest) {
+	ctx := r.Context()
 	if req.Token == "" {
-		imageError(w, http.StatusBadRequest, "Vorschau fehlt.")
+		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Missing preview."))
 		return
 	}
 	data, err := b.loadPreview(ctx, req.Token, access.UserID(), req.AssetID)
 	if err != nil {
-		imageError(w, http.StatusConflict, err.Error())
+		imageError(w, http.StatusConflict, bundle.Translator(r)(err.Error()))
 		return
 	}
 	asset, err := host.SaveImageVersion(ctx, access, req.AssetID, data)
 	if err != nil {
-		imageError(w, http.StatusUnprocessableEntity, "Speichern nicht möglich: "+err.Error())
+		imageError(w, http.StatusUnprocessableEntity, i18n.Format(bundle.Translator(r)("Could not save: {reason}"), map[string]any{"reason": err.Error()}))
 		return
 	}
 	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE token=$1`, req.Token)
@@ -374,7 +381,7 @@ func (b *aiBundle) serveImagePreview(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	var display []byte

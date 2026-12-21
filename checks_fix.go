@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"sort"
 	"strings"
@@ -63,19 +64,19 @@ type checkVersion struct {
 func decodeFixRequest(w http.ResponseWriter, r *http.Request) (checkFixRequest, bool) {
 	var req checkFixRequest
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return req, false
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return req, false
 	}
 	if _, ok := fixLimits[req.Fix]; !ok || req.DocumentID <= 0 {
-		writeActionError(w, http.StatusBadRequest, "Unbekannte Korrektur.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Unknown correction."))
 		return req, false
 	}
 	if (req.Fix == fixImageAlt || req.Fix == fixText) && strings.TrimSpace(req.Field) == "" {
-		writeActionError(w, http.StatusBadRequest, "Kein Editable angegeben.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("No editable specified."))
 		return req, false
 	}
 	return req, true
@@ -152,7 +153,7 @@ func (b *aiBundle) serveCheckVersions(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	versions, err := b.languageVersions(r.Context(), access, req.DocumentID)
@@ -260,11 +261,11 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	if !permissions.Has(access, permissions.Content) {
-		writeActionError(w, http.StatusForbidden, "KI-Vorschläge brauchen das Recht „"+permissionLabel(permissions.Content)+"“.")
+		writeActionError(w, http.StatusForbidden, i18n.Format(bundle.Translator(r)("AI suggestions require {permission}."), map[string]any{"permission": bundle.Translator(r)(permissionLabel(permissions.Content))}))
 		return
 	}
 	ctx := b.withMeter(r.Context(), access, permissions.Feature(permissions.Content))
@@ -296,7 +297,7 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 		suggestions[fmt.Sprint(doc.ID)] = cleanSuggestion(req.Fix, answer)
 	}
 	if len(suggestions) == 0 && len(failures) > 0 {
-		writeActionError(w, http.StatusBadGateway, "KI-Vorschlag fehlgeschlagen: "+strings.Join(failures, " | "))
+		writeActionError(w, http.StatusBadGateway, i18n.Format(bundle.Translator(r)("AI suggestion failed: {reason}"), map[string]any{"reason": strings.Join(failures, " | ")}))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"suggestions": suggestions, "failures": failures})
@@ -311,7 +312,7 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	ctx := r.Context()

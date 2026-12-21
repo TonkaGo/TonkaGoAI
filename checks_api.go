@@ -73,12 +73,12 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, bundle.Translator(r)("Method not allowed."), http.StatusMethodNotAllowed)
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
 	if r.URL.Path == "/admin/plugins/ai/checks/sites" {
@@ -90,7 +90,7 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 			return true
 		})
 		if err != nil {
-			http.Error(w, "site lookup failed", http.StatusInternalServerError)
+			http.Error(w, bundle.Translator(r)("Site lookup failed."), http.StatusInternalServerError)
 			return
 		}
 		writeJSON(w, http.StatusOK, sites)
@@ -98,12 +98,12 @@ func (b *aiBundle) serveChecks(w http.ResponseWriter, r *http.Request) {
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil || len(query["site"]) > 1 {
-		http.Error(w, "invalid site selection", http.StatusBadRequest)
+		http.Error(w, bundle.Translator(r)("Invalid site selection."), http.StatusBadRequest)
 		return
 	}
 	report, err := b.checkSite(r.Context(), access, query.Get("site"))
 	if err != nil {
-		http.Error(w, "check failed", http.StatusInternalServerError)
+		http.Error(w, bundle.Translator(r)("Check failed."), http.StatusInternalServerError)
 		return
 	}
 	if query.Get("site") != "" && report.Scanned == 0 {

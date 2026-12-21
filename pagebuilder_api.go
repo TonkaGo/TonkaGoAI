@@ -158,22 +158,22 @@ var pageBuilderTextTypes = map[string]int{
 // buildPage handles POST /actions/build-page.
 func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return
 	}
 	var req pageBuilderRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	req.Prompt = strings.TrimSpace(req.Prompt)
 	if req.ID <= 0 || req.Prompt == "" || len(req.Prompt) > pageBuilderMaxPrompt || !pageBuilderAreaName.MatchString(req.Area) {
-		writeActionError(w, http.StatusBadRequest, "Auftrag, Seite oder Bereich fehlt oder ist ungültig.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Missing or invalid task, page or area."))
 		return
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
@@ -182,12 +182,12 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if doc.Type != "document" && doc.Type != "snippet" {
-		writeActionError(w, http.StatusBadRequest, "Nur Seiten und Snippets können mit KI gestaltet werden.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("AI can only design pages and snippets."))
 		return
 	}
 	allowed, limit, known := pageBuilderAreaRule(req)
 	if !known {
-		writeActionError(w, http.StatusBadRequest, "Der Bereich gehört nicht zu dieser Seite.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("This area does not belong to this page."))
 		return
 	}
 	importer := b.newImageImporter(access, req, orDefault(req.Language, doc.Language))
@@ -196,7 +196,7 @@ func (b *aiBundle) buildPage(w http.ResponseWriter, r *http.Request) {
 		req.videoProblem = orDefault(strings.Join(importer.sourceProblems(), "; "), "keine Quelle für Videos eingerichtet (config/ai/media-sources.json)")
 	}
 	if len(catalog) == 0 {
-		writeActionError(w, http.StatusBadRequest, "In diesem Bereich sind keine Blöcke erlaubt.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Blocks are not allowed in this area."))
 		return
 	}
 	// The user's editor draft: no version and nothing saved until the user

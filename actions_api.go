@@ -67,16 +67,16 @@ func (b *aiBundle) serveActions(w http.ResponseWriter, r *http.Request) {
 
 func decodeElementRequest(w http.ResponseWriter, r *http.Request) (elementRequest, bool) {
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return elementRequest{}, false
 	}
 	var req elementRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return elementRequest{}, false
 	}
 	if req.ID <= 0 {
-		writeActionError(w, http.StatusBadRequest, "Kein Element ausgewählt.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("No element selected."))
 		return elementRequest{}, false
 	}
 	return req, true
@@ -197,12 +197,12 @@ type textActionRequest struct {
 // answer server-side). The selection is preferred over the full text.
 func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action string) {
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return
 	}
 	var req textActionRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	input := strings.TrimSpace(req.Selection)
@@ -210,7 +210,7 @@ func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action str
 		input = strings.TrimSpace(req.Text)
 	}
 	if input == "" {
-		writeActionError(w, http.StatusBadRequest, "Kein Text ausgewählt.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("No text selected."))
 		return
 	}
 	var instruction string
@@ -240,12 +240,12 @@ func (b *aiBundle) textAction(w http.ResponseWriter, r *http.Request, action str
 // the existing text (append-style answers keep the editor predictable).
 func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeActionError(w, http.StatusMethodNotAllowed, "Nur POST erlaubt.")
+		writeActionError(w, http.StatusMethodNotAllowed, bundle.Translator(r)("Only POST is allowed."))
 		return
 	}
 	var req textActionRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		writeActionError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Invalid request."))
 		return
 	}
 	instruction := strings.TrimSpace(req.Selection)
@@ -255,7 +255,7 @@ func (b *aiBundle) generateTextAction(w http.ResponseWriter, r *http.Request) {
 		context = "\n\nBestehender Text (bei Bedarf einbeziehen):\n" + base
 	}
 	if instruction == "" {
-		writeActionError(w, http.StatusBadRequest, "Bitte einen Prompt als Anweisung markieren oder eintippen.")
+		writeActionError(w, http.StatusBadRequest, bundle.Translator(r)("Select or enter a prompt."))
 		return
 	}
 	result, err := b.complete(r.Context(), provider.TaskGenerate,
@@ -334,7 +334,7 @@ func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
@@ -429,7 +429,7 @@ func (b *aiBundle) checkPage(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	doc, err := b.loadDocument(r.Context(), access, req.ID)
@@ -502,12 +502,12 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	obj, err := b.host.GetObject(r.Context(), access, req.ID)
 	if err != nil || obj == nil {
-		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Object not found."))
 		return
 	}
 	changed, err := b.translateObjectData(r.Context(), obj.Data)
@@ -571,12 +571,12 @@ func (b *aiBundle) checkObject(w http.ResponseWriter, r *http.Request) {
 	}
 	access, err := b.requestAccess(r)
 	if err != nil {
-		writeActionError(w, http.StatusForbidden, "Keine Berechtigung.")
+		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
 	obj, err := b.host.GetObject(r.Context(), access, req.ID)
 	if err != nil || obj == nil {
-		writeActionError(w, http.StatusNotFound, "Objekt nicht gefunden.")
+		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Object not found."))
 		return
 	}
 	var texts []string
