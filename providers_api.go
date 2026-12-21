@@ -4,14 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/i18n"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/bundle/secret"
+	"github.com/tonkago/tonkago/i18n"
 )
 
 // providersAPI handles the AI provider configuration. It is mounted
@@ -37,6 +38,7 @@ type providerStore interface {
 //	POST …/providers/test     test one provider (saved or unsaved)
 //	POST …/providers/models   list the models of one provider
 func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	switch {
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.list(w, r)
@@ -123,10 +125,22 @@ func (a *providersAPI) load(ctx context.Context) (*provider.StoreConfig, provide
 	return cfg, store, nil
 }
 
+func providerStorageError(w http.ResponseWriter, r *http.Request, err error) {
+	t := bundle.Translator(r)
+	switch {
+	case errors.Is(err, secret.ErrKey):
+		http.Error(w, t("Set TONKAGO_AI_SECRET_KEY on the server before storing API keys."), http.StatusServiceUnavailable)
+	case errors.Is(err, secret.ErrOpen):
+		http.Error(w, t("Cannot unlock provider credentials. Check the original server key."), http.StatusServiceUnavailable)
+	default:
+		http.Error(w, t("Internal error."), http.StatusInternalServerError)
+	}
+}
+
 func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 	cfg, _, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
+		providerStorageError(w, r, err)
 		return
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath()) // error: fileState
@@ -206,7 +220,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	current, store, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
+		providerStorageError(w, r, err)
 		return
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath())
@@ -235,7 +249,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := &provider.StoreConfig{Providers: providers}
 	if err := store.Save(r.Context(), cfg); err != nil {
-		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
+		providerStorageError(w, r, err)
 		return
 	}
 	// The next AI call reads the new configuration.
@@ -252,7 +266,6 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 type testResponse struct {
 	OK      bool     `json:"ok"`
 	Message string   `json:"message,omitempty"`
-	Answer  string   `json:"answer,omitempty"`
 	Models  []string `json:"models,omitempty"`
 }
 
@@ -270,7 +283,7 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 	}
 	cfg, _, err := a.load(r.Context())
 	if err != nil {
-		http.Error(w, bundle.Translator(r)("Internal error."), http.StatusInternalServerError)
+		providerStorageError(w, r, err)
 		return provider.Config{}, false
 	}
 	if req.Provider != nil {
@@ -291,7 +304,7 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 	fromFile, _ := loadProvidersFile(providersFilePath())
 	for _, p := range fromFile {
 		if p.Name == req.Name && p.Problem != "" {
-			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: p.Problem})
+			writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(providerFailed)})
 			return provider.Config{}, false
 		}
 	}
@@ -310,14 +323,14 @@ func (a *providersAPI) test(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	answer, err := provider.NewHTTPClient(0).Complete(r.Context(), target, provider.Complete{
+	_, err := provider.NewHTTPClient(0).Complete(r.Context(), target, provider.Complete{
 		System: "You are a connection test.", Prompt: "Reply with exactly: OK", MaxTokens: 300,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 		return
 	}
-	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: "Verbindung erfolgreich", Answer: textutil.TruncateRunes(answer, 80)})
+	writeJSON(w, http.StatusOK, testResponse{OK: true, Message: bundle.Translator(r)("Connection successful.")})
 }
 
 // models lists the models the provider offers (for the model picker).
@@ -330,6 +343,9 @@ func (a *providersAPI) models(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusOK, testResponse{OK: false, Message: bundle.Translator(r)(failureLabel(r.Context(), err, providerFailed))})
 		return
+	}
+	if target.APIKey != "" {
+		models = slices.DeleteFunc(models, func(model string) bool { return strings.Contains(model, target.APIKey) })
 	}
 	writeJSON(w, http.StatusOK, testResponse{OK: true, Models: models, Message: ""})
 }

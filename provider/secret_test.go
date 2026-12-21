@@ -23,14 +23,14 @@ func TestSecretRoundTrip(t *testing.T) {
 	}
 }
 
-func TestSecretPlaintextPassthrough(t *testing.T) {
+func TestSecretMissingKey(t *testing.T) {
 	key, _ := SecretKey("")
 	out, err := DecryptAPIKey(key, "plain")
-	if err != nil || out != "plain" {
+	if err == nil || out != "" {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
 	out, err = EncryptAPIKey(key, "plain")
-	if err != nil || out != "plain" {
+	if err == nil || out != "" {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
 }

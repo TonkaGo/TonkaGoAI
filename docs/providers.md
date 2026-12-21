@@ -97,10 +97,28 @@ Developers can ship vendors with the project instead of creating it in the studi
 ## Storage & Security
 
 - The configuration is in the bundle's own table `ai_providers` (JSONB).
-- **Encryption:** Issued `TONKAGO_AI_SECRET_KEY` set, API keys are encrypted with AES-GCM`enc:v1:`Without the key, they remain in plain text, and the bundle warns in the log.
+- Set `TONKAGO_AI_SECRET_KEY` **before upgrading** if Studio stores API keys.
+  Reuse the exact existing value on every instance. For a new installation,
+  generate a random value once (for example with `openssl rand -hex 32`),
+  put it in the deployment secret store and keep a separate protected backup.
+  Never commit it or reuse the session secret.
+- With the matching Core version (`bundle/secret`), startup and subsequent
+  reads upgrade legacy plaintext `api_key` fields to AES-256-GCM envelopes
+  (`enc:v1:`). Existing envelopes and unknown fields survive the upgrade.
+  No external provider is contacted. The upgrade checks the entire row
+  before writing and aborts if a concurrent update wins.
+- Without a configured key, non-empty database credentials cannot be loaded
+  or saved. Configurations with no stored credentials still work.
+  If decryption fails, restore the original server secret and restart.
+  Changing the variable alone does not rotate keys. Losing it requires
+  recovery from backup or replacement of the provider credentials.
+  An all-plaintext installation cannot verify the first server secret.
+- Only the dedicated key field is encrypted. Keep secrets out of URLs,
+  extra headers, query parameters and labels. External providers in the
+  project file continue to use `api_key_env`. Older database backups may
+  contain legacy plaintext and must remain restricted.
 - The admin API never returns keys to the browser, only `has_api_key`.
-  - An empty key field retains the stored key.
-    after a renaming, because the dialog sends `previous_name`.
+  - Leaving the key blank retains it across renames via `previous_name`.
   - The stored key only applies to the address for which it is entered
     After a change of type, base URL or pathway and
     Query settings must be re-entered, also for the test.
@@ -110,7 +128,7 @@ Developers can ship vendors with the project instead of creating it in the studi
 
 ## Connection test
 
-`POST /admin/plugins/ai/providers/test` tests either a stored provider (`{name}`) or the **unstored** dialog state (`{provider: {...}}`), adding a stored key. The test sends “Reply with exactly: OK” and returns `{ok, message, answer}`.
+`POST /admin/plugins/ai/providers/test` tests either a stored provider (`{name}`) or the **unstored** dialog state (`{provider: {...}}`), adding a stored key. The test sends “Reply with exactly: OK” and returns `{ok, message}` without echoing the raw provider response.
 
 ## Error messages
 

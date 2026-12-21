@@ -1990,5 +1990,23 @@
     "Durée enregistrée.",
     "Durata salvata.",
     "Plazo guardado."
+  ],
+  "Set TONKAGO_AI_SECRET_KEY on the server before storing API keys.": [
+    "Vor dem Speichern von API-Schlüsseln TONKAGO_AI_SECRET_KEY auf dem Server einrichten.",
+    "Configurez TONKAGO_AI_SECRET_KEY sur le serveur avant de stocker des clés API.",
+    "Imposta TONKAGO_AI_SECRET_KEY sul server prima di salvare le chiavi API.",
+    "Configura TONKAGO_AI_SECRET_KEY en el servidor antes de guardar claves API."
+  ],
+  "Cannot unlock provider credentials. Check the original server key.": [
+    "Zugangsdaten konnten nicht entschlüsselt werden. Bitte den ursprünglichen Serverschlüssel prüfen.",
+    "Déchiffrement impossible. Vérifiez la clé de serveur initiale.",
+    "Decifratura non riuscita. Verifica la chiave originale del server.",
+    "No se pudieron descifrar las credenciales. Comprueba la clave original del servidor."
+  ],
+  "Connection successful.": [
+    "Verbindung erfolgreich.",
+    "Connexion réussie.",
+    "Connessione riuscita.",
+    "Conexión correcta."
   ]
 }

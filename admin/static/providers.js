@@ -249,7 +249,7 @@
     showResult(true, "Teste Verbindung …");
     try {
       const res = await request("/test", "POST", { provider: formConfig() });
-      showResult(res.ok, res.ok ? "Verbindung erfolgreich" + (res.answer ? " – Antwort: " + res.answer : "") : res.message);
+      showResult(res.ok, res.message);
     } catch (err) {
       showResult(false, err.message);
     } finally {
@@ -312,6 +312,7 @@
 
   $("prov-preset").addEventListener("change", (e) => applyPreset(e.target.value));
   $("prov-add").addEventListener("click", () => openDialog(-1));
+  $("prov-dialog").addEventListener("close", () => { $("prov-apikey").value = ""; });
   $("prov-cancel").addEventListener("click", () => $("prov-dialog").close());
 
   load();

@@ -152,6 +152,15 @@ func (b *aiBundle) Workers() []bundle.Worker {
 func (w *automationWorker) Start(ctx context.Context) {
 	// The host calls Start synchronously before serving HTTP: the loop
 	// runs in its own goroutine.
+	// Upgrade legacy provider credentials before requests, even on idle sites.
+	if store, err := w.bundle.Store(); err == nil {
+		check, cancel := context.WithTimeout(ctx, 10*time.Second)
+		_, err = store.Load(check)
+		cancel()
+		if err != nil {
+			slog.ErrorContext(ctx, "AI provider storage unavailable. Check TONKAGO_AI_SECRET_KEY and database access.", "error", err)
+		}
+	}
 	go w.loop(ctx)
 }
 

@@ -94,7 +94,7 @@ Limits apply per person, per role or to everyone, and per hour, day, week or mon
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TONKAGO_AI_SECRET_KEY` | – | encrypts stored API keys; without it they are stored in plain text in the database |
+| `TONKAGO_AI_SECRET_KEY` | – | required for database API keys. Keep the original value on every instance. See [upgrade instructions](docs/providers.md#storage--security). |
 | `TONKAGO_AI_PROVIDERS_FILE` | `config/ai/providers.json` | providers from a file |
 | `TONKAGO_AI_MEDIA_FILE` | `config/ai/media-sources.json` | [sources for images and videos](docs/media-sources.md) |
 | `TONKAGO_AI_RATE_PER_MINUTE` | `60` | requests per minute and provider, `0` = unlimited |
