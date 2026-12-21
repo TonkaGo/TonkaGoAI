@@ -183,3 +183,16 @@ connection fails during the update, keep both secrets available and check
 which configuration is active before changing anything. The server health
 endpoint alone does not verify access to AI credentials. After a successful
 rotation, switching back requires another rotation with the roles reversed.
+
+## Outbound connections
+
+Provider API calls and tests follow redirects only within the configured
+origin, including its effective port. Configure the final base URL directly.
+An explicitly configured local provider can still serve requests and images
+at that origin. Use HTTPS for remote providers.
+
+For image URLs returned by a provider, a related public CDN is also supported
+on HTTPS port 443. Each hop must stay within the same registrable domain,
+including private suffix boundaries. Public downloads check the resolved IP
+before connecting and never receive provider authentication headers. Base64
+images require no additional HTTP request.

@@ -18,6 +18,7 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/tonkago/tonkago/bundle"
 	"github.com/tonkago/tonkago/bundle/bundletest"
+	"github.com/tonkago/tonkago/bundle/outbound"
 	"github.com/tonkago/tonkago/site"
 )
 
@@ -143,12 +144,12 @@ func TestBlockedIPUnwrapsIPv4(t *testing.T) {
 		"64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "64:ff9b:1::a00:1", "2002:7f00:1::", "2002:a00:1::1", "::127.0.0.1", "::ffff:10.0.0.1",
 		"2001:0:7f00:1::", "fec0::1", "198.18.0.1", "192.0.0.8", "255.255.255.255", "240.0.0.1", "::1", "::", "100.64.0.1",
 	} {
-		if !blockedIP(net.ParseIP(address)) {
+		if !outbound.BlockedIP(net.ParseIP(address)) {
 			t.Errorf("%s must be blocked", address)
 		}
 	}
 	for _, address := range []string{"8.8.8.8", "2606:4700::1111", "64:ff9b::808:808", "2a00:1450:4001:80b::200e", "192.0.2.1"} {
-		if blockedIP(net.ParseIP(address)) {
+		if outbound.BlockedIP(net.ParseIP(address)) {
 			t.Errorf("%s must be allowed", address)
 		}
 	}

@@ -9,6 +9,8 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/bundle/bundletest"
+	"github.com/tonkago/tonkago/bundle/outbound"
 )
 
 func manualGraph(nodes ...automation.Node) *automation.Graph {
@@ -149,11 +151,11 @@ func TestHTTPNodeRefusesInternalTargets(t *testing.T) {
 	// Names that resolve to internal addresses are refused at dial time
 	// (DNS rebinding): the dialer checks the resolved address.
 	for _, ip := range []string{"127.0.0.1", "10.1.2.3", "192.168.0.1", "172.16.0.1", "::1", "fe80::1", "0.0.0.0"} {
-		if !blockedIP(net.ParseIP(ip)) {
+		if !outbound.BlockedIP(net.ParseIP(ip)) {
 			t.Errorf("%s not blocked", ip)
 		}
 	}
-	if blockedIP(net.ParseIP("93.184.216.34")) {
+	if outbound.BlockedIP(net.ParseIP("93.184.216.34")) {
 		t.Error("public address blocked")
 	}
 }
@@ -182,5 +184,32 @@ func TestTemplatesOnlyMissUserSpecificValues(t *testing.T) {
 		if msg != "" && !strings.Contains(msg, "fehlt") {
 			t.Errorf("template %s: %s", tpl.Key, msg)
 		}
+	}
+}
+
+func TestPrivateHTTPNodeNeedsFixedOrigin(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	defer local.Close()
+	config := map[string]string{"url": local.URL + "/{{id}}", "allow_private": "true"}
+	resolved := map[string]string{"url": local.URL + "/42", "allow_private": "true"}
+	if err := checkHTTPOrigin(config, resolved); err != nil {
+		t.Fatal(err)
+	}
+	b := &aiBundle{}
+	if _, err := b.executeHTTPNode(t.Context(), bundletest.UserAccess(t, 7, true), resolved); err != nil {
+		t.Fatal(err)
+	}
+	config["allow_private"] = "{{flag}}"
+	if checkHTTPOrigin(config, resolved) == nil {
+		t.Fatal("dynamic private permission accepted")
+	}
+	config["allow_private"] = "true"
+	config["url"] = "{{endpoint}}"
+	if checkHTTPOrigin(config, resolved) == nil {
+		t.Fatal("dynamic private origin accepted")
+	}
+	config = map[string]string{"headers": "Authorization: test", "url": "https://{{host}}/path"}
+	if checkHTTPOrigin(config, map[string]string{"url": "https://service.example/path"}) == nil {
+		t.Fatal("dynamic credential destination accepted")
 	}
 }

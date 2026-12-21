@@ -19,6 +19,7 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/tonkago/tonkago/bundle"
+	"github.com/tonkago/tonkago/bundle/outbound"
 )
 
 // Images from outside for the page builder. The model only names what it
@@ -43,9 +44,7 @@ const (
 // imageImportClient refuses every internal target (SSRF guard). It is a
 // variable for the tests.
 var imageImportClient = func() *http.Client {
-	client := safeHTTPClient(false)
-	client.Timeout = 60 * time.Second
-	return client
+	return outbound.PublicClient(60 * time.Second)
 }
 
 // externalImage is an image outside the CMS with its rights.

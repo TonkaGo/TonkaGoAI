@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/tonkago/tonkago/bundle/outbound"
 )
 
 // HTTPClient talks to chat completion endpoints:
@@ -88,7 +90,7 @@ func NewHTTPClient(timeout time.Duration) *HTTPClient {
 	if timeout <= 0 {
 		timeout = DefaultTimeout
 	}
-	return &HTTPClient{http: &http.Client{Timeout: timeout}, timeout: timeout}
+	return &HTTPClient{http: &http.Client{CheckRedirect: outbound.SameOriginRedirect, Timeout: timeout}, timeout: timeout}
 }
 
 // Complete implements Client for the configured provider. A

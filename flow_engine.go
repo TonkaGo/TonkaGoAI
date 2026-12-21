@@ -924,6 +924,9 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.No
 		}
 		return map[string]any{"recipients": float64(len(recipients)), "message": fmt.Sprintf("Mail an %d Empfänger gesendet", len(recipients))}, main, nil
 	case "http.request":
+		if err := checkHTTPOrigin(node.Params, p); err != nil {
+			return nil, nil, err
+		}
 		out, err := b.executeHTTPNode(ctx, access, p)
 		if err != nil {
 			return out, nil, err
