@@ -1,11 +1,11 @@
 # Contributor License Agreement (CLA)
 
-Vielen Dank fuer deinen Beitrag zu TonkaGo (Core, Studio, Bundles).
+Thank you for contributing to TonkaGo (Core, Studio and bundles).
 
 Project owner and rights holder: **Manuel Kleinert (TonkaGo)**.
 
-Damit das Projekt weiterentwickelt werden kann und die Lizenzierung
-ueberschaubar bleibt, ist dieses CLA Voraussetzung fuer Pull Requests.
+To support ongoing development and keep licensing manageable, this CLA
+is required for pull requests.
 
 ## 1. Definitions
 
@@ -57,4 +57,4 @@ disputes shall be resolved there.
 
 ---
 
-Hinweis: Dies ist ein Entwurf und stellt keine Rechtsberatung dar.
+This is a draft and does not constitute legal advice.

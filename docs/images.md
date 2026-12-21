@@ -1,106 +1,97 @@
-# KI-Bildbearbeitung (Bild-Editor im Studio)
+# AI image editing (image editor in the studio)
 
-Bilder lassen sich direkt im Bild-Editor des Studios (Assets →
-Bearbeiten) per Text bearbeiten. Das Werkzeug liegt in derselben
-Werkzeugleiste wie Drehen und Spiegeln; es gibt keinen eigenen Tab.
+Images can be edited with text prompts directly in the image editor of the
+studio (Assets → Edit). The tool is in the same toolbar as rotating and
+flipping; it has no tab of its own.
 
-## Bedienung
+## How to use it
 
-1. In der Werkzeugleiste auf **KI** klicken. Über dem Bild erscheint
-   die Prompt-Leiste.
-   - Drehen, Spiegeln, Zuschneiden und Größe sind gesperrt, solange die
-     KI-Bearbeitung offen ist.
-   - Offene geometrische Änderungen zuerst speichern oder zurücksetzen.
-2. **Beschreiben**, was sich ändern soll, oder eine **Schnellaktion**
-   wählen:
-   - Qualität verbessern
-   - Markiertes entfernen
-   - Hintergrund ersetzen
-   - Hintergrund weichzeichnen
-3. Optional: Mit dem **Pinsel** direkt auf dem Bild den Bereich
-   markieren (Radierer, Pinselgröße, „Markierung löschen“).
-   - Ohne Markierung wird das ganze Bild bearbeitet.
-   - Mit Markierung ändert sich nur dieser Bereich.
-4. **Vorschau erzeugen.** Das Ergebnis erscheint im selben Canvas.
-   - „Vorher“ gedrückt halten zeigt das Original.
-   - Ein weiterer Auftrag arbeitet mit der Vorschau weiter.
-5. **Als neue Version übernehmen** speichert das Ergebnis.
-   - Das Original bleibt im Versionsverlauf und lässt sich dort
-     wiederherstellen.
-   - **Verwerfen** löscht die Vorschau.
+1. Click **AI** in the toolbar. The prompt bar appears above the image.
+   - Rotating, flipping, cropping and resizing are locked while AI editing is
+     open.
+   - Save or reset open geometric changes first.
+2. **Describe** what should change, or choose one of the **quick actions**:
+   - Improve quality
+   - Remove marked area
+   - Replace background
+   - Blur background
+3. Optional: **mark the area** with the brush directly on the image (eraser,
+   brush size, "Clear marking").
+   - Without a marking the whole image is edited.
+   - With a marking only this area changes.
+   - "Remove marked area" needs a marking.
+4. **Generate preview.** The result appears in the same canvas.
+   - Keeping "Before" pressed shows the original.
+   - A further prompt continues from the preview.
+5. **Apply as new version** saves the result.
+   - The original stays in the version history and can be restored there.
+   - **Discard** deletes the preview.
 
-Tastatur: Strg + Enter erzeugt die Vorschau, Entf oder Esc löscht die
-Markierung.
+Keyboard: Ctrl + Enter generates the preview, Del or Esc clears the marking.
 
-## Anbieter
+## Providers
 
-Bilder bearbeiten nur Anbieter mit der Aufgabe **Bild**. Text-Anbieter
-ohne Aufgaben springen hier nicht ein. Vorlagen unter KI → Anbieter:
+Only providers with the task **image** edit images. Text providers without
+tasks do not step in here. Presets under AI → Providers:
 
-| Vorlage | Bild-API (`image_api`) | Masken |
+| Preset | Image API (`image_api`) | Masks |
 |---|---|---|
-| OpenAI (`gpt-image-1`) | `openai`: `POST …/images/edits` (multipart) | echte Maske |
-| Google Gemini Image (`gemini-2.5-flash-image`) | `gemini`: native `generateContent` | Bereich wird dem Modell rot markiert gezeigt |
-| OpenRouter (Bildmodelle) | `chat`: Chat mit `modalities: ["image","text"]` | wie Gemini |
-| Eigener Server (LocalAI u. a.) | `openai` | echte Maske |
+| OpenAI (`gpt-image-1`) | `openai`: `POST …/images/edits` (multipart) | real mask |
+| Google Gemini Image (`gemini-2.5-flash-image`) | `gemini`: native `generateContent` | the area is shown to the model marked in red |
+| OpenRouter (image models) | `chat`: chat with `modalities: ["image","text"]` | like Gemini |
+| Own server (LocalAI and others) | `openai` | real mask |
 
-**Google Gemini braucht eine aktivierte Abrechnung.** Für Bildmodelle
-gibt es kein Gratis-Kontingent. Ohne Abrechnung lehnt Google jede
-Anfrage mit 429 ab, auch wenn derselbe Key für Text funktioniert.
-Die Abrechnung wird in Google AI Studio für das Projekt des Keys
-aktiviert. `gemini-2.5-flash-image` schaltet Google frühestens am
-15. März 2027 ab; als Nachfolger nennt Google
-`gemini-3.1-flash-lite-image` (Feld „Modell“ beim Anbieter, Stand
-Dezember 2026, siehe
-[Google-Preise](https://aistudio.google.com/docs/pricing)).
+**Google Gemini needs an active billing account.** There is no free quota
+for image models. Without billing Google refuses every request with 429,
+even if the same key works for text. Billing is activated in Google AI
+Studio for the project of the key. Google shuts down
+`gemini-2.5-flash-image` on 15 March 2027 at the earliest; the successor
+Google names is `gemini-3.1-flash-lite-image` (field "Modell" (model) of the
+provider, as of December 2026, see
+[Google pricing](https://aistudio.google.com/docs/pricing)).
 
-Mehrere Bild-Anbieter bilden eine Rückfallkette nach Priorität. Ein
-Aufruf darf bis zu 170 Sekunden dauern.
+Several image providers form a fallback chain by priority. A call may take
+up to 170 seconds, all attempts of one request together up to 180 seconds.
 
-## Ablauf und Qualität
+## Process and quality
 
-1. Der Core liefert das Bild aufrecht (EXIF-Ausrichtung angewendet,
-   Metadaten entfernt) als PNG. Die Arbeitsgröße ist höchstens
-   4096 px; an den Anbieter gehen höchstens 1536 px.
-2. **Mit Markierung** setzt das Bundle das Ergebnis in voller
-   Arbeitsauflösung ins Original ein, mit weicher Kante. Außerhalb der
-   Markierung bleibt jedes Pixel unverändert, auch wenn das Modell
-   kleiner antwortet.
-3. **Ohne Markierung** wird das Ergebnis bei gleichem Seitenverhältnis
-   auf die Arbeitsgröße gebracht. Bei anderem Seitenverhältnis bleibt
-   seine eigene Größe.
-4. Vorschauen liegen in `ai_image_previews` (Migration `910007`). Sie
-   gehören zu Benutzer und Asset und werden nach 2 Stunden gelöscht.
+1. The core delivers the image upright (EXIF orientation applied, metadata
+   removed) as PNG. The working size is at most 4096 px; at most 1536 px go
+   to the provider.
+2. **With a marking** the bundle inserts the result into the original at the
+   full working resolution, with a soft edge. Outside the marking every pixel
+   stays unchanged, even if the model answers with a smaller image.
+3. **Without a marking** the result is scaled to the working size if the
+   aspect ratio is the same. With another aspect ratio it keeps its own size.
+4. Previews are stored in `ai_image_previews` (migration `910007`). They
+   belong to a user and an asset. After 2 hours they can no longer be applied,
+   and the next edit deletes them.
 
-## Sicherheit
+## Security
 
-- **Lesen:** braucht das Ansehen-Recht auf das Asset (`ImageForEdit`).
-- **Speichern:** braucht das Speichern-Recht des Benutzers
-  (`SaveImageVersion`, nie mit Systemzugriff) und ein nicht gesperrtes
-  Asset.
-  - Der Core dekodiert das Bild und kodiert es im Format des Assets
-    neu. Fremde Metadaten, angehängte Daten oder andere Dateitypen
-    überleben nicht.
-  - Grenzen: 40 MB, 8192 px pro Seite. Hooks und Studio-Events laufen
-    wie bei jeder Bearbeitung.
-- **Endpunkte:** Sie liegen hinter dem Plugin-Guard (Session, CSRF,
-  Recht).
-- **Vorschau-URL:** Das generierte Studio-Modul lädt sie nur aus dem
-  Plugin-Pfad des Bundles. Die Vorschau wird mit `no-store`, `nosniff`
-  und `default-src 'none'` ausgeliefert.
-- **Masken:** nur PNG-Data-URLs bis 8 MB und 4096 px.
-- **Bilder von Anbieter-URLs:** werden nur vom Host des Anbieters
-  geladen.
-- **Datenschutz:** Bei Cloud-Anbietern verlässt das Bild den Server.
+- **Reading** needs the view right on the asset (`ImageForEdit`).
+- **Saving** needs the save right of the user (`SaveImageVersion`, never with
+  system access) and an asset that is not locked.
+  - The core decodes the image and re-encodes it in the format of the asset.
+    Foreign metadata, appended data or other file types do not survive.
+  - Limits: 40 MB, 8192 px per side. Hooks and studio events run as with
+    every edit.
+- **Endpoints** are behind the plugin guard (session, CSRF, right).
+- **Preview URL:** the generated studio module loads it only from the plugin
+  path of the bundle. The preview is delivered with `no-store`, `nosniff` and
+  `default-src 'none'`.
+- **Masks:** only PNG data URLs up to 8 MB and 4096 px.
+- **Images from provider URLs** are loaded only from the host of the provider.
+- **Privacy:** with cloud providers the image leaves the server.
 
 ## API
 
-| Methode | Pfad | Zweck |
+| Method | Path | Purpose |
 |---|---|---|
 | POST | `/admin/plugins/ai/images/edit` | `{action:"generate", asset_id, prompt, preset, mask, token?}` → `{token, preview_url, width, height, message}` |
-| POST | `/admin/plugins/ai/images/edit` | `{action:"apply", asset_id, token}` → neue Asset-Version |
+| POST | `/admin/plugins/ai/images/edit` | `{action:"apply", asset_id, token}` → new asset version |
 | POST | `/admin/plugins/ai/images/edit` | `{action:"discard", asset_id, token}` |
-| GET | `/admin/plugins/ai/images/preview/{token}` | Vorschau (nur der eigene Benutzer) |
+| GET | `/admin/plugins/ai/images/preview/{token}` | preview (only for the same user) |
 
-Erweiterungspunkt im Core: `Integration.ImageTools` (Studio-Werkzeug)
-und `bundle.ImageAssetHost` (Lesen und Speichern).
+Extension points in the core: `Integration.ImageTools` (studio tool) and
+`bundle.ImageAssetHost` (reading and saving).

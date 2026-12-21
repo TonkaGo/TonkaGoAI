@@ -1,99 +1,70 @@
-# Provider-Konfiguration (TonkaGoAI)
+# Provider Configuration (TonkaGoAI)
 
-Die KI-Schnittstelle ist offen für jedes Modell, das eine
-OpenAI-kompatible Chat-API (`/chat/completions`) oder die Anthropic
-Messages API spricht. Das sind praktisch alle kommerziellen Anbieter,
-Gateways und lokalen Server. Mehrere Anbieter laufen parallel; jede
-Aufgabe wird über Routing und Priorität zugeordnet.
+Configure providers that implement the OpenAI-compatible `/chat/completions` endpoint or the Anthropic Messages API. Route each task to one or more providers and assign their priority.
 
-## Aufgaben (Tasks) und Fallback-Kette
+## Task routing and fallback
 
-`translate`, `generate`, `check`, `automate`, `rewrite`, `default`
-sowie `image` (Bildbearbeitung, siehe [images.md](images.md)).
+Supported tasks are `translate`, `generate`, `check`, `automate`, `rewrite`, `default` and `image`. Assign [image editing](images.md) explicitly. Providers without assigned tasks are fallback candidates for text only.
 
-`image` ist eine Ausnahme: Bilder bearbeiten nur Anbieter, denen die
-Aufgabe ausdrücklich zugewiesen ist. Rückfall-Anbieter ohne Aufgaben
-sind reine Text-Anbieter und springen hier nicht ein. Die Bild-API wählt
-`extra.image_api`:
-- `openai` für `…/images/edits`
-- `gemini` für das native `generateContent`
-- `chat` für einen Chat mit Bildausgabe (OpenRouter)
+Set `extra.image_api` to one of these values.
 
-- Ein Anbieter kann mehrere Aufgaben übernehmen. Ohne Zuweisung
-  springt er für alle Aufgaben ein (Rückfall).
-- Für jeden KI-Aufruf bildet `Registry.Candidates(task)` eine Kette:
-  zuerst die Anbieter, die der Aufgabe zugewiesen sind (nach
-  Priorität), danach die Rückfall-Anbieter.
-- Schlägt ein Aufruf fehl (Timeout, 5xx, falscher Key), wird
-  automatisch der nächste Kandidat versucht. Erst wenn alle scheitern,
-  gibt es einen Fehler mit allen Meldungen (getrennt durch ` | `).
-- Deaktivierte Anbieter werden übersprungen.
+- `openai` for `…/images/edits`
+- `gemini` for the native `generateContent`
+- `chat` for a chat with image output (OpenRouter)
 
-## Schnittstellen (`kind`)
+- A provider can handle multiple tasks. Leave its task list empty to use it as a text fallback.
+- For each AI call, `Registry.Candidates(task)` forms a chain: first the providers assigned to the task (by priority), then the fallback providers.
+- If a call fails (timeout, 5xx, wrong key), the next candidate is automatically tried. Only if everyone fails, there is an error with all messages (separated by ` | `).
+- Deactivated providers are skipped.
 
-| Typ | API | Key |
+## Interfaces (`kind`)
+
+| Type | API | Key |
 |---|---|---|
-| `openai` | OpenAI-kompatibel (`…/chat/completions`, `…/models`) | Pflicht bei api.openai.com. Mit eigener Base-URL optional, z. B. für Gateways oder lokale Server |
-| `anthropic` | Anthropic Messages (`/v1/messages`), Header `x-api-key` und `anthropic-version` | Pflicht |
-| `ollama` | OpenAI-kompatibel. Standard-URL `http://127.0.0.1:11434` | nie nötig |
+| `openai` | OpenAI compatible (`…/chat/completions`, `…/models`) | Mandatory with api.openai.com. With own base URL optional, e.g. for gateways or local servers |
+| `anthropic` | Anthropic Messages (`/v1/messages`), Header `x-api-key` and `anthropic-version` | Obligation |
+| `ollama` | OpenAI compatible. Standard URL `http://127.0.0.1:11434` | Needless |
 
-**Endpunkt-Bildung** (`endpoint()`):
+**Endpoint formation** (`endpoint()`):
 
-1. Ein expliziter Pfad (`chat_path`, `models_path`) gewinnt immer.
-2. Endet die Base-URL schon auf die Operation (`…/chat/completions`),
-   wird sie unverändert benutzt.
-3. Endet sie auf ein Versions-Segment (`/v1`, `/v1beta`, `/v4`, auch
-   `/api/v1` oder `/compatibility/v1`) oder auf `/openai`, wird nur
-   `/chat/completions` angehängt.
-4. Sonst wird `/v1/chat/completions` angehängt.
-5. `query` wird als Query-String ergänzt (z. B. Azure `api-version`).
+1. An explicit path (`chat_path`, `models_path`) always wins.
+2. If the base URL ends on operation (`…/chat/completions`), it will be used unchanged.
+3. If it ends on a version segment (`/v1`, `/v1beta`, `/v4`, also `/api/v1` or `/compatibility/v1`) or on `/openai`, only `/chat/completions` is attached.
+4. Otherwise, `/v1/chat/completions` will be attached.
+5. `query` is supplemented as a query string (e.g. Azure `api-version`).
 
-Antworten mit `<think>…</think>`-Blöcken (Reasoning-Modelle wie
-DeepSeek R1 oder Qwen) werden vor der Weiterverarbeitung bereinigt.
+Responses with `<think>…</think>` blocks (reasoning models such as DeepSeek R1 or Qwen) are cleaned before further processing.
 
-## Vorlagen (Presets)
+## Presets
 
-Im Dialog füllt **Vorlage** alle Felder vor
-(`GET /admin/plugins/ai/providers/presets`):
+In the dialog **template** fills all fields before (`GET /admin/plugins/ai/providers/presets`):
 
-OpenAI, Anthropic, Google Gemini (OpenAI-Endpunkt), Azure OpenAI
-(`api-key`-Header und `api-version`), Mistral, Groq, OpenRouter,
-DeepSeek, xAI Grok, Together, Fireworks, Perplexity, Cohere
-(Compatibility-API), Hugging Face Router, Ollama, LM Studio, vLLM
-bzw. colibri, sowie **Eigener Endpunkt** für alles andere.
+OpenAI, Anthropic, Google Gemini (OpenAI endpoint), Azure OpenAI (`api-key` header and `api-version`), Mistral, Groq, OpenRouter, DeepSeek, xAI Grok, Together, Fireworks, Perplexity, Cohere (Compatibility API), Hugging Face Router, Ollama, LM Studio, vLLM or colibri, as well as **Own endpoint** for everything else.
 
-Bei den meisten Vorlagen reichen Key und Modell. Mit **Modelle laden**
-(`POST …/providers/models`) holt das Formular die Modell-Liste des
-Anbieters (`/models`; liest `data[].id` oder `models[].name`) und bietet
-sie zur Auswahl an.
+For most templates, the key and model are sufficient. **Loading models** (`POST …/providers/models`) gets the form the model list of the provider ()`/models`; reads `data[].id` or `models[].name`) and offers them to choose from.
 
-## Erweiterte Optionen (`extra`)
+## Extended options (`extra`)
 
-| Schlüssel | Wirkung |
+| Keys | Effects |
 |---|---|
-| `chat_path` | eigener Pfad für Completions |
-| `models_path` | eigener Pfad für die Modell-Liste |
-| `auth_header` | Header für den Key (Standard `Authorization`; Azure `api-key`) |
-| `auth_prefix` | Präfix vor dem Key (Standard `Bearer `; `none` = ohne) |
-| `query` | Query-Parameter, z. B. `api-version=2024-10-21` |
-| `headers` | zusätzliche Header, eine Zeile `Name: Wert` pro Header (keine Geheimnisse, sie liegen unverschlüsselt; der Key-Header wird danach gesetzt und gewinnt) |
-| `max_tokens_field` | `max_tokens` (Standard), `max_completion_tokens` (neuere OpenAI-Modelle) oder `none` |
-| `temperature` | feste Temperatur (Zahl) oder `omit` für Modelle, die keine annehmen |
-| `timeout_seconds` | Zeitlimit einer Antwort, 10 bis 900 Sekunden. Leer: 50 Sekunden, bei lokalen Modellen (`ollama`) 180, im Seitenbau mindestens 240 |
-| `thinking` | Nachdenken von Reasoning-Modellen: `on` oder `off`. Leer: bei lokalen Modellen aus, weil es dort den grössten Teil der Zeit und der Tokens braucht |
-| `anthropic_version` | Wert des `anthropic-version`-Headers (Standard `2023-06-01`) |
-| `image_api` | Bild-API für die Aufgabe `image`: `openai` (Standard), `gemini`, `chat` |
+| `chat_path` | Own path for Completions |
+| `models_path` | own path for the model list |
+| `auth_header` | Header for the key (standard `Authorization`; Azure `api-key`) |
+| `auth_prefix` | Prefix before the key (standard `Bearer `; `none` = without) |
+| `query` | Query parameters, e.g. `api-version=2024-10-21` |
+| `headers` | Additional headers, one line `Name: Wert` per header (no secrets, they are unencrypted; the key header is then set and wins) |
+| `max_tokens_field` | `max_tokens` (standard), `max_completion_tokens` (newer OpenAI models) or `none` |
+| `temperature` | fixed temperature (number) or `omit` for models that do not assume |
+| `timeout_seconds` | Time limit of a response, 10 to 900 seconds. Empty: 50 seconds, for local models (`ollama`) 180, in side construction at least 240 |
+| `thinking` | Reflecting on reasoning models: `on` or `off`. Empty: off for local models, because it takes most of the time and the tokens there |
+| `anthropic_version` | Value of the `anthropic-version` header (standard `2023-06-01`) |
+| `image_api` | Image API for the `image` task: `openai` (standard), `gemini`, `chat` |
 
-Unbekannte Schlüssel lehnt die Validierung ab. Leere Werte werden
-beim Speichern entfernt.
+Unknown keys reject validation. Empty values are removed when they are stored.
 
-## Anbieter aus einer Projektdatei
+## Provider from a project file
 
-Entwickler können Anbieter mit dem Projekt ausliefern, statt sie im Studio
-anzulegen. Die Datei heißt `config/ai/providers.json` (anderer Pfad:
-`TONKAGO_AI_PROVIDERS_FILE`). Der frühere Ort `config/ai-providers.json` gilt
-weiter, solange es die neue Datei nicht gibt. Eine Vorlage zum Kopieren ist
-[ai-providers.example.json](ai-providers.example.json).
+Developers can ship vendors with the project instead of creating it in the studio. The file is called `config/ai/providers.json` (other path: `TONKAGO_AI_PROVIDERS_FILE`). The former location `config/ai-providers.json` continues to apply as long as the new file does not exist. A template for copying is [ai-providers.example.json](ai-providers.example.json).
 
 ```json
 {
@@ -109,73 +80,53 @@ weiter, solange es die neue Datei nicht gibt. Eine Vorlage zum Kopieren ist
 }
 ```
 
-| Feld | Bedeutung |
+| Field | Description |
 |---|---|
-| `name` | eindeutiger Name (Pflicht) |
-| `preset` | Vorlage, füllt alle leeren Felder: `openai`, `anthropic`, `gemini`, `azure`, `mistral`, `groq`, `openrouter`, `deepseek`, `xai`, `together`, `fireworks`, `perplexity`, `cohere`, `huggingface`, `ollama`, `lmstudio`, `vllm`, `openai-image`, `gemini-image`, `openrouter-image`, `local-image` |
-| `kind`, `base_url`, `model` | wie im Dialog; `kind` ist ohne `preset` Pflicht |
-| `api_key_env` | **Name** der Umgebungsvariable mit dem Key, z. B. in `.env` |
-| `tasks`, `priority`, `disabled`, `extra` | wie im Dialog |
+| `name` | Unique name (obligation) |
+| `preset` | Template, fill all empty fields: `openai`, `anthropic`, `gemini`, `azure`, `mistral`, `groq`, `openrouter`, `deepseek`, `xai`, `together`, `fireworks`, `perplexity`, `cohere`, `huggingface`, `ollama`, `lmstudio`, `vllm`, `openai-image`, `gemini-image`, `openrouter-image`, `local-image` |
+| `kind`, `base_url`, `model` | as in the dialogue; `kind` is mandatory without `preset` |
+| `api_key_env` | **Name** of the environment variable with the key, for example in `.env` |
+| `tasks`, `priority`, `disabled`, `extra` | As in Dialogue |
 
-- **Keys stehen nie in der Datei.** Ein `api_key` wird abgelehnt, so landet
-  kein Geheimnis im Git.
-- Im Studio sind diese Anbieter mit „aus der Projektdatei“ markiert. Sie lassen
-  sich testen, aber nicht ändern oder löschen.
-- Bei gleichem Namen gewinnt die Datei gegenüber dem Studio.
-- Ein fehlerhafter Eintrag schaltet nur sich selbst ab, der Grund steht in der
-  Liste. Ist das JSON ungültig, wird die ganze Datei ignoriert und die
-  Anbieter-Seite zeigt den Fehler.
-- Änderungen an der Datei gelten ab dem nächsten KI-Aufruf. Neue
-  Umgebungsvariablen brauchen einen Neustart.
+- **Keys are never in the file.** A `api_key` is rejected, so no secret lands in the git.
+- In the studio, these providers are marked “from the project file” and can be tested but not changed or deleted.
+- For the same name, the file wins against the studio.
+- An incorrect entry only turns itself off, the reason is in the list. If the JSON is invalid, the whole file is ignored and the provider page shows the error.
+- Changes to the file apply from the next AI call. New environment variables need a restart.
 
-## Speicherung & Sicherheit
+## Storage & Security
 
-- Die Konfiguration liegt in der bundle-eigenen Tabelle `ai_providers`
-  (JSONB).
-- **Verschlüsselung:** Ist `TONKAGO_AI_SECRET_KEY` gesetzt, werden
-  API-Keys mit AES-GCM verschlüsselt (`enc:v1:`-Präfix). Ohne den
-  Schlüssel bleiben sie im Klartext, und das Bundle warnt im Log.
-- Die Admin-API gibt Keys nie an den Browser zurück, nur
-  `has_api_key`.
-  - Ein leeres Key-Feld behält den gespeicherten Key. Das gilt auch
-    nach einer Umbenennung, weil der Dialog `previous_name` mitsendet.
-  - Der gespeicherte Key gilt nur für die Adresse, für die er eingegeben
-    wurde. Nach einer Änderung von Art, Basis-URL oder Pfad- und
-    Query-Einstellungen muss er neu eingegeben werden, auch für den Test.
-  - Mit `clear_api_key` wird der Key entfernt.
-- Nach dem Speichern wird die Registry sofort neu geladen. Der nächste
-  KI-Aufruf nutzt also schon die neue Konfiguration.
-- Base-URLs müssen `http(s)` sein. Verwaltung erfordert das Recht
-  `ai.manage` (Plugin-Guard des Core).
+- The configuration is in the bundle's own table `ai_providers` (JSONB).
+- **Encryption:** Issued `TONKAGO_AI_SECRET_KEY` set, API keys are encrypted with AES-GCM`enc:v1:`Without the key, they remain in plain text, and the bundle warns in the log.
+- The admin API never returns keys to the browser, only `has_api_key`.
+  - An empty key field retains the stored key.
+    after a renaming, because the dialog sends `previous_name`.
+  - The stored key only applies to the address for which it is entered
+    After a change of type, base URL or pathway and
+    Query settings must be re-entered, also for the test.
+  - With `clear_api_key`, the key is removed.
+- After saving, the registry will be reloaded immediately, so the next AI call is already using the new configuration.
+- Base URLs must be `http(s)`. Management requires the right `ai.manage` (core plugin guard).
 
-## Verbindungstest
+## Connection test
 
-`POST /admin/plugins/ai/providers/test` testet entweder einen
-gespeicherten Anbieter (`{name}`) oder den **ungespeicherten**
-Dialog-Zustand (`{provider: {...}}`). Dabei wird ein gespeicherter
-Key ergänzt. Der Test sendet „Reply with exactly: OK“ und gibt
-`{ok, message, answer}` zurück.
+`POST /admin/plugins/ai/providers/test` tests either a stored provider (`{name}`) or the **unstored** dialog state (`{provider: {...}}`), adding a stored key. The test sends “Reply with exactly: OK” and returns `{ok, message, answer}`.
 
-## Fehlermeldungen
+## Error messages
 
-Lehnt ein Anbieter ab, nennt die Meldung zuerst die Ursache und danach
-die Antwort des Anbieters:
+If a provider refuses, the message first mentions the cause and then the response of the provider:
 
-| Status | Bedeutung |
+| Status | Description |
 |---|---|
-| 401 | API-Key fehlt oder ist ungültig |
-| 402, 429 mit „quota“, „billing“ oder „credit“ | Kontingent aufgebraucht oder Modell nicht im Tarif: Abrechnung beim Anbieter prüfen |
-| 429 sonst | zu viele Anfragen: kurz warten |
-| 403 | Key darf Modell oder API nicht nutzen |
-| 404 | Modellname oder Basis-URL falsch |
-| 5xx | Störung beim Anbieter |
+| 401 | API key is missing or invalid |
+| 402, 429 with "quota", "billing" or "credit" | Quota used up or model not in the tariff: Check billing with the provider |
+| 429 otherwise | Too many requests: wait for a short time |
+| 403 | Key must not use model or API |
+| 404 | Model name or base URL incorrect |
+| 5xx | Disturbance to the provider |
 
 ## Limits
 
-- **Timeouts:** Transport 45 s, harte Grenze pro Aufruf 50 s. Einzelne
-  Funktionen (z. B. der Theme-Assistent) dürfen für lange
-  Generierungen eine längere Grenze setzen (`Request.Timeout`).
-- **Rate-Limit:** Token-Bucket pro Anbieter
-  (`TONKAGO_AI_RATE_PER_MINUTE`, Standard 60/Min, `0` = aus).
-- **Übersetzungs-Cache:** Exakte Übersetzungen landen in
-  `ai_translation_cache` (SHA-256 über den Prompt).
+- **Timeouts:** Transport 45 s, hard limit per call 50 s. Individual functions (e.g. the Theme Assistant) may set a longer limit for long generations (`Request.Timeout`).
+- **Rate limit:** Token bucket per provider (`TONKAGO_AI_RATE_PER_MINUTE`, standard 60/min, `0` = off).
+- **Translation cache:** Exact translations end up in `ai_translation_cache` (SHA-256 via the prompt).

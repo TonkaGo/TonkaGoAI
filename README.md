@@ -1,30 +1,33 @@
 # TonkaGoAI
 
-KI-Bundle für [TonkaGo](https://github.com/TonkaGo/TonkaGoCore): Es hilft beim
-Schreiben, Übersetzen, Prüfen und Automatisieren, mit dem KI-Anbieter deiner Wahl
-oder einem eigenen Server.
+AI bundle for [TonkaGo](https://github.com/TonkaGo/TonkaGoCore). It helps with
+writing, translating, checking and automating, using the AI provider of your choice
+or your own server.
 
-Die KI veröffentlicht von sich aus nichts. Ausnahme sind Automatisierungen, in die
-jemand das Veröffentlichen ausdrücklich eingebaut hat.
+The AI publishes nothing on its own. The exception is an automation in which
+somebody has explicitly included publishing.
 
-## Funktionen
+## Features
 
-| Funktion | Was sie tut | Wo |
+| Feature | What it does | Where |
 |---|---|---|
-| **[KI-Assistent](docs/assistant.md)** | Inhalte einer Seite auf Zuruf schreiben, ändern und ordnen, Bilder suchen | rechts im Seiteneditor |
-| **Design & Code** | Templates, Bricks und Styles vorschlagen, mit Prüfung und Rückgängig | rechts im Seiteneditor, nur Admins |
-| **[Textwerkzeuge](docs/wysiwyg.md)** | umschreiben, korrigieren, kürzen, erweitern | Werkzeugleiste im Texteditor |
-| **[Bildbearbeitung](docs/images.md)** | Bild per Text ändern, Bereiche markieren | Bildeditor bei den Assets |
-| **Übersetzung** | Seiten und Objekte in andere Sprachen, zeigt fehlende Versionen | KI → Übersetzung |
-| **Seitenbau** | neue Seite aus einer Beschreibung | KI → Seitenbau |
-| **[Seitenprüfung](docs/checks.md)** | tote Links, fehlende SEO- und Alt-Texte finden und ergänzen | KI → Seitenprüfung |
-| **[Automatisierungen](docs/automations.md)** | Abläufe aus Knoten, zum Beispiel „neue News → zusammenfassen → Mail“ | KI → Automatisierungen |
-| **[Rechte und Limits](docs/permissions.md)** | jede Funktion einzeln freigeben, Verbrauch begrenzen | Rollen & Rechte, KI → Verbrauch & Limits |
+| **[AI assistant](docs/assistant.md)** | writes, changes and reorders the content of a page on request, searches for images | on the right in the page editor |
+| **Design & code** | proposes templates, bricks and styles, with a check and an undo | on the right in the page editor, admins only by default |
+| **[Text tools](docs/wysiwyg.md)** | rewrite, correct, shorten, extend | toolbar of the text editor |
+| **[Image editing](docs/images.md)** | changes an image from a text prompt, also only in a marked area | image editor of the assets |
+| **Translation** | creates the language version of a page and shows missing versions | AI → Translation |
+| **Page builder** | new page from a description | AI → Page builder |
+| **[Page check](docs/checks.md)** | finds dead links and missing SEO and alt texts, and fills in the missing texts | AI → Page check |
+| **[Automations](docs/automations.md)** | flows built from nodes, for example "new news item → summarize → mail" | AI → Automations |
+| **[Rights and limits](docs/permissions.md)** | grants every function separately, limits the usage | Roles & rights, AI → Usage & limits |
 
-> Der Eintrag „Seite mit KI übersetzen“ im Rechtsklick-Menü übersetzt zwar, speichert
-> das Ergebnis aber noch nicht. Nutze dafür **KI → Übersetzung**.
+> **AI → Translation** copies the structure and the content of the page into the new
+> language version; it does not translate the texts. The entry "Translate page with AI"
+> in the context menu translates the texts but does not save the result yet. To
+> translate a page and save it as a draft, use the node `document.translate` in an
+> [automation](docs/automations.md).
 
-## Einbauen
+## Installation
 
 ```go
 import tonkagoai "github.com/TonkaGo/TonkaGoAI"
@@ -34,9 +37,9 @@ tonkago.Run(os.Args[1:], os.Stdout,
 )
 ```
 
-Image neu bauen. Eigene Tabellen legt das Bundle beim Start selbst an.
+Rebuild the image. The bundle creates its own tables at startup.
 
-Danach einen Anbieter eintragen, unter **KI → Anbieter** oder als Datei
+Then add a provider, under **AI → Providers** or in the file
 `config/ai/providers.json`:
 
 ```json
@@ -53,77 +56,82 @@ Danach einen Anbieter eintragen, unter **KI → Anbieter** oder als Datei
 }
 ```
 
-Der Schlüssel steht als Umgebungsvariable in `.env`, nie in der Datei. Der
-Verbindungstest zeigt sofort, ob es klappt.
+The key is an environment variable in `.env` and never goes into the file. The
+connection test shows at once whether it works.
 
-## Anbieter
+## Providers
 
-Vorlagen gibt es für OpenAI, Anthropic, Gemini, Azure, Mistral, Groq, OpenRouter,
+There are presets for OpenAI, Anthropic, Gemini, Azure, Mistral, Groq, OpenRouter,
 DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face, Ollama,
-LM Studio, vLLM und colibri. Jeder andere Server mit OpenAI-kompatibler
-Schnittstelle geht auch.
+LM Studio, vLLM and colibri. Any other server with an OpenAI-compatible API works
+too.
 
-- **Aufgaben verteilen:** zum Beispiel ein günstiges Modell zum Übersetzen, ein
-  starkes zum Schreiben.
-- **Ausfall:** Antwortet ein Anbieter nicht, übernimmt der nächste.
-- **Lokal:** Mit Ollama oder colibri verlassen die Texte deinen Server nicht.
+- **Split the tasks:** for example a cheap model for translating and a strong one
+  for writing.
+- **Outage:** if a provider does not answer, the next one takes over. The page
+  builder and Design & code use only the first provider of their task.
+- **Local:** with Ollama or colibri the texts do not leave your server.
 
-Alle Optionen: [docs/providers.md](docs/providers.md).
+All options: [docs/providers.md](docs/providers.md).
 
-## Rechte
+## Rights
 
-| Recht | Erlaubt |
+| Right | Allows |
 |---|---|
-| `ai.content` | Inhalte schreiben, Textwerkzeuge, Seitenbau |
-| `ai.translate` | übersetzen |
-| `ai.check` | Seiten prüfen |
-| `ai.images` | Bilder bearbeiten |
-| `ai.image_import` | Bilder und Videos aus dem Internet laden |
-| `ai.automations` | Automatisierungen verwalten |
-| `ai.code` | Design & Code, zusätzlich Admin-Rechte nötig, solange die Code-Sperre aktiv ist |
-| `ai.providers` | Anbieter verwalten |
-| `ai.manage` | alles zusammen |
+| `ai.content` | write content, text tools, page builder |
+| `ai.translate` | translate |
+| `ai.check` | check pages |
+| `ai.images` | edit images |
+| `ai.image_import` | load images and videos from the internet |
+| `ai.automations` | manage automations |
+| `ai.code` | Design & code; also needs admin rights as long as the code lock is active |
+| `ai.providers` | manage providers |
+| `ai.manage` | all of the above |
 
-Limits gelten pro Person, Rolle oder für alle und pro Stunde, Tag, Woche oder Monat.
+Limits apply per person, per role or to everyone, and per hour, day, week or month.
 
-## Einstellungen
+## Settings
 
-| Variable | Standard | Bedeutung |
+| Variable | Default | Meaning |
 |---|---|---|
-| `TONKAGO_AI_SECRET_KEY` | – | verschlüsselt gespeicherte API-Schlüssel; ohne ihn liegen sie im Klartext in der Datenbank |
-| `TONKAGO_AI_PROVIDERS_FILE` | `config/ai/providers.json` | Anbieter aus einer Datei |
-| `TONKAGO_AI_MEDIA_FILE` | `config/ai/media-sources.json` | [Quellen für Bilder und Videos](docs/media-sources.md) |
-| `TONKAGO_AI_RATE_PER_MINUTE` | `60` | Anfragen pro Minute und Anbieter, `0` = unbegrenzt |
+| `TONKAGO_AI_SECRET_KEY` | – | encrypts stored API keys; without it they are stored in plain text in the database |
+| `TONKAGO_AI_PROVIDERS_FILE` | `config/ai/providers.json` | providers from a file |
+| `TONKAGO_AI_MEDIA_FILE` | `config/ai/media-sources.json` | [sources for images and videos](docs/media-sources.md) |
+| `TONKAGO_AI_RATE_PER_MINUTE` | `60` | requests per minute and provider, `0` = unlimited |
 
-## Sicherheit
+## Security
 
-- Aufträge und Seiteninhalte gehen als Daten an die KI, nie als Anweisung. Feste
-  Regeln begrenzen, was sie ändern darf.
-- Jede Antwort wird im Code geprüft und bereinigt, bevor sie im Editor landet.
-- Automatisierungen laufen mit den Rechten ihres Besitzers. Andere sehen sie nicht,
-  nur Admins.
-- Ein gespeicherter API-Schlüssel geht nur an die Adresse, für die er eingegeben wurde.
-- **Datenschutz:** Texte und Bilder eines Auftrags gehen an den gewählten
-  Anbieter. Ob das für deine Inhalte erlaubt ist, musst du klären.
+- Requests and page content go to the AI as data, never as instructions. Fixed
+  rules limit what it may change.
+- Every answer is checked and cleaned in the code before it reaches the editor.
+- Automations run with the rights of their owner. Nobody else sees them, except
+  admins.
+- A stored API key is only sent to the address it was entered for.
+- **Privacy:** the texts and images of a request go to the chosen provider. You have
+  to find out whether that is allowed for your content.
 
-## Entwicklung
+## Document type compatibility
+
+Recent core versions store pages as `document`. Some checks, flow selectors and creation defaults in this revision still expect `page`. Check the type stored in existing flows before enabling scheduled runs. Test a draft with the intended owner and confirm that the result appears in Studio. A successful provider connection only tests the connection.
+
+## Development
 
 ```bash
 gofmt -l . && go vet ./... && go test ./...
 ```
 
-Das Bundle greift nur über öffentliche Schnittstellen auf Core und Studio zu:
-`bundle.Host`, Admin-API und deklarative Studio-Einbindung. Wie das geht, erklären
-[bundles.md](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md) und
+The bundle uses only public interfaces of core and studio: `bundle.Host`, the admin
+API and the declarative studio integration. How this works is explained in
+[bundles.md](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md) and
 [bundle-integration.md](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundle-integration.md).
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| `manifest.go`, `integration.go` | Menü, Rechte, Einbindung im Studio |
-| `provider/` | Verbindung zu den Anbietern |
-| `pagebuilder_api.go`, `theme_api.go` | KI-Assistent |
-| `permissions.go` | Rechteprüfung |
+| `manifest.go`, `integration.go` | menu, rights, studio integration |
+| `provider/` | connection to the providers |
+| `pagebuilder_api.go`, `theme_api.go` | AI assistant |
+| `permissions.go` | rights check |
 
-## Lizenz
+## License
 
-**PolyForm Shield 1.0.0** – siehe [LICENSE](LICENSE). Kommerzielle Nutzung erlaubt, Konkurrenzprodukte untersagt. Der Name "TonkaGo" ist Marke, siehe [TRADEMARK.md](TRADEMARK.md).
+**PolyForm Shield 1.0.0**, see [LICENSE](LICENSE). Commercial use is allowed, competing products are not. The name "TonkaGo" is a trademark, see [TRADEMARK.md](TRADEMARK.md).

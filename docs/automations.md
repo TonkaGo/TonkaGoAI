@@ -1,291 +1,211 @@
-# Automatisierungen (Knoten-Editor im n8n-Stil)
+# Automations (n8n-style node editor)
 
-Automatisierungen sind gerichtete Graphen aus Knoten:
+Automations are directed graphs from nodes:
 
-- genau **ein Auslöser**,
-- beliebige Logik-, Daten-, KI- und Ausgabe-Knoten,
-- Verbindungen zwischen den Ausgängen (Ports) der Knoten.
+- exactly **a trigger**,
+- any logic, data, AI and output nodes;
+- Connections between the outputs (ports) of the nodes.
 
-Alles lebt im Bundle: Tabellen `ai_flows` (Spalte `graph`),
-`ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (Migrationen `910005`, `910009`).
-Ereignisse kommen über den Event-Bus des Core (`tonkago.EventSubscriber`, Abo `ai.automations`,
-siehe Core `docs/events.md`): dauerhaft, in Reihenfolge, bei Fehlern wiederholt.
+Everything lives in the bundle: tables `ai_flows` (column `graph`), `ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (migrations `910005`, `910009`). Events come via the Core event bus (`tonkago.EventSubscriber`, subscription `ai.automations`, see Core `docs/events.md`): permanently, in order, repeated in case of errors.
 
 ## Editor
 
-`/admin/plugins/ai/automations` nutzt die volle Fensterbreite. Er
-besteht aus diesen Bereichen:
+`/admin/plugins/ai/automations` uses the full window width and consists of these areas:
 
-- **Links:** Tab **Flows** mit Liste, Suche, Statuspunkt und
-  Aktiv-Schalter. Tab **Bausteine** mit der Palette aller Knoten.
-  Ein Baustein lässt sich auf die Fläche **ziehen** oder anklicken; ein
-  Klick hängt ihn an den gewählten Knoten an.
-- **Mitte:** Arbeitsfläche mit diesen Funktionen:
-  - Fläche ziehen = verschieben, Mausrad = scrollen, Strg + Mausrad =
+- **On the left:** Tabs **Flows** with list, search, status point and active switch. Tab **Building blocks** A building block can be placed on the surface. **Drawing** or click; a click attaches it to the selected node.
+- **Middle:** Workspace with these functions:
+  - Draw area = move, mouse wheel = scroll, Ctrl + mouse wheel =
     Zoom.
-  - Knoten ziehen (rastet auf 20 px ein).
-  - Vom Ausgang ziehen = verbinden. Loslassen auf freier Fläche öffnet
-    die **Schnellsuche** und verbindet den neuen Knoten direkt.
-    Doppelklick auf die Fläche öffnet ebenfalls die Schnellsuche.
-  - Verbindungen anklicken = auswählen bzw. löschen.
-  - Zoom-Leiste mit „Alles zeigen“ und Vollbild.
-- **Rechts:** Inspector für den gewählten Knoten:
-  - Name, Notiz und Parameter.
-  - **Variablen-Auswahl** (`{ }`) mit allen Werten der vorgelagerten
-    Knoten.
-  - JSON-Prüfung, Webhook-URL mit Kopieren und Erneuern.
-  - „Bei Fehler weitermachen“ und „Deaktiviert“.
-  - Die Ausgabe des Knotens im gewählten Lauf.
-- **Unten:** Läufe, also die letzten 100 Ausführungen. Jeder Lauf
-  zeigt Schritt, Status, Meldung, Dauer und Ausgabe. Ein ausgewählter
-  Lauf färbt die durchlaufenen Pfade auf der Fläche ein.
-- **Werkzeugleiste:** Name, Aktiv, ungespeichert-Hinweis, **KI-Entwurf**,
-  **Testen**, **Speichern** und ein Menü (Automatisch anordnen,
-  Duplizieren, Export/Import als JSON, Löschen).
+  - Drag knot (locks on 20 px).
+  - Dragging from the output = connecting. letting go of open surface
+    the **quick search** and connects the new node directly.
+    Double-click on the area also opens the quick search.
+  - Click on connections = select or delete.
+  - Zoom bar with “Show everything” and full screen.
+- **Right:** Inspector for the selected node:
+  - Name, note and parameters.
+  - **variable selection** (`{ }`) with all values of the upstream
+    Nodes.
+  - JSON check, webhook URL with copying and renewing.
+  - “Continue with errors” and “Deactivated”.
+  - The output of the node in the selected run.
+- **Below:** runs, the last 100 runs. Each run shows step, status, message, duration and output. A selected run colors the paths traversed on the surface.
+- **Toolbar:** Name, Active, Unstored Notice, **AI Design**, **Testing**, **Save** and a menu (Automatically Arrange, Duplicate, Export/Import as JSON, Delete).
 
-**Entwürfe:** Speichern geht jederzeit, auch ohne Auslöser oder mit
-fehlenden Pflichtfeldern. Ein unvollständiger Flow wird als pausierter
-Entwurf abgelegt, die Anzeige nennt, was noch fehlt. Aktivieren und
-Ausführen sind erst möglich, wenn er vollständig ist. War der Flow aktiv,
-fragt der Editor, ob er als pausierter Entwurf gespeichert werden soll.
-Schutzregeln (gesperrte Bereiche, bekannte Knotentypen, keine Schleifen)
-gelten auch für Entwürfe.
+**Drafts:** Save at any time, even without triggers or with missing mandatory fields. An incomplete flow is stored as a paused draft, the display indicates what is still missing. Activation and execution are only possible when it is complete. If the flow was active, the editor asks if it should be saved as a paused draft. Protection rules (locked areas, known node types, no loops) also apply to drafts.
 
-**Neu** bietet Vorlagen sowie „Mit KI beschreiben“ an. Beim
-KI-Entwurf beschreibst du in Worten, was passieren soll. Die KI baut
-daraus einen Graphen aus dem Katalog. Er wird geprüft, Webhook-Tokens
-werden neu erzeugt, und er landet ungespeichert im Editor.
+**New** offers templates and “Describe with AI”. In the AI design, you describe in words what should happen. The AI builds a graph from the catalog. It is checked, webhook tokens are recreated, and it ends up unstored in the editor.
 
-**Testen** führt den aktuellen (auch ungespeicherten) Graphen sofort
-aus. Je nach Auslöser fragt der Test nach Testdaten:
+**Testing** executes the current (even unstored) graph immediately. Depending on the trigger, the test asks for test data:
 
-- Element-Ereignis: eine Element-ID. Das Element wird geladen und
-  als Ereignis mit der Aktion `test` durchgespielt.
-- Webhook und Manuell: JSON-Payload.
+- Element event: an element ID. The element is loaded and played through as an event with the action `test`.
+- Webhook and manual: JSON-Payload.
 
-### Tastatur
+### Keyboard
 
-| Taste | Wirkung |
+| Button | Effects |
 |---|---|
-| Entf / Rücktaste | Knoten oder Verbindung löschen |
-| Strg + D | Knoten duplizieren |
-| Strg + Z / Strg + Y | Rückgängig / Wiederholen |
-| Strg + S | Speichern |
-| Strg + Enter | Testen |
-| Tab | Schnellsuche (neuer Knoten am gewählten) |
-| F | Alles zeigen |
+| Removal/Return key | Delete node or connection |
+| Ctrl + D | Duplicate nodes |
+| Ctrl + Z / Ctrl + Y | Repeat/repeat |
+| Ctrl + S | Storage |
+| Ctrl + Enter | Testing |
+| Tabs | Quick search (new node at selected) |
+| F | Everything shows |
 | + / − | Zoom |
 
-## Auslöser
+## Triggers
 
-| Knoten | Wann | Daten im Ablauf |
+| Nodes | When | Expiry dates |
 |---|---|---|
 | `trigger.manual` | Button / Test | `trigger.payload` |
-| `trigger.schedule` | `interval` (alle n Minuten), `daily` (Uhrzeit), `weekly` (Wochentage 1=Mo … 7=So + Uhrzeit), optional mit Zeitzone | `trigger.scheduled_at` |
-| `trigger.element` | Objekt, Seite oder Asset: `create`, `save`, `publish`, `unpublish`, `delete`, `move`, `rename`. Filter: Klasse, Pfad-Präfix, „nur wenn sich Felder ändern“ (`watch_fields`) | `trigger.event.{kind,action,id,path}`, `trigger.object`/`document`/`asset`, `trigger.changed` |
-| `trigger.event` („Ereignis“) | Muster aus dem Event-Bus, kommagetrennt: `form.submitted`, `custom.order.*`, `mail.failed`, `page.not_found`, `search.no_results`, `job.failed`, `document.publish` … (`security.*` nie). Optional `allow_chain` | `trigger.event.{name,data,kind,id,path}`, bei Element-Ereignissen `trigger.object`/`document`/`asset` |
-| `trigger.webhook` | `POST /b/ai/webhook/{token}` (öffentlich, Token ≥ 32 Zeichen) | `trigger.payload` (JSON), `trigger.body` (Rohtext) |
+| `trigger.schedule` | `interval` (every n minutes), `daily` (time), `weekly` (days of the week 1 = Mo ... 7 = So + time), optionally with time zone | `trigger.scheduled_at` |
+| `trigger.element` | Object, page or asset: `create`, `save`, `publish`, `unpublish`, `delete`, `move`, `rename` Filter: class, path prefix, “only when fields change” (`watch_fields`) | `trigger.event.{kind,action,id,path}`, `trigger.object`/`document`/`asset`, `trigger.changed` |
+| `trigger.event` (‘Event’) | Samples from the event bus, comma separated: `form.submitted`, `custom.order.*`, `mail.failed`, `page.not_found`, `search.no_results`, `job.failed`, `document.publish` … (`security.*` Never. Optional `allow_chain` | `trigger.event.{name,data,kind,id,path}`, for element events `trigger.object`/`document`/`asset` |
+| `trigger.webhook` | `POST /b/ai/webhook/{token}` (public, token ≥ 32 characters) | `trigger.payload` (JSON), `trigger.body` (raw text) |
 
-Ablauf von Element-Ereignissen:
+sequence of element events:
 
-1. Das Bus-Abo schreibt ein Ereignis nur dann in die Warteschlange
-   `ai_flow_events`, wenn ein aktiver Flow darauf wartet: bei
-   Element-Ereignissen auf `Elementtyp:Aktion`, sonst auf das
-   Namensmuster eines Ereignis-Auslösers. Doppelte Zustellungen
-   ignoriert die Warteschlange (`bus_id`). Fehlt die Datenbank, stellt
-   der Bus erneut zu.
-2. Der Worker (alle 5 s, bei neuen Ereignissen sofort) holt die
-   Ereignisse mit `FOR UPDATE SKIP LOCKED`. Das ist bei mehreren
-   Instanzen sicher.
-3. Er prüft die Filter und startet die passenden Flows.
+1. The bus subscription only writes an event to the queue `ai_flow_events` when an active flow is waiting for it: in the case of element events on `Elementtyp:Aktion`, otherwise on the name pattern of an event trigger. Duplicate deliveries ignore the queue (`bus_id`).
+2. The worker (every 5 seconds, immediately for new events) fetches the events with `FOR UPDATE SKIP LOCKED`.
+3. He checks the filters and starts the appropriate flows.
 
-`watch_fields` speichert pro Element einen Fingerabdruck der
-genannten Felder. Ein Flow läuft dann nur, wenn sich einer der Werte
-wirklich geändert hat, z. B. „Preis geändert → Slack-Nachricht“.
+`watch_fields` stores a fingerprint of these fields per element, and a flow only runs if one of the values has really changed, such as “Price changed → Slack message”.
 
-## Knoten-Katalog
+## Node catalogue
 
-Jeder Aktionsknoten hat den Ausgang `main` und einen roten `error`-Ausgang.
+Each action node has the output `main` and a red `error` output.
 
-**Logik**
+**Logic**
 
-| Knoten | Wirkung | Ausgänge |
+| Nodes | Effects | Outputs |
 |---|---|---|
-| `logic.if` | Vergleich `left` *Operator* `right` | `true`, `false` |
-| `logic.filter` | Bricht den Zweig ab, wenn die Bedingung nicht gilt | `main` |
-| `logic.switch` | Vergleicht `value` mit bis zu 4 Fällen | `case1`…`case4`, `default` |
-| `logic.set` | Variablen setzen (`name = Wert`, eine pro Zeile) → `vars.name` | `main` |
-| `logic.for_each` | Liste durchlaufen (max. 200), `item`/`index` im Zweig | `each`, `done` |
-| `logic.wait` | Warten (max. 30 s) | `main` |
-| `logic.stop` | Lauf mit Status `ok` oder `error` und Meldung beenden | – |
+| `logic.if` | Comparison `left` *Operator* `right` | `true`, `false` |
+| `logic.filter` | Break off the branch if the condition does not apply | `main` |
+| `logic.switch` | Compares `value` with up to 4 cases | `case1`…`case4`, `default` |
+| `logic.set` | Set variables (`name = Wert`, one per row) → `vars.name` | `main` |
+| `logic.for_each` | List run through (max. 200), `item`/`index` in branch | `each`, `done` |
+| `logic.wait` | Waiting time (max. 30 s) | `main` |
+| `logic.stop` | Run with status `ok` or `error` and exit message | – |
 
-Operatoren: `equals`, `not_equals`, `contains`, `not_contains`,
-`starts_with`, `ends_with`, `gt`, `gte`, `lt`, `lte`, `empty`,
-`not_empty`, `regex`, `is_true` (optional Groß/klein ignorieren).
+Operators: `equals`, `not_equals`, `contains`, `not_contains`, `starts_with`, `ends_with`, `gt`, `gte`, `lt`, `lte`, `empty`, `not_empty`, `regex`, `is_true` (optionally ignore large/small).
 
-**Daten (über `bundle.Host`, mit den Rechten des Flows)**
+**Data (via `bundle.Host`, with the rights of the flow)**
 
-| Knoten | Wirkung |
+| Nodes | Effects |
 |---|---|
-| `object.get` / `object.list` | Objekt laden, Objekte suchen (Klasse, Suchtext, Status, Ordner, „angelegt in den letzten n Minuten“, max. 100) → `items`, `total`, `first` |
-| `object.create` | Objekt anlegen (Klasse, Schlüssel, Ordner-ID oder Ordnerpfad, Felder als JSON, optional veröffentlichen) |
-| `object.update` / `object.set_field` | Felder schreiben (zusammenführen oder ersetzen) bzw. genau ein Feld setzen |
-| `object.publish` / `object.delete` | Veröffentlichen/zurückziehen, in den Papierkorb |
-| `document.get` / `document.list` | Seite mit Editables laden, Seiten suchen (Typ, Pfad, Sprache, Status, Suchtext, „geändert in den letzten n Minuten“) |
-| `document.create` / `document.update` | Seite anlegen bzw. Inhalte (Editables-JSON), SEO-Titel und Navigationsname setzen, optional veröffentlichen |
-| `document.publish` / `document.delete` | Veröffentlichen/zurückziehen, in den Papierkorb |
-| `folder.ensure` | Objektordner-Pfad anlegen, falls er fehlt → `id` |
+| `object.get` / `object.list` | Load object, search objects (class, search text, status, folder, “created in the last n minutes”, max. 100) → `items`, `total`, `first` |
+| `object.create` | Create an object (class, key, folder ID or folder path, fields as JSON, optionally publish) |
+| `object.update` / `object.set_field` | Write fields (combine or replace them) or set exactly one field |
+| `object.publish` / `object.delete` | Publish/withdraw, into the trash |
+| `document.get` / `document.list` | Load page with editables, search pages (type, path, language, status, search text, “changed in the last n minutes”) |
+| `document.create` / `document.update` | Create page or set content (Editables-JSON), SEO title and navigation name, optionally publish |
+| `document.publish` / `document.delete` | Publish/withdraw, into the trash |
+| `folder.ensure` | Create object folder path if it is missing → `id` |
 
-**KI (Anbieter-Aufgabe wählbar, Standard `automate`)**
+**KI (provider task selectable, standard `automate`)**
 
-| Knoten | Ergebnis |
+| Nodes | Result |
 |---|---|
-| `ai.text` | Freier Prompt mit optionaler Rolle → `text` |
-| `ai.summarize` | kurz, mittel, lang oder Meta-Beschreibung (≤ 155 Zeichen) → `text` |
-| `ai.classify` | genau eine der Kategorien → `category` (ideal vor einer Weiche) |
-| `ai.extract` | strukturierte Felder aus Freitext → `data` (JSON) |
-| `ai.translate` | Text in Zielsprache → `text` |
-| `object.translate` | Textfelder eines Objekts übersetzen und speichern |
-| `document.translate` | Text-Editables übersetzen, als Entwurf in die Zielseite speichern (ohne Zielseite nur Ausgabe) |
-| `ai.site_check` | Website-Prüfung → Befunde |
+| `ai.text` | Free prompt with optional role → `text` |
+| `ai.summarize` | short, medium, long or meta description (≤ 155 characters) → `text` |
+| `ai.classify` | Exactly one of the categories → `category` (ideal in front of a switch) |
+| `ai.extract` | Structured fields from free text → `data` (JSON) |
+| `ai.translate` | Text in target language → `text` |
+| `object.translate` | Translate and save text fields of an object |
+| `document.translate` | Translate text-editables, save them as a draft to the landing page (without landing page only output) |
+| `ai.site_check` | Website examination → Findings |
 
-**Ausgabe**
+**Expenditure***
 
-| Knoten | Wirkung |
+| Nodes | Effects |
 |---|---|
-| `mail.send` | E-Mail-Dokument des CMS an Empfänger, Template-Daten als JSON |
-| `http.request` | GET/POST/PUT/PATCH/DELETE an externe APIs (Slack, Teams, CRM …), Header, Body → `status`, `body`, `json` |
-| `util.log` | Meldung ins Lauf-Protokoll |
+| `mail.send` | Email document of the CMS to recipients, template data as JSON |
+| `http.request` | GET/POST/PUT/PATCH/DELETE to external APIs (Slack, Teams, CRM ...), Header, Body → `status`, `body`, `json` |
+| `util.log` | Message to the running log |
 
-## Ausdrücke
+## Expressions
 
-In jedem Parameter: `{{ pfad | filter }}`.
+In each parameter: `{{ pfad | filter }}`.
 
-- **Pfade:**
-  - `trigger.…` sind die Daten des Auslösers.
-  - `nodes.<knoten-id>.…` ist die Ausgabe eines früheren Knotens.
-  - `vars.…` sind die Werte aus `logic.set`.
-  - `item`/`index` stehen in Schleifen bereit.
-  - `flow.id`/`flow.name` beschreiben den Flow.
+- **Paths:**
+  - `trigger.…` is the trigger data.
+  - `nodes.<knoten-id>.…` is the output of an earlier node.
+  - `vars.…` are the values from `logic.set`.
+  - `item`/`index` are available in loops.
+  - `flow.id`/`flow.name` describes the flow.
   - `now.iso`, `now.date`, `now.time`, `now.year`, `now.month`,
-    `now.day`, `now.weekday`, `now.unix` und `now.de` liefern die
-    aktuelle Zeit.
-- **Filter:** `upper`, `lower`, `trim`, `text` (HTML entfernen),
-  `slug`, `json`, `length`, `first`, `last`, `join:", "`,
-  `truncate:120`, `default:"–"`, `urlencode`, `number`.
-- Besteht ein Parameter aus genau einem Ausdruck, wird der Rohwert
-  übergeben (Liste, Objekt, Zahl). Das ist z. B. für `for_each` nötig.
-- In JSON-Parametern (`*_json`, HTTP-`body`) werden Texte
-  JSON-sicher escaped. Eingesetzte Werte können also das JSON nicht
-  brechen.
-- In `recipients` ergibt ein Platzhalter genau einen Empfänger, auch
-  wenn der Wert Kommas oder Zeilenumbrüche enthält. Für mehrere
-  Empfänger aus einer Liste braucht es den Filter `join`:
-  `{{ vars.empfaenger | join:", " }}`.
-- In `headers` bleibt ein eingesetzter Wert in seiner Zeile.
+    `now.day`, `now.weekday`, `now.unix` and `now.de` provide the
+    Current time.
+- **Filters:** `upper`, `lower`, `trim`, `text` (remove HTML), `slug`, `json`, `length`, `first`, `last`, `join:", "`, `truncate:120`, `default:"–"`, `urlencode`, `number`.
+- If a parameter consists of exactly one expression, the raw value is passed (list, object, number). `for_each` necessary.
+- In JSON parameters (`*_json`, HTTP-`body`) texts are escaped JSON safely, so values used cannot break the JSON.
+- In `recipients` If the value contains commas or line breaks, a wildcard gives exactly one receiver. `join`: `{{ vars.empfaenger | join:", " }}`.
+- In `headers`, an inserted value remains in its row.
 
-## Ausführung, Fehler, Protokoll
+## Execution, errors and logs
 
-- **Fehlerpfad:** Wirft ein Knoten einen Fehler, gilt diese Reihenfolge:
-  1. Ist der `error`-Ausgang verbunden, läuft der Fluss dort weiter
-     (`nodes.<id>.error` enthält die Meldung).
-  2. Sonst, wenn „Bei Fehler weitermachen“ aktiv ist, läuft er über
-     `main` weiter.
-  3. Sonst endet der Lauf mit Fehler.
-- Deaktivierte Knoten werden übersprungen. Der Fluss läuft über ihren
-  ersten Ausgang weiter (`main`, bei Wenn/Dann `true`).
-- **Grenzen pro Lauf:** 500 ausgeführte Knoten, 200 Schleifenelemente,
-  5 Minuten Laufzeit. Pro Flow: 60 Knoten, 150 Verbindungen,
-  keine Zyklen.
-- **Grenze für Daten:** Ein Ausdruck ergibt höchstens 1 MiB, alle
-  gespeicherten Werte eines Laufs zusammen höchstens 32 MiB. Darüber
-  endet der Knoten mit einem Fehler.
-- **Protokoll:** Jeder Lauf landet in `ai_flow_runs` mit Modus
-  (`manual` für Test und „Jetzt ausführen“, `schedule`, `event`,
-  `webhook`), Status, Meldung, Auslöser-Daten (Tests mit
-  `trigger.test = true`) und allen Schritten (Ausgaben gekürzt auf 8 KB). Die
-  letzten 100 Läufe pro Flow bleiben erhalten.
-- **Webhook-Antwort:** `{flow, run_id, status, message, response}`.
-  `response` ist `vars.response`, wenn ein Knoten sie gesetzt hat. Bei
-  Fehler antwortet der Webhook mit HTTP 422.
+- **Error path:** If a node throws an error, this order applies:
+  1. If the `error` output is connected, the flow continues there (`nodes.<id>.error` contains the message).
+  2. Otherwise, if “Continue with error” is active, it continues over `main`.
+  3. Otherwise, the run ends with mistakes.
+- Deactivated nodes are skipped and the flow continues via their first output (`main`, at If/Then `true`).
+- **Limits per run:** 500 nodes running, 200 loop elements, 5 minutes running time. Per flow: 60 nodes, 150 connections, no cycles.
+- **Limit for data:** An expression gives a maximum of 1 MiB, all stored values of a run together a maximum of 32 MiB. Above that, the node ends with an error.
+- **Run history.** `ai_flow_runs` stores the mode (`manual`, `schedule`, `event` or `webhook`), status, message, trigger data and individual steps. Tests set `trigger.test = true`. Step output is truncated to 8 KB. The last 100 runs are retained per flow.
+- **Webhook response.** The response contains `{flow, run_id, status, message, response}`. A node can set `vars.response`. Failed runs return HTTP 422.
 
-## Sicherheit
+## Security
 
-- **Rechte:** Jeder Flow hat einen Besitzer, nämlich den Nutzer, der
-  ihn zuletzt gespeichert hat.
-  - Zeitplan-, Ereignis- und Webhook-Läufe arbeiten mit dessen
-    **aktuellen** Rechten (`Host.UserAccess`). Ist der Besitzer
-    deaktiviert oder fehlt ihm `ai.automations`, startet der Lauf nicht.
-  - Nur der Besitzer und Administratoren sehen, starten, ändern und
-    löschen einen Flow. Für alle anderen gibt es ihn nicht (404), auch
-    nicht mit `ai.manage`.
-  - Ereignis-Läufe sehen nur Elemente, die der Besitzer lesen darf.
-    Daten von Ereignissen ohne Element (z. B. `form.submitted`) bekommt
-    nur ein Flow, dessen Besitzer `events.view` hat oder Administrator
-    ist.
-  - `mail.send` verschickt nur E-Mail-Dokumente, die der Besitzer lesen
-    darf.
-  - Test und „Jetzt ausführen“ nutzen die Rechte des klickenden
-    Nutzers.
-  - Ein Flow kann also nie mehr, als sein Besitzer darf.
-- **Endlosschleifen:**
-  - Ein Flow löst sich nie selbst aus.
-  - Änderungen durch andere Flows lösen nur aus, wenn „Auch auf
-    Änderungen anderer Automatisierungen reagieren“ aktiv ist.
-  - Ketten enden nach Tiefe 3.
-- **Geschützte Bereiche:** Typen und Parameter, die Benutzer, Rollen,
-  Rechte, Passwörter, Tokens, Einstellungen oder Plugins betreffen,
-  lehnt die Validierung ab.
-- **HTTP-Knoten:**
-  - Nur `http(s)`, Methoden-Allowlist, 20 s Timeout, max. 5
-    Weiterleitungen, Antwort max. 256 KB.
-  - Interne Ziele (Loopback, private Netze, CGNAT, Link-Local, Metadaten)
-    werden **beim Verbindungsaufbau** anhand der aufgelösten IP
-    blockiert. Das gilt auch gegen DNS-Rebinding.
-  - „Interne Ziele erlauben“ wirkt nur für Administratoren.
-- **Webhook:** nur `POST`, Token mit mindestens 32 Zeichen, Vergleich
-  in konstanter Zeit, Body max. 256 KB. Jedes Token gehört zu genau
-  einem Flow; eine Kopie bekommt ein neues.
-- Alle Admin-Endpunkte liegen hinter dem Plugin-Guard (Session, CSRF,
-  `ai.manage`).
+The last user to save a flow becomes its owner. Only the owner and administrators can view, run, change or delete it. Other users receive 404, even if they have `ai.manage`.
 
-## Vorlagen
+- Scheduled, event and webhook runs resolve the owner's current permissions through `Host.UserAccess`. Disabled owners and owners without automation access cannot start background runs.
+- Tests and **Run now** use the permissions of the person clicking the button.
+- Element events require read access to that element. Events without an element, such as `form.submitted`, require `events.view` or administrator access.
+- `mail.send` requires read access to the email document.
+- Studio endpoints require an authenticated session and the applicable AI permission. Write requests also require CSRF validation. See [permissions](permissions.md).
 
-| Vorlage | Ablauf |
+A flow cannot trigger itself. Changes from another flow only trigger a run when explicitly enabled. Chains stop at depth three. Validation rejects operations on users, roles, permissions, credentials, settings and plugins.
+
+HTTP nodes support HTTP and HTTPS with an allowlist of methods, a 20-second timeout, up to five redirects and a 256 KB response limit. The client checks the resolved IP at connection time and blocks internal destinations by default. Only administrators can allow internal destinations.
+
+Webhooks accept POST requests up to 256 KB. Each flow has a unique token of at least 32 characters. The service compares tokens in constant time and assigns a new token when copying a flow.
+
+## Templates
+
+| Submission | Expiry |
 |---|---|
-| Leer | nur Manuell-Auslöser |
-| SEO-Titel bei Veröffentlichung | Seite veröffentlicht → KI-Titel → SEO-Titel setzen |
-| KI-Zusammenfassung für neue Objekte | Objekt angelegt → zusammenfassen → Feld setzen |
-| Wöchentliche Website-Prüfung | Montag 07:00 → Prüfung → bei Befunden E-Mail |
-| Webhook → Objekt anlegen | Webhook → KI extrahiert Felder → Objekt anlegen → Antwort |
-| Preis-Wächter | Feld `price` geändert → Chat-Webhook |
-| Anfragen klassifizieren | neues Objekt → KI-Kategorie → Weiche → Feld/Benachrichtigung |
-| Tägliche Zusammenfassung | täglich → neue Objekte der letzten 24 h → KI-Digest → E-Mail |
+| Empty | Manual triggers only |
+| SEO titles when published | Page Published → AI Title → Set SEO Titles |
+| AI Summary for New Objects | Object created → summarize → Set field |
+| Weekly website check | Monday 07:00 → Examination → E-mail for findings |
+| Webhook → Creating an object | Webhook → AI extracts fields → Create an object → Answer |
+| Price guardians | Field `price` changed → Chat webhook |
+| Classify requests | new object → AI category → switches → field / notification |
+| Daily summary | daily → new objects of the last 24 h → AI-Digest → Email |
 
-## Kompatibilität
+## Compatibility
 
-Flows aus der ersten Version (Auslöser + Schrittliste) werden beim
-Laden automatisch in Graphen umgewandelt:
+Flows from the first version (trigger + step list) are automatically converted to graphs when loaded:
 
 - `manual` → `trigger.manual`
 - `schedule` → `trigger.schedule`
 - `new_object` → `trigger.element` (`create`)
 - `document_published` → `trigger.element` (`publish`)
 
-Schritte werden zu einer Kette. Mit dem nächsten Speichern liegen sie
-im neuen Format vor.
+Steps become a chain, and the next time you save them, they're in a new format.
 
-## API (hinter dem Plugin-Guard)
+## API (behind the plugin guard)
 
-| Methode | Pfad | Zweck |
+| Methodology | Path | Purpose |
 |---|---|---|
-| GET | `…/automations/catalog` | Knoten, Klassen, Sprachen, Vorlagen, Webhook-Basis |
-| GET | `…/automations/list` | Flows mit Status |
-| GET | `…/automations/{id}` | ein Flow |
-| GET | `…/automations/{id}/runs` | letzte Läufe |
-| POST | `…/automations/save` | anlegen/ändern; unvollständig = pausierter Entwurf mit `issue`, `422` bei `enabled: true` |
-| POST | `…/automations/run` | ungespeicherten Graphen testen |
-| POST | `…/automations/{id}/run` | gespeicherten Flow ausführen (`payload` oder `element`) |
-| POST | `…/automations/{id}/enable` · `/delete` · `/duplicate` | Verwaltung |
-| POST | `…/automations/ai-draft` | KI-Entwurf aus Beschreibung |
-| POST | `/b/ai/webhook/{token}` | öffentlicher Webhook-Auslöser |
+| GET | `…/automations/catalog` | Nodes, classes, languages, templates, webhook base |
+| GET | `…/automations/list` | Flows with status |
+| GET | `…/automations/{id}` | A flow |
+| GET | `…/automations/{id}/runs` | Final runs |
+| POST | `…/automations/save` | Create/change; incomplete = paused draft with `issue`, `422` at `enabled: true` |
+| POST | `…/automations/run` | Testing unstored graphs |
+| POST | `…/automations/{id}/run` | execute stored flow (`payload` or `element`) |
+| POST | `…/automations/{id}/enable` · `/delete` · `/duplicate` | Administration |
+| POST | `…/automations/ai-draft` | Draft AI from Description |
+| POST | `/b/ai/webhook/{token}` | Public Webhook Triggers |

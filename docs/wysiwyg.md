@@ -1,38 +1,24 @@
-# WYSIWYG-Erweiterung (Bundle-Integration)
+# WYSIWYG extension (bundle integration)
 
-Die KI-Aktionen im Rich-Text-Editor werden vollständig über die
-deklarative Integration des Core (`tonkago.Integration`) bereitgestellt
-— das Bundle ändert weder Core noch Studio.
+The AI actions in the rich text editor are fully deployed via the declarative integration of the Core (`tonkago.Integration`) — the bundle does not change Core or Studio.
 
-## Aktionen
+## Actions
 
-| Button | Endpunkt | Wirkung |
+| Button | Endpoint | Effects |
 |---|---|---|
-| Umschreiben | `POST /admin/plugins/ai/actions/rewrite` | Gleicher Sinn, bessere Form |
-| Korrigieren | `POST /admin/plugins/ai/actions/correct` | Rechtschreibung/Grammatik |
-| Kürzen | `POST /admin/plugins/ai/actions/shorten` | Deutlich kürzer, Kernaussagen bleiben |
-| Erweitern | `POST /admin/plugins/ai/actions/expand` | Sinnvoll ergänzen |
-| Text generieren | `POST /admin/plugins/ai/actions/generate` | Neuer Text aus Prompt (Markierung = Anweisung) |
+| Rewriting | `POST /admin/plugins/ai/actions/rewrite` | Same sense, better form |
+| Corrections | `POST /admin/plugins/ai/actions/correct` | Spelling/grammar |
+| Abbreviations | `POST /admin/plugins/ai/actions/shorten` | Significantly shorter, core statements remain |
+| Extension | `POST /admin/plugins/ai/actions/expand` | Meaningful complement |
+| Generate text | `POST /admin/plugins/ai/actions/generate` | New text from prompt (marking = instruction) |
 
-## Vertrag
+## Contract
 
-- Der Studio-Editor sendet `POST {text, selection, field}` an den
-  Endpunkt. `selection` (Markierung) hat Vorrang vor dem Feldtext.
-- Die Antwort ist `{text: "<replaced HTML>"}` — der Core sanitisiert
-  die Rückgabe serverseitig (Allowlist), Skripte/`javascript:`-URLs
-  werden entfernt. Das Bundle muss trotzdem nie Skripte liefern.
-- Alle Aufrufe laufen same-origin mit Session-Cookie und
-  `X-CSRF-Token` (aus `/auth/me`) hinter der Plugin-Guard
-  (`ai.manage`).
-- Ohne konfigurierten Anbieter antwortet der Endpunkt mit einer
-  klaren Fehlermeldung als Toast, statt zu hängen (Timeouts 45/50 s).
+- The studio editor sends `POST {text, selection, field}` to the endpoint. `selection` (tag) takes precedence over the field text.
+- The answer is `{text: "<replaced HTML>"}` — the core sanitizes the return on the server side (allowlist), scripts/`javascript:` URLs are removed, but the bundle never has to deliver scripts.
+- All calls run same-origin with session cookie and `X-CSRF-Token` (from `/auth/me`) behind the plugin guard (`ai.manage`).
+- Without a configured provider, the endpoint responds with a clear error message as a toast instead of hanging (timeouts 45/50 s).
 
-## Registrierung
+## Registration
 
-Die Buttons deklariert `Integration()` in `integration.go`
-(`WysiwygActions`). Der Host generiert daraus das Studio-Modul
-(`/admin/plugins/ai/integration-module.js`) und bindet die Aktionen
-in die gemeinsame Rich-Text-Leiste von Dokument- und Objekt-Editor
-ein. Dieselbe Deklaration liefert auch die Baum-Kontextmenüs
-(„Seite/Objekt mit KI übersetzen/prüfen") und die Editor-Aktionen in
-den Fußleisten — alles bleibt im Bundle.
+The buttons declare `Integration()` in `integration.go` (`WysiwygActions`). The host generates the Studio module (`/admin/plugins/ai/integration-module.js`) from it and integrates the actions into the shared rich text bar of the document and object editor. The same declaration also provides the tree context menus (“Translate/Check page/object with AI”) and the editor actions in the footbars — everything remains in the bundle.

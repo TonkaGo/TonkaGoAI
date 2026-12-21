@@ -1,57 +1,57 @@
-# Seitenprüfung
+# Page check
 
-Unter KI → Seitenprüfung prüft das Bundle alle Dokumente, die der
-Benutzer sehen darf. Recht: `ai.check`.
+Under AI → Page check the bundle checks all documents that the user may
+view. Right: `ai.check`. The page itself is in German; the German labels are
+quoted here with their meaning in brackets.
 
-## Befunde
+## Findings
 
-| Code | Schwere | Ergänzbar |
+| Code | Severity | Can be filled in |
 |---|---|---|
-| `seo_title_missing` | Warnung | ja: SEO-Titel (höchstens 70 Zeichen) |
-| `seo_description_missing` | Hinweis | ja: SEO-Beschreibung (höchstens 160 Zeichen) |
-| `image_alt_missing` | Hinweis | ja: Alt-Text des Bild-Editables |
-| `empty_editable` | Warnung | ja: Text des Editables |
-| `translation_missing` | Hinweis | nein; nur wenn mehrere Sprachen aktiv sind |
-| `dead_link_target`, `dead_internal_link`, `broken_image` | Fehler | nein |
-| `unpublished`, `multiple_h1` | Hinweis | nein |
+| `seo_title_missing` | warning | yes: SEO title (at most 70 characters) |
+| `seo_description_missing` | hint | yes: SEO description (at most 160 characters) |
+| `image_alt_missing` | hint | yes: alt text of the image editable (at most 250 characters) |
+| `empty_editable` | warning | yes: text of the editable (at most 5000 characters) |
+| `translation_missing` | hint | no; only if several languages are active |
+| `dead_link_target`, `dead_internal_link`, `broken_image` | error | no |
+| `unpublished`, `multiple_h1` | hint | no |
 
-Bedienung:
+How to use it:
 
-- **Öffnen:** Ein Klick auf die Seite oder auf „Öffnen“ öffnet sie als
-  Tab im Studio (iframe-Bridge `open`). Außerhalb des Studios führt der
-  Link auf `/admin/documents/<id>`.
-- **Filter:** alle Befunde, nur ergänzbare, nur Fehler, oder Fehler und
-  Warnungen.
+- **Open:** a click on the page or on "Öffnen" (open) opens it as a tab in
+  the studio (iframe bridge `open`). Outside the studio the link leads to
+  `/admin/documents/<id>`.
+- **Filter:** all findings, only those that can be filled in, only errors,
+  or errors and warnings.
 
-## Ergänzen in allen Sprachen
+## Filling in all languages
 
-„Ergänzen“ zeigt das Feld für jede verknüpfte Sprachversion der Seite
-(Übersetzungsgruppe). Versionen ohne dieses Editable sind gesperrt.
+"Ergänzen" (fill in) shows the field for every linked language version of
+the page (translation group). Versions without this editable are locked.
 
-- **Selbst ausfüllen**, oder **Mit KI vorschlagen**. Dafür braucht man
-  zusätzlich `ai.content`, und es zählt als Verbrauch „Inhalte“.
-  - Die KI schreibt pro Sprache aus dem Seiteninhalt; beim Alt-Text
-    kommen Dateiname und Pfad des Bildes dazu.
-  - Vorschläge landen nur in den Feldern. Gespeichert wird erst mit
-    „Speichern“.
-- **SEO-Titel und SEO-Beschreibung** werden direkt in den
-  Dokumenteinstellungen gespeichert, genau wie in den
-  Studio-Einstellungen. Auf veröffentlichten Seiten gelten sie sofort;
-  dafür ist das Veröffentlichen-Recht nötig.
-  - Es ändert sich nur das eine Feld (`bundle.DocumentSettingsHost`).
-- **Alt-Text und Text** werden als Entwurf gespeichert. Veröffentlicht
-  wird im Seiteneditor.
-- **Rechte:** Jede Änderung läuft über den Core-Host mit den Rechten
-  des Benutzers. Werte für Dokumente außerhalb der Übersetzungsgruppe
-  werden abgelehnt.
+- **Fill in yourself**, or use **Mit KI vorschlagen** (suggest with AI).
+  This also needs `ai.content` and counts as usage of "content".
+  - The AI writes for each language from the content of the page; for the
+    alt text it also gets the file name and the path of the image.
+  - Suggestions only go into the fields. They are saved with "Speichern"
+    (save).
+- **SEO title and SEO description** are saved directly in the document
+  settings, exactly as in the studio settings. On published pages they apply
+  at once; this needs the publish right.
+  - Only this one field changes (`bundle.DocumentSettingsHost`).
+- **Alt text and text** are saved as a draft. Publish in the page editor.
+- **Rights:** every change goes through the core host with the rights of the
+  user. Values for documents outside the translation group are refused.
 
 ## API
 
-Alle Aufrufe sind POST mit `{document_id, fix, field}`.
+All calls are POST. Except for `run`, the body is
+`{document_id, fix, field}`. `fix` is `seo_title`, `seo_description`,
+`image_alt` or `text`; `field` names the editable.
 
-| Pfad | Zweck |
+| Path | Purpose |
 |---|---|
-| `/admin/plugins/ai/checks/run` | Bericht `{scanned, findings:[{path, severity, code, message, document_id, language, fix, field}]}` |
-| `/admin/plugins/ai/checks/versions` | Sprachversionen mit aktuellem Wert, `max_length`, `can_suggest` |
-| `/admin/plugins/ai/checks/suggest` | KI-Vorschläge `{suggestions: {document_id: text}}`; speichert nichts |
-| `/admin/plugins/ai/checks/apply` | `values:[{document_id, value}]` speichern |
+| `/admin/plugins/ai/checks/run` | report `{scanned, findings:[{path, severity, code, message, document_id, language, fix, field}]}` |
+| `/admin/plugins/ai/checks/versions` | language versions with the current value, `max_length`, `can_suggest` |
+| `/admin/plugins/ai/checks/suggest` | AI suggestions `{suggestions: {document_id: text}}`; saves nothing |
+| `/admin/plugins/ai/checks/apply` | save `values:[{document_id, value}]` |

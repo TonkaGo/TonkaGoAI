@@ -1,141 +1,129 @@
-# TonkaGoAI - Nächste Schritte
+# TonkaGoAI planning history
 
-## ⚠️ Anti-Endlosschleifen-Regeln (verbindlich für alle Agenten)
+This file records the original plan. The [feature list](README.md#features) tracks the current implementation, including the provider UI, text tools, page checks and automations.
 
-Am 2026-12-12 geriet die TonkaGoAI-Sitzung in eine Endlosschleife: Turn 15 =
-3008 Tool-Aufrufe, Turn 17 = 624 Aufrufe (535 verschiedene `wsl bash -c "grep/sed ..."`-Befehle
-zur Signatur-Verifikation im TonkaGo-Core), ohne sichtbaren Fortschritt.
-Ursachen: (1) Signaturen einzeln per Shell-`grep` statt einmalig per grep/view-Tool
-gesucht, (2) leere Treffer (`grep` Exit 1) wurden endlos umformuliert statt die Suche
-aufzugeben, (3) riesiger Sammelauftrag (alle 7 Punkte + Test + Commit + PC-Standby)
-ohne Zwischenstopp, (4) bei Turn 12 zusätzlich `powershell`/`read_powershell`/`stop_powershell`
-im Kreis, weil Befehle nicht terminierten.
+## Rules for avoiding repeated failed attempts
 
-Regeln:
+On 2026-12-12, the TonkaGoAI session went into an endless loop: Turn 15 = 3008 tool calls, Turn 17 = 624 calls (535 different `wsl bash -c "grep/sed ..."` commands for signature verification in the TonkaGo core), with no visible progress. Causes: (1) searching for signatures individually via Shell-`grep` instead of one-time per grep/view tool, (2) empty hits (`grep` Exit 1) were reworded endlessly instead of abandoning the search, (3) huge collection order (all 7 points + test + commit + PC standby) without stopping, (4) at Turn 12 additional `powershell`/`read_powershell`/`stop_powershell` in the circle because commands did not terminate.
 
-1. **2-Versuche-Regel:** Gleichen Befehl maximal 2× ausführen. Beim zweiten Fehlschlag
-   Methode wechseln oder kurz melden – nie denselben Befehl weiter umformulieren.
-2. **Keine Shell-grep-Ketten:** Core-Signaturen mit dem grep-/view-Tool suchen
-   (UNC-Pfad `\\wsl.localhost\Ubuntu\var\www\tonkago\...`), nicht per
-   `wsl bash -c "grep ... | grep -v ..."`. Pro Fragestellung eine Suche, Ergebnis notieren.
-3. **Keine Wiederholungen:** Dieselbe Datei nicht zweimal mit gleichem `view_range`
-   lesen; grosse Dateien gezielt suchen statt seitenweise zu lesen.
-4. **Hängende Befehle:** PowerShell-Befehl >30 s ohne Ausgabe → einmal
-   `stop_powershell`, danach anderer Weg. Max. 3× `read_powershell` pro Befehl, dann abbrechen.
-5. **Kleine Scheiben:** Pro Arbeitsauftrag genau ein TODO-Punkt, danach Ergebnis melden
-   und auf Freigabe warten. Keine Sammelaufträge über mehrere Punkte.
-6. **PC-Standby:** Nur ausführen, wenn explizit in diesem Auftrag verlangt UND
-   alle Tests grün UND committed. Im Zweifel nicht standby.
+Rules:
 
-## Bereits umgesetzt ✅
+1. **2 Try Rule:** Run the same command at a maximum of 2x. Change method or report briefly on the second failure – never reword the same command further.
+2. **No shell-grep chains:** Search core signatures with the grep/view tool (UNC path) `\\wsl.localhost\Ubuntu\var\www\tonkago\...`, not per `wsl bash -c "grep ... | grep -v ..."`One search for each question, note the result.
+3. **No repetitions:** Don’t read the same file twice with the same `view_range`; search large files instead of reading pages by page.
+4. **Hanging commands:** PowerShell command >30 s without output → once `stop_powershell`, then another way. max. 3×`read_powershell` per command, then cancel.
+5. **Small slices:** Exactly one TODO point per work order, then report the result and wait for approval.
+6. **PC Standby:** Only run if explicitly requested in this order AND all tests green AND committed.
 
-### Provider-System
-- [x] Provider-Registry mit Task-basiertem Routing (`provider/provider.go`)
-- [x] HTTP-Client für OpenAI-kompatible und Anthropic-APIs (`provider/client.go`)
-- [x] Lokale Modelle unterstützt (Colibri/Ollama via OpenAI-kompatible API)
-- [x] Unit-Tests für Registry und Client
-- [x] Live-Test mit Colibri (COLIBRI_LIVE=1 gated)
+## Already implemented ✅
 
-### Bundle-Scaffold
-- [x] Manifest mit Navigation, Routen, Permissions
-- [x] Admin-Handler mit Basis-Routen
-- [x] Studio-Modul (TypeScript)
-- [x] Admin-Templates (HTML)
-- [x] GitHub-Repo erstellt (privat): https://github.com/TonkaGo/TonkaGoAI
+### Provider system
+- [x] Provider registry with task-based routing (`provider/provider.go`)
+- [x] HTTP client for OpenAI-compatible and Anthropic APIs (`provider/client.go`)
+- [x] Local models supported (Colibri/Ollama via OpenAI-compatible API)
+- [x] Unit tests for registry and client
+- [x] Live test with Colibri (COLIBRI_LIVE=1 gated)
 
-## Geplante Features 🚧
+### Bundle scaffold
+- [x] Manifesto with navigation, routes, permissions
+- [x] Admin handlers with basic routes
+- [x] Studio module (TypeScript)
+- [x] Admin Templates (HTML)
+- [x] GitHub repo created (private): https://github.com/TonkaGo/TonkaGoAI
 
-### 1. Provider-Konfiguration UI
-- [x] Admin-Seite zum Konfigurieren von Providern
-- [x] Task-Zuweisung pro Provider (translate, generate, check, automate, rewrite)
-- [x] Prioritäten und Deaktivierung
-- [x] API-Keys sicher speichern (Environment oder verschlüsselte DB)
-- [x] Verbindungstest pro Provider
-- [x] Offene Schnittstelle: Presets für 18 Anbieter, erweiterte Optionen (Pfade, Auth-Header, Query, Header, max_completion_tokens, Temperatur)
-- [x] Modell-Liste vom Anbieter laden, Test des ungespeicherten Dialogs, Key bleibt bei leerem Feld/Umbenennung
-- [x] Fallback-Kette: bei Fehler automatisch nächster Anbieter
-- [ ] Verbrauch/Kosten pro Anbieter und Aufgabe protokollieren (Tokens aus `usage`)
-- [ ] Streaming-Antworten für lange Generierungen
-- [ ] Embeddings-Anbieter (semantische Suche/RAG über Inhalte)
+## Original feature plan 🚧
 
-### 2. Auto-Übersetzung von Seiten
-- [x] Dokument-Translation-API nutzen (bereits im Core vorhanden)
-- [x] Batch-Übersetzung: ganzer Seitenbaum (z.B. DE → EN)
-- [x] Parallelen Seitenbaum anlegen mit übersetzten Inhalten
-- [x] Editables übersetzen (Text, WYSIWYG) via /actions/translate-page; Brick-Felder folgen
-- [x] Übersetzungs-Status anzeigen (übersetzt/unübersetzt/veraltet) — /translate/status + Tabelle auf der Übersetzungs-Seite
+### Provider configuration UI
+- [x] Admin page for configuring providers
+- [x] Task assignment per provider (translate, generate, check, automate, rewrite)
+- [x] Priorities and deactivation
+- [x] Securely store API keys (environment or encrypted DB)
+- [x] Connection test per provider
+- [x] Open interface: presets for 18 providers, advanced options (paths, auth header, query, header, max_completion_tokens, temperature)
+- [x] Load model list from provider, test the unstored dialog, key remains with empty field / renaming
+- [x] Fallback chain: automatically next provider in case of error
+- [ ] Log consumption/costs per provider and task (tokens from `usage`)
+- [ ] Streaming Answers for Long Generations
+- [ ] Embeddings providers (semantic search/RAG via content)
 
-### 3. Text-Generierung
-- [x] Text aus Stichwörtern generieren
-- [x] Seiten-Inhalt generieren (Title, Description, Body)
-- [x] Brick-Inhalte generieren (Headline, Text) — Typ brick in generate_api
-- [x] Template-Vorschläge mit KI erstellen — Generierungstyp `template` (JSON-Strukturvorschlag, nur beratend)
+### Auto-translation from pages
+- [x] Use document translation API (already available in the core)
+- [x] Batch translation: whole side tree (z.B. DE → EN)
+- [x] Create Parallel Page Tree with Translated Content
+- [x] Translate Editables (text, WYSIWYG) via /actions/translate-page; Brick fields follow
+- [x] Show translation status (translated/untranslated/outdated) — /translate/status + table on the translation page
 
-### 4. WYSIWYG-Erweiterung
-- [x] Toolbar-Buttons im Rich-Text-Editor via Integration WysiwygActions
-- [x] Aktionen: Korrigieren, Umschreiben, Kürzen, Erweitern (/actions/rewrite|correct|shorten|expand)
-- [x] Text-Generation aus Prompt im Editor — WYSIWYG-Aktion `generate` (/actions/generate)
-- [x] Integration über tonkago.Integration (deklarativ, kein Studio-Eingriff)
+### 3. text generation
+- [x] Generate text from keywords
+- [x] Generate page content (title, description, body)
+- [x] Generate Brick content (headline, text) — type brick in generate_api
+- [x] Create Template Proposals with AI — Generation type `template` (JSON Structure Proposal, Consultative only)
 
-### 5. Automatisierungen (n8n-Style)
-- [x] Trigger: Zeitplan, neues Objekt (Klasse), Seite veröffentlicht, manuell (Worker-Polling)
-- [x] Workflow-Engine: Trigger → Schritt-Kette (ai_text, site_check, mail, translate_object)
-- [x] Beispiel: neuer Objekt-Trigger + mail-Schritt
-- [x] Beispiel: Neue Seite → automatisch übersetzen — Trigger `document_published` + Schritt `translate_page`
-- [x] Visueller Workflow-Editor: n8n-artiges Canvas im Bundle (/automations)
-- [x] v2: Knoten-Graph mit Verzweigungen, Fehlerpfaden, Schleifen, Weiche, Variablen, Ausdrücken mit Filtern
-- [x] v2: Element-Ereignisse über Core-Hooks (create/save/publish/unpublish/delete/move/rename, Feld-Wächter), Webhook, Zeitplan täglich/wöchentlich
-- [x] v2: Objekte/Seiten anlegen, ändern, veröffentlichen, löschen; KI-Knoten (Text, Zusammenfassen, Klassifizieren, Extrahieren, Übersetzen); HTTP-Knoten mit SSRF-Schutz
-- [x] v2: Editor mit Drag & Drop, Zoom, Schnellsuche, Undo/Redo, Variablen-Auswahl, Testlauf, Lauf-Protokoll, Vorlagen, KI-Entwurf, Export/Import
-- [ ] Freigabe-Knoten (Human-in-the-loop: Lauf pausiert bis zur Bestätigung im Studio)
-- [ ] Lange Wartezeiten (Stunden/Tage) mit Fortsetzung aus der DB
-- [ ] Asset-Knoten (Alt-Text per KI) – braucht `Host.UpdateAsset` im Core
-- [ ] Flow-Versionen mit Vergleich/Wiederherstellen
-- [ ] Rate-Limit pro Flow, Unter-Flows (ein Flow ruft einen anderen auf)
+### WYSIWYG extension
+- [x] Toolbar buttons in the rich text editor via integration WysiwygActions
+- [x] Actions: correct, rewrite, shorten, extend (/actions/rewrite|correct|shorten|expand)
+- [x] Text generation from prompt in the editor — WYSIWYG action `generate` (/actions/generate)
+- [x] Integration via tonkago.Integration (declarative, no studio intervention)
 
-### 6. Website-Fehlerprüfung
-- [x] Tote interne Links finden (/_tonkago/document/…, Link-Dokumente)
-- [x] Broken Images erkennen — Bild-Editables mit fehlendem/gelöschtem Asset
-- [x] SEO-Probleme melden (seo_title/seo_description fehlen, leere Editables)
-- [x] Barrierefreiheits-Checks — fehlender Alt-Text auf Bild-Editables, mehrere H1
-- [ ] Lighthouse-Integration — optional/offen
+### Automation (n8n-Style)
+- [x] Trigger: schedule, new object (class), page published, manual (worker polling)
+- [x] Workflow engine: Trigger → step chain (ai_text, site_check, mail, translate_object)
+- [x] Example: new object trigger + mail step
+- [x] Example: New page → translate automatically — Trigger `document_published` + Step `translate_page`
+- [x] Visual workflow editor: n8n-like canvas in the bundle (/automations)
+- [x] v2: Node graph with branches, error paths, loops, switches, variables, expressions with filters
+- [x] v2: element events over core hooks (create/save/publish/unpublish/delete/move/rename, field guard), webhook, schedule daily/weekly
+- [x] v2: Create, modify, publish, delete objects/pages; AI nodes (text, summarize, classify, extract, translate); HTTP nodes with SSRF protection
+- [x] v2: Editor with drag & drop, zoom, quick search, undo/redo, variable selection, test run, run protocol, templates, AI design, export/import
+- [ ] Release node (Human-in-the-loop: run pauses until confirmed in the studio)
+- [ ] Long waiting times (hours/days) with continuation from the DB
+- [ ] Asset node (old text via AI) – needs `Host.UpdateAsset` in the core
+- [ ] Flow versions with comparison/restore
+- [ ] Rate limit per flow, sub-flows (one flow calls another)
 
-### 7. Navigation-Integration
-- [x] Separate Menüeinträge für KI-Funktionen
-- [x] Editor-Aktionen im Dokument-/Objekt-Editor via Integration (EditorActions)
-- [x] Kontextmenü-Einträge in Dokument/Asset/Objekt-Bäumen (via SDK registerContextMenu)
+### Website error checking
+- [x] Find dead internal links (/_tonkago/document/..., link documents)
+- [x] Recognize Broken Images — Image Editables with Missing/Deleted Asset
+- [x] Report SEO problems (seo_title/seo_description missing, empty editables)
+- [x] Accessibility checks — missing alt text on image editables, multiple H1
+- [ ] Lighthouse integration — optional/open
 
-## Technische Schulden 🔧
+### 7. Navigation integration
+- [x] Separate menu entries for AI functions
+- [x] Editor actions in the document/object editor via integration (EditorActions)
+- [x] Context menu entries in document/asset/object trees (via SDK registerContextMenu)
 
-- [x] Config-Persistenz: Provider-Configs in DB oder File speichern
-- [x] Secret-Management: API-Keys AES-GCM-verschlüsselt (`TONKAGO_AI_SECRET_KEY`, `enc:v1:`)
-- [x] Rate-Limiting: Pro-Provider Token-Bucket (`TONKAGO_AI_RATE_PER_MINUTE`)
-- [x] Error-Handling: Klare Timeout-/Fehlermeldungen, 45s/50s-Grenzen
-- [x] Caching: Übersetzungen in `ai_translation_cache` (SHA-256)
-- [ ] Queue: Langlaufende Tasks in Background-Queue (Worker-Polling für Automations vorhanden)
+## Technical debts 🔧
 
-## Doku 📚
+- [x] Config persistence: Store provider configs in DB or file
+- [x] Secret management: API keys AES-GCM encrypted (`TONKAGO_AI_SECRET_KEY`, `enc:v1:`)
+- [x] Rate Limiting: Pro-Provider Token-Bucket (`TONKAGO_AI_RATE_PER_MINUTE`)
+- [x] Error handling: Clear timeout/error messages, 45s/50s limits
+- [x] Caching: Translations in `ai_translation_cache` (SHA-256)
+- [ ] Queue: Cross-country tasks in background queue (worker polling available for automations)
 
-- [x] README.md um Feature-Beschreibungen erweitern
-- [x] docs/providers.md: Provider-Konfiguration erklären
-- [x] docs/automations.md: Workflow-Engine dokumentieren
-- [x] docs/wysiwyg.md: Editor-Integration erklären
+## Docu 📚
 
-## Core/Studio-Integration 🔗
+- [x] README.md Extended with Feature Descriptions
+- [x] docs/providers.md: Explain the provider configuration
+- [x] docs/automations.md: Document workflow engine
+- [x] docs/wysiwyg.md: Explain editor integration
 
-Folgende Core-Features werden genutzt (bereits verfügbar):
-- [x] Document-Translation-API (`/documents/{id}/translate`)
-- [x] Brick-Rendering (für Template-Generierung)
-- [x] Editable-System (für Text-Editables)
-- [x] Object-Store (für Shop-Bestellungen etc.)
-- [x] Email-Versand (für Benachrichtigungen)
-- [x] Studio-SDK: WYSIWYG-Toolbar via Integration WysiwygActions (umgesetzt)
-- [x] Workflow-Engine komplett im Bundle (eigene Tabelle ai_flows + Worker), kein Core-Eingriff
+## Core/Studio integration 🔗
 
-## Notizen 💡
+The following core features are used (already available):
+- [x] Document translation API (`/documents/{id}/translate`)
+- [x] Brick rendering (for template generation)
+- [x] Editable system (for text editing)
+- [x] Object Store (for shop orders, etc.)
+- [x] Email delivery (for notifications)
+- [x] Studio SDK: WYSIWYG toolbar via integration WysiwygActions (implemented)
+- [x] Workflow engine completely in the bundle (own table ai_flows + Worker), no core intervention
 
-- Provider-System ist bereits task-basiert: `translate`, `generate`, `check`, `automate`, `rewrite`, `default`
-- Colibri läuft lokal auf Port 8000 mit OpenAI-kompatibler API
-- Bundle folgt dem Muster von TonkaGoShop und TonkaGoNewsletter
-- Alle KI-Funktionen sollen über das Bundle laufen, nicht Core/Studio direkt ändern
-- Bei neuen Core-Interfaces: erst nachfragen, dann implementieren
+## Notes 🙂
+
+- Provider system is already task-based: `translate`, `generate`, `check`, `automate`, `rewrite`, `default`
+- Colibri runs locally on port 8000 with OpenAI-compatible API
+- Bundle follows the pattern of TonkaGoShop and TonkaGoNewsletter
+- All AI functions should run via the bundle, not change Core/Studio directly
+- For new core interfaces: first ask, then implement

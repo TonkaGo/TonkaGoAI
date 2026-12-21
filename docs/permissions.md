@@ -1,108 +1,77 @@
-# KI-Rechte, Verbrauch und Limits
+# AI Rights, Consumption and Limits
 
-## Rechte (Rollen & Rechte → Gruppe „KI“)
+## Rights (Roles & Rights → Group “AI”)
 
-Jede KI-Funktion hat ein eigenes Recht.
+Each AI function has its own right.
 
-- **Einzelne Personen:** eine Rolle mit den gewünschten KI-Rechten
-  anlegen und der Person zuweisen.
-- **Zugang zum Menü „KI“:** Schon ein einziges KI-Recht öffnet es. Jede
-  Person sieht nur die Bereiche, Knöpfe und Panels ihrer Rechte; das
-  Studio-Modul wird pro Benutzer erzeugt.
-- **Zweite Prüfung:** Jeder Endpunkt prüft sein Recht noch einmal selbst
-  (`permissions.go`). Ein neuer, nicht zugeordneter Endpunkt verlangt
-  `ai.manage`.
+- **Individual persons:** Create a role with the desired AI rights and assign it to the person.
+- **Access to the AI menu:** Already a single AI right opens it. Each person sees only the areas, buttons and panels of their rights; the Studio module is generated per user.
+- **Second check:** Each endpoint checks its right again (`permissions.go`). A new, unallocated endpoint requires `ai.manage`.
 
-| Recht | Erlaubt |
+| Legal basis | Permitted |
 |---|---|
-| `ai.manage` | Alle KI-Funktionen (schließt die übrigen Rechte ein) |
-| `ai.providers` | Anbieter, Modelle und API-Keys einrichten und testen |
-| `ai.translate` | Seiten, Objekte und Texte übersetzen |
-| `ai.content` | Texte umschreiben, kürzen, erweitern und generieren; Seiten mit Inhalten füllen. Kein Code |
-| `ai.check` | Seitenprüfung, Seiten und Objekte prüfen |
-| `ai.automations` | Automationen anlegen, bearbeiten und starten. Flows laufen mit den Rechten ihres Besitzers; verliert er das Recht, stoppen sie. Fremde Flows sehen nur Admins |
-| `ai.images` | KI-Werkzeug im Bild-Editor. Speichern braucht zusätzlich das Speichern-Recht auf das Asset |
-| `ai.image_import` | Externe Bilder im Seitenassistenten suchen oder laden und als Assets mit Copyright anlegen. Braucht zusätzlich Hochladen und Erstellen bei Assets |
-| `ai.code` | Layout, Seiten-Templates, Theme-CSS/JS und Bricks erzeugen lassen. Braucht zusätzlich `theme.files` |
+| `ai.manage` | All AI functions (includes other rights) |
+| `ai.providers` | Set up and test vendors, models and API keys |
+| `ai.translate` | Translating pages, objects and text |
+| `ai.content` | Rewrite, shorten, expand and generate text; fill pages with content. |
+| `ai.check` | Checking pages, pages and objects |
+| `ai.automations` | Create, edit and start automation. Flows run with the rights of their owner; if he loses the right, stop them. |
+| `ai.images` | AI tool in the image editor. Storage also requires the storage right to the asset |
+| `ai.image_import` | Search for or upload external images in the page assistant and create them as assets with copyright. |
+| `ai.code` | Create layout, page templates, theme CSS/JS and Bricks. `theme.files` |
 
-**Code oder nur Inhalt:** Wer nur `ai.content` hat, kann Inhalte
-bearbeiten, aber nie Dateien ändern. Code schreibt die KI nur mit
-`ai.code`.
+**Code or content only:** If you only have `ai.content`, you can edit content but never change files. Code writes the AI only with `ai.code`.
 
-### Code-Sperre
+### Code lock
 
-Unter KI → Verbrauch & Limits ist die Code-Sperre standardmäßig aktiv.
-Dann wirkt `ai.code` nur zusammen mit Admin-Rechten, auch bei
-`ai.manage`. Nur Admins schalten die Sperre um.
+Under AI → Consumption & Limits, the code lock is active by default. Then `ai.code` only works together with admin rights, even at `ai.manage`.
 
-Auch bei ausgeschalteter Sperre bleiben zwei Dinge Admins vorbehalten,
-weil sie Code im Browser der Besucher ausführen:
+Even when the lock is turned off, two things are reserved for admins because they run code in the browser of visitors:
 
-- JavaScript-Dateien übernehmen (herunterladen darf sie jeder mit
-  `ai.code`),
-- neue Ausgaben mit `html` in Templates und Bricks. Bestehende bleiben
-  erlaubt.
+- accept JavaScript files (download them to anyone with `ai.code`),
+- new expenditure with `html` in templates and bricks.
 
-## Verbrauch
+## Consumption
 
-Jeder Anbieter-Aufruf eines Benutzers, der etwas kosten kann, wird in
-`ai_usage` gespeichert, mit Funktion, Anbieter, Modell, Tokens und Bildern. Flows
-zählen als Automationen ihres Besitzers.
+Every vendor call of a user that can cost something is stored in `ai_usage`, with function, vendor, model, tokens and images. Flows count as automations of their owner.
 
-- **Tokens:** Sie stammen aus der Antwort des Anbieters (OpenAI `usage`,
-  Anthropic `usage`). Liefert er keine, schätzt das Bundle etwa 4
-  Zeichen pro Token.
-- **Aufbewahrung:** Einträge werden nach 400 Tagen gelöscht.
-- **Eigener Verbrauch:** Die Seite KI → Verbrauch & Limits zeigt jedem
-  seinen Verbrauch für diese Stunde, heute, diese Woche und diesen Monat,
-  mit den Limits, die für ihn gelten.
-- **Admins** sehen zusätzlich den Monatsverbrauch aller Benutzer, nach
-  Funktion aufgeschlüsselt.
+- **Tokens:** They come from the provider’s answer (OpenAI `usage`, Anthropic `usage`). If he does not supply them, the bundle estimates about 4 characters per token.
+- **Retention:** Entries are deleted after 400 days.
+- **Own consumption:** The AI → Consumption & Limits page shows everyone their consumption for this hour, today, this week and this month, with the limits that apply to them.
+- **Admins** also see the monthly consumption of all users, broken down by function.
 
 ## Limits
 
-Nur Admins legen Limits fest. Eine Zeile besteht aus:
+Only admins set limits. A line consists of:
 
-- **Gilt für:** Alle, eine Rolle oder eine Person.
-- **Funktion:** alle KI-Funktionen oder eine davon (Übersetzen, Inhalte,
-  Prüfen, Automationen, Bilder, Code, Anbieter-Tests).
-- **Zeitraum:** pro Stunde, Tag, Woche (ab Montag) oder Monat, jeweils
-  nach Kalender in Serverzeit.
-- **Höchstwerte:** Anfragen, Tokens, Bilder. 0 bedeutet unbegrenzt.
+- **Applies to:** All, one role or one person.
+- **Function:** all AI functions or one of them (translation, content, testing, automation, images, code, vendor testing).
+- **period:** per hour, day, week (from Monday) or month, according to calendar in server time.
+- **Maximum values:** Requests, tokens, images. 0 means unlimited.
 
-Welches Limit gilt, wird pro Funktion und Zeitraum entschieden:
+Which limit applies is decided per function and period:
 
-1. Ein Limit der Person ersetzt die Rollen-Limits.
-2. Rollen-Limits ersetzen das Limit für alle.
-3. Bei mehreren Rollen gilt der großzügigste Wert.
-4. Eine Zeile mit lauter 0 hebt das Limit für diese Person oder Rolle
-   auf.
+1. A limit of the person replaces the role limits.
+2. Role limits replace the limit for everyone.
+3. For multiple roles, the most generous value applies.
+4. A line with a loud 0 cancels out the limit for that person or role.
 
-Admins sind ausgenommen.
+Admins are exempt.
 
-Vor jedem Anbieter-Aufruf prüft der Meter alle geltenden Limits und
-reserviert den erwarteten Verbrauch. Gleichzeitige Aufrufe können ein
-Limit deshalb nicht gemeinsam überschreiten. Danach wird der echte
-Verbrauch eingetragen
-(`provider.Meter`, ein Wert im Request-Kontext). Ist eines erreicht,
-gilt:
+Before each call to the provider, the meter checks all applicable limits and reserves the expected consumption, so simultaneous calls cannot exceed a limit together, after which the real consumption is entered (`provider.Meter`, a value in the request context).
 
-- Der Aufruf unterbleibt, und es springt kein Ersatz-Anbieter ein.
-- Die Meldung nennt das Limit und den Zeitpunkt, ab dem es wieder geht:
-  „KI-Limit erreicht: 50 000 Tokens pro Tag (Übersetzen). Wieder möglich
-  ab 19.12.2026 00:00.“
-- Bildlimits gelten nur für Bildaufrufe.
+- The call is omitted, and no substitute provider intervenes.
+- The message specifies the limit and the time from which it goes again: “AI limit reached: 50,000 tokens per day (translate).
+- Image limits apply only to image calls.
 
-Ein Datenbankfehler bei der Prüfung lässt den Aufruf durch und wird
-geloggt. Limits begrenzen Kosten und sollen die Redaktion nicht
-blockieren.
+A database error during the check lets the call through and is logged. Limits limit costs and should not block the editorial team.
 
 ## API
 
-| Methode | Pfad | Zweck |
+| Methodology | Path | Purpose |
 |---|---|---|
-| GET | `/admin/plugins/ai/usage/api` | Eigener Verbrauch und eigene Limits. Admins zusätzlich: alle Benutzer, Rollen, Limits, Code-Sperre |
-| PUT | `/admin/plugins/ai/usage/limits` | `{limits:[{scope, subject_id, feature, period, max_requests, max_tokens, max_images}]}` ersetzt alle Limits (nur Admins, höchstens 500 Zeilen) |
-| PUT | `/admin/plugins/ai/usage/settings` | `{code_admin_only: bool}` (nur Admins) |
+| GET | `/admin/plugins/ai/usage/api` | Own consumption and own limits. admins in addition: all users, roles, limits, code lock |
+| PUT | `/admin/plugins/ai/usage/limits` | `{limits:[{scope, subject_id, feature, period, max_requests, max_tokens, max_images}]}` replaces all limits (admins only, maximum 500 lines) |
+| PUT | `/admin/plugins/ai/usage/settings` | `{code_admin_only: bool}` (Admins only) |
 
-Migration `910008`: Tabellen `ai_usage`, `ai_limits` und `ai_settings`.
+Migration `910008`: Tables `ai_usage`, `ai_limits` and `ai_settings`.

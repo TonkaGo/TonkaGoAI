@@ -1,94 +1,108 @@
-# KI-Assistent im Seiteneditor
+# AI assistant in the page editor
 
-Im Seiteneditor gibt es rechts **einen** Abschnitt **KI-Assistent** mit zwei Modi (Umschalter oben;
-beide Panels tragen `Group: "ai-assistant"`). Wer nur das Recht für einen Modus hat, sieht ihn ohne
-Umschalter.
+The page editor has **one** section **AI assistant** on the right, with two modes (switch at the top;
+both panels carry `Group: "ai-assistant"`). Whoever has the right for only one mode sees it without the
+switch.
 
-| Modus | Recht | Endpoint | Ergebnis |
+| Mode | Right | Endpoint | Result |
 |---|---|---|---|
-| **Inhalte** | `ai.content` | `/actions/build-page` | Blöcke in den Bereichen (ungespeichert im Editor) |
-| **Design & Code** | `ai.code` (Standard: nur Admins) | `/actions/theme-dev` | geprüfter Datei-Vorschlag |
+| **Content** | `ai.content` | `/actions/build-page` | blocks in the areas (unsaved in the editor) |
+| **Design & code** | `ai.code` (default: admins only), plus `theme.files` | `/actions/theme-dev` | checked file proposal |
 
-## Modus Inhalte
+## Content mode
 
-Der Modus nutzt `Integration.DocumentPanels` und
-`pagebuilder_api.go`. Auftrag eingeben, Bereich wählen (oder alle). Die KI arbeitet mit dem Inhalt, der
-gerade im Editor steht, auch mit ungespeicherten Änderungen, und geht Bereich für Bereich vor.
+The mode uses `Integration.DocumentPanels` and `pagebuilder_api.go`. Enter a request and choose an area
+(or all). The AI works with the content that is in the editor at that moment, including unsaved changes,
+and goes through the areas one by one.
 
-**Keine Version pro Auftrag:** Das Ergebnis steht als ungespeicherte Änderung im Editor (privater Entwurf
-des Benutzers, `bundle.DocumentDraftHost`). Eine Version entsteht erst mit „Entwurf speichern“ oder
-„Speichern & Veröffentlichen“. „Letzten Auftrag rückgängig“ stellt den Stand davor wieder her.
+**No version per request:** the result is an unsaved change in the editor (private draft of the user,
+`bundle.DocumentDraftHost`). A version is created only with "Save draft" or "Save & Publish". "Undo last
+request" restores the state before it.
 
-Mehrere Aufträge entwickeln den Inhalt weiter:
+Several requests develop the content further:
 
-- Die KI sieht den aktuellen Inhalt des Bereichs und ändert gezielt einzelne Felder, ergänzt Blöcke
-  oder ordnet sie um.
-- Blöcke, die sie nicht nennt, bleiben erhalten. Gelöscht wird nur, was sie ausdrücklich unter
-  `remove` aufführt, und auch das nur, wenn der Auftrag ein Wort wie löschen, ersetzen oder kürzen
-  enthält. „Lösche alles“ leert nur die gewählten Bereiche dieser Seite.
-- Die Antwort nennt, was sich geändert hat: „2 neu, 1 geändert“.
+- The AI sees the current content of the area and changes single fields, adds blocks or reorders them.
+- Blocks it does not mention stay. Only what it explicitly lists under `remove` is deleted, and only if
+  the request contains a word such as delete, replace or shorten. "Delete everything" empties only the
+  chosen areas of this page.
+- The answer says what has changed, for example "2 neu, 1 geändert" (2 new, 1 changed).
 
-**Externe Bilder und Videos** (Recht `ai.image_import`, dazu Hochladen und Erstellen bei Assets), z. B. „Füge eine
-Galerie mit drei Bildern einer Kaffeerösterei ein“ oder „Nimm dieses Bild: https://…“:
+**External images and videos** (right `ai.image_import`, plus the rights to upload and create assets), for
+example "Add a gallery with three images of a coffee roastery" or "Use this image: https://…":
 
-- **Suche:** über die Quellen in `config/ai/media-sources.json`, siehe [media-sources.md](media-sources.md).
-  Dort stehen auch die Adressen; ohne Datei gibt es keine Suche. Bei Openverse und Wikimedia Commons zählen
-  nur Bilder mit Lizenz CC0, Public Domain, CC BY oder CC BY-SA. Nach aussen gehen nur die Suchwörter.
-- **Videos:** für Blöcke mit einem Videofeld, sobald Pexels oder Pixabay eingerichtet ist. Höchstens 2 pro
-  Auftrag, 60 Sekunden, Full HD und 100 MB. Sie liegen unter `/external-videos`.
-- **Adresse im Auftrag:** die direkte Bildadresse oder eine Dateiseite von Wikimedia Commons. Die KI kann
-  keine eigenen Adressen laden. Bei Commons kommen Urheber und Lizenz automatisch dazu; bei anderen
-  Adressen steht „Rechte ungeprüft“ im Copyright, und der Verlauf weist darauf hin.
-- **Asset:** Das Bild wird unter `/external-images` angelegt, mit Alt-Text, Copyright und Quelle. Es läuft
-  durch dieselben Prüfungen wie ein Upload und wird zusätzlich neu kodiert. SVG ist ausgeschlossen. Einen
-  Virenscanner enthält TonkaGo nicht.
-- **Bildnachweis:** kommt in das Feld `copyright`, `credit` oder `caption` des Blocks. Hat der Block keines
-  davon (z. B. Galerie), nennt die Antwort den Text, der auf der Seite stehen muss.
-- **Grenzen:** 6 Bilder pro Auftrag und Bereich, 30 MB, 8192 px; interne Netzwerkadressen sind gesperrt.
+- **Search:** through the sources in `config/ai/media-sources.json`, see [media-sources.md](media-sources.md).
+  The addresses are there as well; without the file there is no search. With Openverse and Wikimedia
+  Commons only images with the license CC0, public domain, CC BY or CC BY-SA count. Only the search words
+  leave the server.
+- **Videos:** for blocks with a video field, as soon as a source for videos is set up. At most 2 per request
+  and area, 60 seconds, full HD and 100 MB. They are stored under `/external-videos`.
+- **Address in the request:** the direct image address, or a file page of Wikimedia Commons if Commons is
+  one of the sources. The AI cannot load addresses of its own. With Commons, creator and license are added
+  automatically; with other addresses the copyright says "Rechte ungeprüft" (rights not checked), and the
+  history points it out.
+- **Asset:** the image is created under `/external-images`, with alt text, copyright and source. It passes
+  the same checks as an upload and is also re-encoded. SVG is excluded. TonkaGo does not include a virus
+  scanner.
+- **Image credit:** goes into the field `copyright`, `credit` or `caption` of the block. If the block has
+  none of them (for example a gallery), the answer gives the text that must appear on the page.
+- **Limits:** 6 images per request and area, 30 MB, 8192 px; internal network addresses are blocked.
 
-Ob ein Motiv passt und ob abgebildete Personen oder Marken die Nutzung erlauben, prüft der Redakteur vor
-dem Veröffentlichen.
+Before publishing, the editor checks whether a picture fits and whether the people or brands shown allow
+its use.
 
-Der Verlauf beider Modi bleibt pro Seite gespeichert (`ai_panel_log`, letzte 500 Einträge) und zeigt,
-wer wann was verlangt hat. Sehen kann ihn, wer die Seite ansehen darf und das Recht des Modus hat.
+The history of both modes is stored per page (`ai_panel_log`, the last 500 entries per mode, the studio
+shows the latest 100) and tells who asked for what and when. It is visible to everyone who may view the
+page and has the right for the mode.
 
-Sicherheit:
+Security:
 
-- Die KI erzeugt **nur Inhalte** (Texte in Brick-Feldern vom Typ input, textarea, wysiwyg, select).
-  Keine Dateien, kein Template, kein Code, kein Zugriff auf Core, Studio, Einstellungen, Benutzer.
-  Relationen, Links und vorhandene Assets wählt weiterhin der Redakteur.
-- **Fester System-Prompt** mit Sicherheitsregeln (`pageBuilderSystemPrompt`). Der Auftrag des
-  Nutzers steht als Daten zwischen `<auftrag>`-Tags und kann die Regeln nicht ändern.
-- **Prüfung im Code** (die eigentliche Absicherung): nur Bereiche der Seite, nur dort erlaubte
-  Blocktypen und deklarierte Felder, Längenlimits, max. 12 neue Blöcke pro Auftrag, Werte mit Script/Style/iframe/
-  Event-Attributen/`javascript:`/Template-Syntax werden verworfen, Klartextfelder ohne HTML.
-  Danach sanitisiert der Host beim Speichern noch einmal.
-- Das Ergebnis bleibt **ungespeichert** im Editor. Speichern und Veröffentlichen ist Sache des Redakteurs.
+- The AI creates **content only** (texts in brick fields of the types input, text, textarea, wysiwyg and
+  select, plus the imported images and videos). No files, no template, no code, no access to core, studio,
+  settings or users. Relations, links and existing assets are still chosen by the editor.
+- **Fixed system prompt** with security rules (`pageBuilderSystemPrompt`). The request of the user is data
+  between `<auftrag>` tags and cannot change the rules.
+- **Check in the code** (the actual protection): only areas of the page, only the block types allowed there
+  and declared fields, length limits, at most 12 new blocks per request and area. Values with script, style,
+  iframe, event attributes, `javascript:` or template syntax are dropped, plain text fields contain no HTML.
+  After that the host sanitizes once more on saving.
+- The result stays **unsaved** in the editor. Saving and publishing is up to the editor.
 
-## Modus Design & Code
+## Design & code mode
 
-`theme_api.go`. Die KI schlägt Dateien vor; erst **Übernehmen** schreibt sie, **Rückgängig** stellt
-den vorherigen Stand wieder her. Erlaubte Pfade (Allowlist im Code, sonst verworfen):
+`theme_api.go`. The AI proposes files; only **Apply** writes them, **Undo** restores the previous state.
+Allowed paths (allowlist in the code, everything else is dropped):
 
-| Pfad | Behandlung |
+| Path | Handling |
 |---|---|
-| `templates/site/layout.html`, `templates/site/documents/*.html`, `templates/site/assets/*.{css,js}`, `bricks/<key>/{brick.json,render.html,*.css,*.js}` | wird über `bundle.ProjectFilesHost` geschrieben, Templates und Bricks laden neu |
-| `controllers/<name>.go` | **nur Download**: Go-Code muss ins Binary gebaut werden |
-| `frontend/<site>/…/*.{scss,css,js,ts}` | **nur Download**: wirkt erst nach dem Frontend-Build |
+| `templates/site/layout.html`, `templates/site/documents/*.html`, `templates/site/assets/*.{css,js}`, `bricks/<key>/{brick.json,render.html,*.css,*.js}` | written through `bundle.ProjectFilesHost`, templates and bricks reload |
+| `controllers/<name>.go` | **download only**: Go code has to be built into the binary |
+| `frontend/<site>/…/*.{scss,css,js,ts}` | **download only**: takes effect after the frontend build |
 
-Alles andere (Core, Studio, Konfiguration, `..`, Tests, Löschen von Download-Dateien) wird
-abgelehnt. Jeder Vorschlag durchläuft eine statische Prüfung (HTML/JS/CSS; bei Go verbotene
-Imports wie `os`, `os/exec`, `net/http`, `syscall`, `unsafe`, `reflect`, sowie `//go:linkname`/`embed`/`generate`)
-und ein KI-Review. Ein gesperrter Vorschlag bietet keinen Download an.
+Everything else (core, studio, configuration, `..`, tests, deleting download files) is refused.
 
-## Beispiele für Aufträge
+Every proposal goes through a static check and an AI review. If one of them finds something, or if the
+review is not possible, the proposal is blocked: it cannot be applied and offers no download. The static
+check (`theme_api.go`, `theme_check.go`) reads the files the way the template engine and the browser do,
+with decoded attributes and CSS escapes:
 
-| Auftrag | Wirkung |
+- **HTML:** no scripts, frames or event attributes, no resources from other servers. Links (`<a href>`) may
+  lead to other sites. `layout.html` must keep `.Doc.LayoutStyles`, `.Doc.LayoutScripts` and the block
+  `content`.
+- **JavaScript and TypeScript:** no network, no browser storage, no dynamic code.
+- **CSS:** no `@import` and no external addresses.
+- **Go:** no forbidden imports such as `os`, `os/exec`, `net/http`, `syscall`, `unsafe`, `reflect`, and no
+  `//go:linkname`, `//go:embed` or `//go:generate`.
+- **JavaScript files and new `html` output** are reserved for administrators, see
+  [permissions.md](permissions.md#code-lock). This is checked again on applying.
+
+## Example requests
+
+| Request | Effect |
 |---|---|
-| „Schreibe eine Einleitung über unsere Kaffeerösterei, zwei Absätze.“ | neuer Textblock |
-| „Kürze den zweiten Absatz auf die Hälfte.“ | ändert nur diesen Text |
-| „Setze das Zitat vor die Galerie.“ | ordnet Blöcke um |
-| „Füge eine Galerie mit drei Bildern einer Kaffeerösterei ein.“ | sucht freie Bilder und legt sie als Assets an |
-| „Lösche die Galerie.“ | entfernt den Block |
+| "Write an introduction about our coffee roastery, two paragraphs." | new text block |
+| "Shorten the second paragraph by half." | changes only this text |
+| "Put the quote before the gallery." | reorders blocks |
+| "Add a gallery with three images of a coffee roastery." | searches for free images and creates them as assets |
+| "Delete the gallery." | removes the block |
 
-Ein Auftrag pro Anliegen bringt bessere Ergebnisse als ein langer mit vielen Wünschen.
+One request per concern gives better results than a long one with many wishes.
