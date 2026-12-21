@@ -1,10 +1,13 @@
 package tonkagoai
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/tonkago/tonkago/bundle"
 )
 
 // flowGraph is an automation as a node graph (n8n style): exactly one
@@ -25,6 +28,30 @@ type flowNode struct {
 	Params          map[string]string `json:"params,omitempty"`
 	Disabled        bool              `json:"disabled,omitempty"`
 	ContinueOnError bool              `json:"continue_on_error,omitempty"`
+}
+
+// Normalize only the legacy document parameter. Empty list filters must
+// still match every type. Expressions are normalized again at execution.
+func flowDocumentType(value string) string {
+	if value == "page" {
+		return bundle.DocumentTypeDocument
+	}
+	return value
+}
+
+func (n *flowNode) UnmarshalJSON(data []byte) error {
+	type wire flowNode
+	var node wire
+	if err := json.Unmarshal(data, &node); err != nil {
+		return err
+	}
+	if node.Type == "document.list" || node.Type == "document.create" {
+		if value, ok := node.Params["type"]; ok {
+			node.Params["type"] = flowDocumentType(value)
+		}
+	}
+	*n = flowNode(node)
+	return nil
 }
 
 type flowConnection struct {

@@ -63,7 +63,7 @@ func TestAdminHandlerRendersFeature(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d", recorder.Code)
 	}
-	if !strings.Contains(recorder.Body.String(), "Übersetzung") {
+	if !strings.Contains(recorder.Body.String(), "Translation") {
 		t.Fatalf("body = %q", recorder.Body.String())
 	}
 	recorder = httptest.NewRecorder()
@@ -71,7 +71,7 @@ func TestAdminHandlerRendersFeature(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d", recorder.Code)
 	}
-	if !strings.Contains(recorder.Body.String(), "Automatisierungen") {
+	if !strings.Contains(recorder.Body.String(), "Automations") {
 		t.Fatalf("body = %q", recorder.Body.String())
 	}
 }

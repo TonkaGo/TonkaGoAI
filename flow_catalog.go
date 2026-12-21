@@ -1,5 +1,7 @@
 package tonkagoai
 
+import "github.com/tonkago/tonkago/bundle"
+
 // Node catalog of the automation editor. It is the single source of
 // truth for the editor UI (palette, inspector forms, ports), the graph
 // validation, the AI flow draft prompt and the documentation
@@ -221,7 +223,7 @@ var flowNodeTypes = []nodeType{
 		Description: "Listet Seiten nach Typ, Pfad, Sprache und Status.", Outputs: actionPorts,
 		Produces: []string{"items", "total", "first"},
 		Params: []nodeParam{
-			{Key: "type", Label: "Typ", Type: "select", Options: []string{"", "page", "snippet", "link", "folder", "email"}, OptionNames: []string{"alle", "Seite", "Snippet", "Link", "Ordner", "E-Mail"}},
+			{Key: "type", Label: "Typ", Type: "select", Options: []string{"", bundle.DocumentTypeDocument, bundle.DocumentTypeSnippet, bundle.DocumentTypeLink, bundle.DocumentTypeFolder, bundle.DocumentTypeEmail}, OptionNames: []string{"alle", "Seite", "Snippet", "Link", "Ordner", "E-Mail"}},
 			{Key: "path_prefix", Label: "Pfad beginnt mit", Type: "text"},
 			{Key: "language", Label: "Sprache", Type: "language"},
 			{Key: "published", Label: "Status", Type: "select", Options: publishedChoice, OptionNames: publishedChoiceNames},
@@ -235,7 +237,7 @@ var flowNodeTypes = []nodeType{
 		Params: []nodeParam{
 			{Key: "key", Label: "Schlüssel", Type: "text", Required: true},
 			{Key: "parent_id", Label: "Eltern-ID", Type: "text"},
-			{Key: "type", Label: "Typ", Type: "select", Options: []string{"page", "snippet", "link", "folder", "email"}, OptionNames: []string{"Seite", "Snippet", "Link", "Ordner", "E-Mail"}, Default: "page"},
+			{Key: "type", Label: "Typ", Type: "select", Options: []string{bundle.DocumentTypeDocument, bundle.DocumentTypeSnippet, bundle.DocumentTypeLink, bundle.DocumentTypeFolder, bundle.DocumentTypeEmail}, OptionNames: []string{"Seite", "Snippet", "Link", "Ordner", "E-Mail"}, Default: bundle.DocumentTypeDocument},
 			{Key: "template", Label: "Template", Type: "text"},
 			{Key: "language", Label: "Sprache", Type: "language"},
 			{Key: "seo_title", Label: "SEO-Titel", Type: "text"},
