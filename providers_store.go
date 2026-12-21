@@ -3,7 +3,9 @@ package tonkagoai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
@@ -27,6 +29,8 @@ func NewPGXProviderStore(pool bundle.DB) providerStore {
 func secretKey() ([]byte, error) {
 	return provider.SecretKey(os.Getenv(provider.SecretEnvVar()))
 }
+
+const previousSecretEnv = "TONKAGO_AI_PREVIOUS_SECRET_KEY"
 
 // Load returns the stored provider configuration (empty when unset);
 // encrypted API keys are decrypted in memory.
@@ -55,42 +59,68 @@ func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, err
 			legacy = true
 		}
 	}
-	// Authenticate the entire row before making any persistent changes.
+	// Try the active key first. An already rotated row needs no write.
+	rotate := false
 	if err := provider.DecryptStoreConfig(key, cfg); err != nil {
-		return nil, err
-	}
-	if legacy {
-		if err := s.upgrade(ctx, key, raw, version); err != nil {
+		if !errors.Is(err, secret.ErrOpen) {
 			return nil, err
+		}
+		previous, keyErr := provider.SecretKey(os.Getenv(previousSecretEnv))
+		if keyErr != nil || len(previous) == 0 {
+			return nil, err
+		}
+		// DecryptStoreConfig works in place. Retry from the original snapshot,
+		// never from a partially decrypted list.
+		cfg, err = provider.LoadStoreConfig(raw)
+		if err != nil {
+			return nil, err
+		}
+		if err := provider.DecryptStoreConfig(previous, cfg); err != nil {
+			return nil, err
+		}
+		rotate = true
+	}
+	if legacy || rotate {
+		if err := s.rewrite(ctx, key, raw, version, cfg, rotate); err != nil {
+			return nil, err
+		}
+		if rotate {
+			slog.InfoContext(ctx, "AI provider credentials rotated")
 		}
 	}
 	return cfg, nil
 }
 
-// Preserve unknown fields from other versions. Only replace legacy credentials.
+// Preserve unknown fields and update all credentials in one atomic statement.
 // A concurrent Studio save wins over a migration of an older snapshot.
-func (s *pgxProviderStore) upgrade(ctx context.Context, key, raw []byte, version string) error {
+func (s *pgxProviderStore) rewrite(ctx context.Context, key, raw []byte, version string, cfg *provider.StoreConfig, rotate bool) error {
 	var data struct {
 		Providers []map[string]json.RawMessage `json:"providers"`
 	}
 	if err := json.Unmarshal(raw, &data); err != nil {
 		return err
 	}
-	for _, row := range data.Providers {
-		value, ok := row["api_key"]
-		if !ok {
+	if len(data.Providers) != len(cfg.Providers) {
+		return errors.New("provider configuration mismatch")
+	}
+	for i, row := range data.Providers {
+		plain := cfg.Providers[i].APIKey
+		if plain == "" {
 			continue
 		}
-		var text string
-		if err := json.Unmarshal(value, &text); err != nil {
+		var stored string
+		if err := json.Unmarshal(row["api_key"], &stored); err != nil {
 			return err
 		}
-		if text == "" || secret.IsSealed(text) {
+		if !rotate && secret.IsSealed(stored) {
 			continue
 		}
-		sealed, err := secret.Seal(key, text)
+		sealed, err := secret.Seal(key, plain)
 		if err != nil {
 			return err
+		}
+		if check, err := secret.Open(key, sealed); err != nil || check != plain {
+			return errors.New("provider credential verification failed")
 		}
 		row["api_key"], err = json.Marshal(sealed)
 		if err != nil {
