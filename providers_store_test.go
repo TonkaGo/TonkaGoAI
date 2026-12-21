@@ -17,6 +17,7 @@ func TestProviderStorageProtection(t *testing.T) {
 	ctx := t.Context()
 	db := bundletest.DB(t, "ai", migrations.FS)
 	store := &pgxProviderStore{pool: db}
+	t.Setenv(previousSecretEnv, "")
 	t.Setenv(provider.SecretEnvVar(), "")
 	cfg := &provider.StoreConfig{Providers: []provider.Config{{Name: "fixture", APIKey: "private-token"}}}
 	if err := store.Save(ctx, cfg); !errors.Is(err, secret.ErrKey) {
@@ -80,7 +81,7 @@ func TestProviderStorageProtection(t *testing.T) {
 	if cfg.Providers[0].APIKey != "private-token" {
 		t.Fatal("modified caller")
 	}
-	if err := store.upgrade(ctx, key, []byte(before), v); err == nil {
+	if err := store.rewrite(ctx, key, []byte(before), v, loaded, false); err == nil {
 		t.Fatal("accepted stale migration")
 	}
 	if data, _ := read(); strings.Contains(data, "private-token") || strings.Contains(data, old) {
@@ -93,10 +94,102 @@ func TestProviderStorageProtection(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(text, `"has_api_key":true`) || strings.Contains(text, "private-token") || strings.Contains(text, "enc:v1:") || !strings.Contains(w.Header().Get("Cache-Control"), "no-store") {
 		t.Fatal("provider response")
 	}
+	t.Setenv(previousSecretEnv, "")
 	t.Setenv(provider.SecretEnvVar(), "")
 	w = httptest.NewRecorder()
 	a.ServeHTTP(w, httptest.NewRequest("GET", "/admin/plugins/ai/providers/api", nil))
 	if w.Code != 503 || !strings.Contains(w.Body.String(), "TONKAGO_AI_SECRET_KEY") {
 		t.Fatal("missing configuration hint", w.Code)
 	}
+}
+
+func TestProviderRotation(t *testing.T) {
+	ctx := t.Context()
+	db := bundletest.DB(t, "ai", migrations.FS)
+	store := &pgxProviderStore{pool: db}
+	const original = "old-test-secret"
+	const replacement = "new-test-secret"
+	t.Setenv(previousSecretEnv, "")
+	t.Setenv(provider.SecretEnvVar(), original)
+	config := &provider.StoreConfig{Providers: []provider.Config{{Name: "first", APIKey: "test-one"}, {Name: "second", APIKey: "test-two"}, {Name: "local"}}}
+	if err := store.Save(ctx, config); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string {
+		t.Helper()
+		var raw string
+		if err := db.QueryRow(ctx, `SELECT config::text FROM ai_providers WHERE key=$1`, provider.StoreKey).Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	write := func(raw string) {
+		t.Helper()
+		if _, err := db.Exec(ctx, `UPDATE ai_providers SET config=$1::jsonb WHERE key=$2`, raw, provider.StoreKey); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snapshot := read()
+	t.Setenv(provider.SecretEnvVar(), replacement)
+	t.Setenv(previousSecretEnv, "wrong")
+	reject := func() {
+		t.Helper()
+		before := read()
+		if _, err := store.Load(ctx); err == nil || read() != before {
+			t.Fatal("rotation must fail without modifying credentials")
+		}
+	}
+	reject()
+	t.Setenv(previousSecretEnv, original)
+	t.Setenv(provider.SecretEnvVar(), "")
+	reject()
+	t.Setenv(provider.SecretEnvVar(), replacement)
+	old, err := provider.LoadStoreConfig([]byte(snapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	newKey, _ := provider.SecretKey(replacement)
+	first, err := secret.Seal(newKey, "test-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Mixed keys must not pass because the first attempt partially succeeded.
+	write(strings.Replace(snapshot, old.Providers[0].APIKey, first, 1))
+	reject()
+	write(strings.Replace(snapshot, old.Providers[1].APIKey, "enc:v1:!", 1))
+	reject()
+	write(snapshot)
+	// A database failure after verification must leave the original row intact.
+	if _, err := db.Exec(ctx, `ALTER TABLE ai_providers ADD CONSTRAINT block_rotation CHECK (false) NOT VALID`); err != nil {
+		t.Fatal(err)
+	}
+	reject()
+	if _, err := db.Exec(ctx, `ALTER TABLE ai_providers DROP CONSTRAINT block_rotation`); err != nil {
+		t.Fatal(err)
+	}
+	verify := func() {
+		t.Helper()
+		got, err := store.Load(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, c := range config.Providers {
+			if got.Providers[i].APIKey != c.APIKey {
+				t.Fatal("credential changed")
+			}
+		}
+	}
+	verify()
+	rotated := read()
+	if rotated == snapshot || strings.Contains(rotated, "test-one") || strings.Contains(rotated, "test-two") || strings.Count(rotated, "enc:v1:") != 2 {
+		t.Fatal("unexpected rotated row")
+	}
+	verify()
+	t.Setenv(previousSecretEnv, "")
+	verify()
+	if read() != rotated {
+		t.Fatal("repeat load rewrote row")
+	}
+	t.Setenv(provider.SecretEnvVar(), original)
+	reject()
 }

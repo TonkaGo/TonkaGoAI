@@ -148,3 +148,36 @@ If a provider refuses, the message first mentions the cause and then the respons
 - **Timeouts:** Transport 45 s, hard limit per call 50 s. Individual functions (e.g. the Theme Assistant) may set a longer limit for long generations (`Request.Timeout`).
 - **Rate limit:** Token bucket per provider (`TONKAGO_AI_RATE_PER_MINUTE`, standard 60/min, `0` = off).
 - **Translation cache:** Exact translations end up in `ai_translation_cache` (SHA-256 via the prompt).
+
+## Rotate the server key
+
+This changes the server key protecting the `ai_providers` database row.
+The API keys issued by providers stay the same. File-based providers using
+`api_key_env` are unaffected. Only a deployment operator needs access to
+the server secrets. Never enter either server key into Studio.
+
+1. Verify that **AI → Providers** loads successfully. Back up the database and
+   securely retain the original server key separately. Generate a fresh random
+   key once (for example with `openssl rand -hex 32`) and store it securely.
+2. Pause edits and stop all instances sharing this database. Configure one
+   instance with the original value in `TONKAGO_AI_PREVIOUS_SECRET_KEY` and
+   the new value in `TONKAGO_AI_SECRET_KEY`. Recreate that instance so the
+   process receives both values.
+3. Startup loads the provider configuration. When the active key cannot open
+   it, the bundle retries the entire original row using the previous key.
+   It verifies every replacement before a single conditional database update.
+   A successful rotation logs `AI provider credentials rotated`. No update
+   is needed for an empty configuration or an already rotated row.
+4. Open **AI → Providers** and check the expected providers and key indicators.
+   Remove `TONKAGO_AI_PREVIOUS_SECRET_KEY`, recreate the instance with the
+   new key alone and verify the list again. Start all remaining instances
+   with only the same new key. Remove the temporary value from deployment
+   configuration. Retain the old key separately for backups that need it.
+
+A missing active key, failed authentication, invalid data or a rejected
+update prevents the rotation from writing any credentials. Provider reads
+can retry the operation while both variables are present. If a restart or
+connection fails during the update, keep both secrets available and check
+which configuration is active before changing anything. The server health
+endpoint alone does not verify access to AI credentials. After a successful
+rotation, switching back requires another rotation with the roles reversed.
