@@ -3,6 +3,7 @@ package provider
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -198,6 +199,25 @@ type openAIRequest struct {
 	Stream      bool        `json:"stream"`
 }
 
+// requestMsg is a message to the provider: text, or parts with an image.
+type requestMsg struct {
+	Role    string `json:"role"`
+	Content any    `json:"content"`
+}
+
+// userContent joins the prompt with the image in the form of the API.
+func userContent(request Complete, anthropic bool) any {
+	if len(request.Image) == 0 {
+		return request.Prompt
+	}
+	data := base64.StdEncoding.EncodeToString(request.Image)
+	picture := map[string]any{"type": "image_url", "image_url": map[string]any{"url": "data:image/jpeg;base64," + data}}
+	if anthropic {
+		picture = map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": "image/jpeg", "data": data}}
+	}
+	return []map[string]any{picture, {"type": "text", "text": request.Prompt}}
+}
+
 type openAIMsg struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
@@ -224,11 +244,11 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	if model == "" {
 		return "", Usage{}, fmt.Errorf("provider %q: no model configured", config.Name)
 	}
-	messages := []openAIMsg{}
+	messages := []requestMsg{}
 	if strings.TrimSpace(request.System) != "" {
-		messages = append(messages, openAIMsg{Role: "system", Content: request.System})
+		messages = append(messages, requestMsg{Role: "system", Content: request.System})
 	}
-	messages = append(messages, openAIMsg{Role: "user", Content: request.Prompt})
+	messages = append(messages, requestMsg{Role: "user", Content: userContent(request, false)})
 	payload := map[string]any{"model": model, "messages": messages, "stream": false}
 	switch temperature := strings.TrimSpace(config.Extra[ExtraTemperature]); {
 	case temperature == "omit":
@@ -299,10 +319,10 @@ func stripThinking(s string) string {
 }
 
 type anthropicRequest struct {
-	Model     string      `json:"model"`
-	System    string      `json:"system,omitempty"`
-	Messages  []openAIMsg `json:"messages"`
-	MaxTokens int         `json:"max_tokens"`
+	Model     string       `json:"model"`
+	System    string       `json:"system,omitempty"`
+	Messages  []requestMsg `json:"messages"`
+	MaxTokens int          `json:"max_tokens"`
 }
 
 type anthropicResponse struct {
@@ -331,7 +351,7 @@ func (c *HTTPClient) completeAnthropic(ctx context.Context, config Config, reque
 	payload := anthropicRequest{
 		Model:     model,
 		System:    request.System,
-		Messages:  []openAIMsg{{Role: "user", Content: request.Prompt}},
+		Messages:  []requestMsg{{Role: "user", Content: userContent(request, true)}},
 		MaxTokens: maxTokens,
 	}
 	body, err := c.send(ctx, config, http.MethodPost, endpoint(config, config.Extra[ExtraChatPath], "/messages"), payload)

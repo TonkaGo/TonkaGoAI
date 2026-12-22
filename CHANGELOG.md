@@ -34,3 +34,9 @@ Requires TonkaGoCore v0.2.0-beta.19.
 - **Changed behaviour:** translating an object (Studio action and `object.translate`) fills only the empty languages of its translated text fields. Before, it replaced the source text and also values such as article numbers. A variant gets translations only for its own texts.
 - Translating and changing an object starts from its saved draft. Before, it started from the published state and could bring back older values.
 - The text check of an object reads the saved draft with inherited texts.
+
+## v0.2.0-beta.6
+
+Requires TonkaGoCore v0.2.0-beta.21.
+
+- Suggestions for the alt text, title, description and tags of an image. Nothing is saved without a choice. Assign the new task **Describe images** to a provider whose model can read images. See [image texts](docs/assets.md).

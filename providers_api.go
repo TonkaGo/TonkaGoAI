@@ -395,7 +395,7 @@ type providerPreset struct {
 
 var providerPresets = []providerPreset{
 	{Key: "openai", Label: "OpenAI", Kind: "openai", Model: "gpt-4o-mini", KeyHint: "sk-…"},
-	{Key: "anthropic", Label: "Anthropic (Claude)", Kind: "anthropic", Model: "claude-sonnet-4-5", KeyHint: "sk-ant-…"},
+	{Key: "anthropic", Label: "Anthropic (Claude)", Kind: "anthropic", Model: "claude-sonnet-5-6", KeyHint: "sk-ant-…"},
 	{Key: "gemini", Label: "Google Gemini", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-2.5-flash", KeyHint: "AIza…"},
 	{Key: "azure", Label: "Azure OpenAI", Kind: "openai", BaseURL: "https://RESOURCE.openai.azure.com/openai/v1", Model: "deployment-name",
 		Extra: map[string]string{provider.ExtraAuthHeader: "api-key"}, Note: "Replace RESOURCE with the name of the Azure resource; enter the deployment name as the model."},

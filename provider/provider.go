@@ -19,7 +19,10 @@ const (
 	TaskCheck     = "check"
 	TaskAutomate  = "automate"
 	TaskRewrite   = "rewrite"
-	TaskDefault   = "default"
+	// TaskDescribe reads an image and answers with text. Like TaskImage it
+	// needs an explicit assignment: not every model can read images.
+	TaskDescribe = "describe"
+	TaskDefault  = "default"
 )
 
 // Config is one configured provider (secrets stay server-side).
@@ -83,7 +86,7 @@ func NewRegistry(configs []Config) (*Registry, error) {
 
 func validTask(task string) bool {
 	switch task {
-	case TaskTranslate, TaskGenerate, TaskCheck, TaskAutomate, TaskRewrite, TaskDefault, TaskImage:
+	case TaskTranslate, TaskGenerate, TaskCheck, TaskAutomate, TaskRewrite, TaskDefault, TaskImage, TaskDescribe:
 		return true
 	}
 	return false
@@ -172,8 +175,10 @@ func (r *Registry) ForTask(task string) (Config, bool) {
 
 // Complete is the request shape handed to a provider client.
 type Complete struct {
-	System      string
-	Prompt      string
+	System string
+	Prompt string
+	// Image is an optional JPEG that the model reads with the prompt.
+	Image       []byte
 	Model       string
 	Temperature float64
 	MaxTokens   int

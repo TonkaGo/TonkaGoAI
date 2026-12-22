@@ -4,7 +4,7 @@ Configure providers that implement the OpenAI-compatible `/chat/completions` end
 
 ## Task routing and fallback
 
-Supported tasks are `translate`, `generate`, `check`, `automate`, `rewrite`, `default` and `image`. Assign [image editing](images.md) explicitly. Providers without assigned tasks are fallback candidates for text only.
+Supported tasks are `translate`, `generate`, `check`, `automate`, `rewrite`, `default`, `image` and `describe`. Assign [image editing](images.md) and [image descriptions](assets.md) explicitly. `describe` needs a model that can read images. Providers without assigned tasks are fallback candidates for text only.
 
 Set `extra.image_api` to one of these values.
 

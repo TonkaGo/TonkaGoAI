@@ -63,6 +63,9 @@ func expectedUsage(request Complete) Usage {
 	return usage
 }
 
+// imageInputTokens is the usual size of a picture of 1024 pixels.
+const imageInputTokens = 1600
+
 type meterKey struct{}
 
 // WithMeter attaches a meter to the context of the calls it accounts.
@@ -90,6 +93,9 @@ func estimateTokens(text string) int {
 func completeUsage(usage Usage, request Complete, answer string) Usage {
 	if usage.InputTokens == 0 && usage.OutputTokens == 0 {
 		usage.InputTokens = estimateTokens(request.System) + estimateTokens(request.Prompt)
+		if len(request.Image) > 0 {
+			usage.InputTokens += imageInputTokens
+		}
 		usage.OutputTokens = estimateTokens(answer)
 		usage.Estimated = true
 	}

@@ -87,6 +87,8 @@ func Required(path, method string) string {
 		return Automations
 	case strings.HasPrefix(rest, "/images/"):
 		return Images
+	case rest == "/assets/describe":
+		return Content
 	case strings.HasPrefix(rest, "/actions/"):
 		switch strings.TrimPrefix(rest, "/actions/") {
 		case "translate-page", "translate-tree", "translate-object":

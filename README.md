@@ -14,6 +14,7 @@ somebody has explicitly included publishing.
 | **[AI assistant](docs/assistant.md)** | writes, changes and reorders the content of a page on request, searches for images | on the right in the page editor |
 | **Design & code** | proposes templates, bricks and styles, with a check and an undo | on the right in the page editor, admins only by default |
 | **[Text tools](docs/wysiwyg.md)** | rewrite, correct, shorten, extend | toolbar of the text editor |
+| **[Image texts](docs/assets.md)** | suggests alt text, title, description and tags for an image; you choose what to take over | metadata of an image |
 | **[Image editing](docs/images.md)** | changes an image from a text prompt, also only in a marked area | image editor of the assets |
 | **Translation** | creates the language version of a page and shows missing versions | AI → Translation |
 | **Page builder** | new page from a description | AI → Page builder |

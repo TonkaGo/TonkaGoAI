@@ -13,7 +13,7 @@ import (
 var BundleManifest = tonkago.BundleManifest{
 	Key:         "ai",
 	Name:        "TonkaGoAI",
-	Version:     "0.2.0-beta.5",
+	Version:     "0.2.0-beta.6",
 	Description: "AI bundle: translation, content generation, site checks and automations",
 	// No StudioModule: the host generates the studio module from the
 	// declarative Integration() (integration.go) — tabs, nav, tree
@@ -66,6 +66,7 @@ var BundleManifest = tonkago.BundleManifest{
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/enable"},
 		{Method: "POST", Path: "/admin/plugins/ai/automations/{id}/duplicate"},
 		{Method: "POST", Path: "/admin/plugins/ai/images/edit"},
+		{Method: "POST", Path: "/admin/plugins/ai/assets/describe"},
 		{Method: "GET", Path: "/admin/plugins/ai/usage"},
 		{Method: "GET", Path: "/admin/plugins/ai/usage/api"},
 		{Method: "GET", Path: "/admin/plugins/ai/usage/history"},

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -59,17 +60,15 @@ const maxImageResponse = 64 << 20
 
 // ImageCandidates lists the enabled providers assigned to TaskImage,
 // in priority order.
-func (r *Registry) ImageCandidates() []Config {
+func (r *Registry) ImageCandidates() []Config { return r.Assigned(TaskImage) }
+
+// Assigned lists the enabled providers that a task was assigned to, in
+// priority order and without the catch-all providers.
+func (r *Registry) Assigned(task string) []Config {
 	var out []Config
 	for _, provider := range r.providers {
-		if provider.Disabled {
-			continue
-		}
-		for _, task := range provider.Tasks {
-			if task == TaskImage {
-				out = append(out, provider)
-				break
-			}
+		if !provider.Disabled && slices.Contains(provider.Tasks, task) {
+			out = append(out, provider)
 		}
 	}
 	return out

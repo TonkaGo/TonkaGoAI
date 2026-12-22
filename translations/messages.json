@@ -881,12 +881,6 @@
   "; altrimenti",
   "; si no,"
  ],
- "No selection = used for all text tasks (fallback). Images are only edited by providers with the task “Image”.": [
-  "Keine Auswahl = springt für alle Text-Aufgaben ein (Rückfall). Bilder bearbeiten nur Anbieter mit der Aufgabe „Bild“.",
-  "Aucune sélection = utilisé pour toutes les tâches de texte (repli). Seuls les fournisseurs avec la tâche « Image » modifient des images.",
-  "Nessuna selezione = usato per tutti i compiti di testo (riserva). Le immagini sono modificate solo dai fornitori con il compito «Immagine».",
-  "Sin selección = se usa para todas las tareas de texto (reserva). Solo los proveedores con la tarea «Imagen» editan imágenes."
- ],
  "Off (faster)": [
   "aus (schneller)",
   "Désactivée (plus rapide)",
@@ -1384,5 +1378,29 @@
   "(pas encore enregistré)",
   "(non ancora salvato)",
   "(aún sin guardar)"
+ ],
+ "No selection = used for all text tasks (fallback). Images only go to providers with the task “Image” (edit) or “Describe images” (read).": [
+  "Ohne Auswahl = für alle Textaufgaben (Ersatz). Bilder gehen nur an Anbieter mit der Aufgabe „Bild“ (bearbeiten) oder „Bilder beschreiben“ (lesen).",
+  "Sans sélection = pour toutes les tâches de texte (secours). Les images ne vont qu'aux fournisseurs avec la tâche « Image » (modifier) ou « Décrire des images » (lire).",
+  "Senza selezione = per tutte le attività di testo (riserva). Le immagini vanno solo ai fornitori con l'attività «Immagine» (modificare) o «Descrivere immagini» (leggere).",
+  "Sin selección = para todas las tareas de texto (reserva). Las imágenes solo van a proveedores con la tarea «Imagen» (editar) o «Describir imágenes» (leer)."
+ ],
+ "The AI returned no usable description.": [
+  "Die KI hat keine brauchbare Beschreibung geliefert.",
+  "L'IA n'a pas fourni de description utilisable.",
+  "L'IA non ha fornito una descrizione utilizzabile.",
+  "La IA no devolvió una descripción utilizable."
+ ],
+ "This file cannot be read as an image.": [
+  "Diese Datei lässt sich nicht als Bild lesen.",
+  "Ce fichier ne peut pas être lu comme image.",
+  "Questo file non può essere letto come immagine.",
+  "Este archivo no se puede leer como imagen."
+ ],
+ "Set up a provider under AI → Providers with the task “Describe images”. Its model must be able to read images.": [
+  "Richten Sie unter KI → Anbieter einen Anbieter mit der Aufgabe „Bilder beschreiben“ ein. Das Modell muss Bilder lesen können.",
+  "Configurez sous IA → Fournisseurs un fournisseur avec la tâche « Décrire des images ». Son modèle doit pouvoir lire des images.",
+  "Configuri in IA → Fornitori un fornitore con l'attività «Descrivere immagini». Il modello deve poter leggere immagini.",
+  "Configure en IA → Proveedores un proveedor con la tarea «Describir imágenes». Su modelo debe poder leer imágenes."
  ]
 }

@@ -298,5 +298,17 @@
     "Faire créer layout, modèles de page, CSS/JS du thème et briques par l'IA. Réservé aux administrateurs tant que le verrou est actif.",
     "Far creare all'IA layout, template di pagina, CSS/JS del tema e brick. Solo per amministratori finché il blocco è attivo.",
     "Dejar que la IA cree layout, plantillas de página, CSS/JS del tema y bricks. Solo para administradores mientras el bloqueo esté activo."
+  ],
+  "Suggest texts with AI": [
+    "Texte mit KI vorschlagen",
+    "Proposer des textes avec l'IA",
+    "Suggerire testi con l'IA",
+    "Sugerir textos con IA"
+  ],
+  "The AI provider receives a reduced copy of the image. Check the suggestions before you take them over.": [
+    "Der KI-Anbieter erhält eine verkleinerte Kopie des Bildes. Prüfen Sie die Vorschläge, bevor Sie sie übernehmen.",
+    "Le fournisseur d'IA reçoit une copie réduite de l'image. Vérifiez les propositions avant de les reprendre.",
+    "Il fornitore di IA riceve una copia ridotta dell'immagine. Controlli i suggerimenti prima di applicarli.",
+    "El proveedor de IA recibe una copia reducida de la imagen. Revise las sugerencias antes de aplicarlas."
   ]
 }

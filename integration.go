@@ -67,6 +67,8 @@ func (b *aiBundle) Integration() tonkago.Integration {
 		},
 		// AI image editing in the studio image editor (images_api.go).
 		ImageTools: imageTools(),
+		// Alt text, title, description and tags of an image (assets_api.go).
+		AssetTextTools: assetTextTools(),
 		WysiwygActions: []tonkago.WysiwygActionSpec{
 			{Key: "rewrite", Label: "Rewrite", Icon: "auto_awesome", ActionEndpoint: "/actions/rewrite", Permission: permissions.AnyOf(permissions.Content)},
 			{Key: "correct", Label: "Correct", Icon: "spellcheck", ActionEndpoint: "/actions/correct", Permission: permissions.AnyOf(permissions.Content)},

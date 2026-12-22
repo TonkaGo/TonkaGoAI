@@ -13,7 +13,7 @@ Each AI function has its own right.
 | `ai.manage` | All AI functions (includes other rights) |
 | `ai.providers` | Set up and test vendors, models and API keys |
 | `ai.translate` | Translating pages, objects and text |
-| `ai.content` | Rewrite, shorten, expand and generate text; fill pages with content. |
+| `ai.content` | Rewrite, shorten, expand and generate text; fill pages with content Suggest texts and tags for images. |
 | `ai.check` | Checking pages, pages and objects |
 | `ai.automations` | Create, edit and start automation. Flows run with the rights of their owner; if he loses the right, stop them. |
 | `ai.images` | AI tool in the image editor. Storage also requires the storage right to the asset |

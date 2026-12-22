@@ -98,6 +98,7 @@ func Tasks() []string {
 		TaskRewrite,
 		TaskDefault,
 		TaskImage,
+		TaskDescribe,
 	}
 }
 

@@ -19,6 +19,8 @@ func TestRequiredPermissionMapsEveryEndpoint(t *testing.T) {
 		"/admin/plugins/ai/checks/run":             Check,
 		"/admin/plugins/ai/automations/save":       Automations,
 		"/admin/plugins/ai/images/edit":            Images,
+		"/admin/plugins/ai/assets/describe":        Content,
+		"/admin/plugins/ai/assets/other":           Manage,
 		"/admin/plugins/ai/actions/translate-page": Translate,
 		"/admin/plugins/ai/actions/check-object":   Check,
 		"/admin/plugins/ai/actions/rewrite":        Content,

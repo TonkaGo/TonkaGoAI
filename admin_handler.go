@@ -67,6 +67,10 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		b.serveImages(w, r)
 		return
 	}
+	if strings.HasPrefix(path, "/admin/plugins/ai/assets/") {
+		b.serveAssetDescribe(w, r)
+		return
+	}
 	if strings.HasPrefix(path, "/admin/plugins/ai/usage/") {
 		b.serveUsage(w, r)
 		return

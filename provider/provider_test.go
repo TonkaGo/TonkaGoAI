@@ -149,8 +149,8 @@ func TestValidate(t *testing.T) {
 
 func TestTasks(t *testing.T) {
 	tasks := Tasks()
-	if len(tasks) != 7 { // incl. image
-		t.Fatalf("expected 7 tasks, got %d", len(tasks))
+	if len(tasks) != 8 { // incl. image
+		t.Fatalf("expected 8 tasks, got %d", len(tasks))
 	}
 }
 

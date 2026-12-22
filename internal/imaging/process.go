@@ -8,8 +8,8 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
-	_ "image/gif"  // decode provider answers
-	_ "image/jpeg" // decode provider answers
+	_ "image/gif" // decode provider answers
+	"image/jpeg"  // decode provider answers
 	"image/png"
 	"math"
 	"strings"
@@ -80,6 +80,19 @@ func ScaleImage(src *image.NRGBA, width, height int) *image.NRGBA {
 	out := image.NewNRGBA(image.Rect(0, 0, width, height))
 	xdraw.CatmullRom.Scale(out, out.Rect, src, src.Rect, xdraw.Src, nil)
 	return out
+}
+
+// EncodeJPEG encodes a picture on a white background: small, and readable
+// for every model.
+func EncodeJPEG(img *image.NRGBA) ([]byte, error) {
+	flat := image.NewRGBA(img.Bounds())
+	draw.Draw(flat, flat.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(flat, flat.Bounds(), img, img.Bounds().Min, draw.Over)
+	var out bytes.Buffer
+	if err := jpeg.Encode(&out, flat, &jpeg.Options{Quality: 82}); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
 
 func EncodePNG(img image.Image) ([]byte, error) {
