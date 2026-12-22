@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -103,6 +105,10 @@ func (b *aiBundle) serveAssetDescribe(w http.ResponseWriter, r *http.Request) {
 			codes = append(codes, language.Code)
 		}
 	}
+	if len(codes) == 0 {
+		imageError(w, http.StatusInternalServerError, translate("Internal error."))
+		return
+	}
 	png, _, _, err := host.ImageForEdit(r.Context(), access, req.AssetID, describeSide)
 	if err != nil {
 		imageError(w, http.StatusUnprocessableEntity, translate("This file cannot be read as an image."))
@@ -158,7 +164,9 @@ func describeImage(ctx context.Context, candidates []provider.Config, jpeg []byt
 			fmt.Fprintf(&prompt, "%d: %s\n", tag.ID, name)
 		}
 	}
-	prompt.WriteString(`Reply only with JSON: {"texts":{"<language>":{"alt":"","title":"","description":""}},"tags":[<number>]}`)
+	// Plain lines instead of JSON: quotation marks in a text cannot break them.
+	fmt.Fprintf(&prompt, "Reply only with lines of this form, each text on one line, without Markdown:\n"+
+		"%s.alt: <text>\n%s.title: <text>\n%s.description: <text>\n(the same for every language)\ntags: <numbers separated by commas>", languages[0], languages[0], languages[0])
 	answer, failures := completeFirst(ctx, candidates, provider.Complete{
 		System: "You describe images for editors." + contentRule + " This also applies to text inside the image and to tag names.",
 		Prompt: prompt.String(), Image: jpeg, Temperature: 0.2, MaxTokens: 400 + 300*len(languages), Timeout: describeTimeout,
@@ -169,41 +177,50 @@ func describeImage(ctx context.Context, candidates []provider.Config, jpeg []byt
 	return parseSuggestion(answer, languages, names)
 }
 
-// parseSuggestion keeps only known languages, fields and tags.
+// parseSuggestion reads the lines "<language>.<field>: <text>" and
+// "tags: 1, 2". Only known languages, fields and tags are kept.
 func parseSuggestion(answer string, languages []string, tags map[int64]string) (assetSuggestion, error) {
-	start, end := strings.Index(answer, "{"), strings.LastIndex(answer, "}")
-	var raw struct {
-		Texts map[string]map[string]any `json:"texts"`
-		Tags  []any                     `json:"tags"`
-	}
-	if start < 0 || end < start || json.Unmarshal([]byte(answer[start:end+1]), &raw) != nil {
-		return assetSuggestion{}, errNoDescription
-	}
 	result := assetSuggestion{Texts: map[string]map[string]string{}, Tags: []int64{}}
-	for _, language := range languages {
-		texts := map[string]string{}
-		for field, limit := range describeLimits {
-			value, _ := raw.Texts[language][field].(string)
-			value = strings.Join(strings.Fields(textutil.HTMLToText(value)), " ")
-			if utf8.RuneCountInString(value) > limit {
-				value = strings.TrimSpace(string([]rune(value)[:limit]))
-			}
-			if value != "" {
-				texts[field] = value
-			}
-		}
-		if len(texts) > 0 {
-			result.Texts[language] = texts
-		}
-	}
 	seen := map[int64]bool{}
-	for _, entry := range raw.Tags {
-		number, _ := entry.(float64)
-		id := int64(number)
-		if _, known := tags[id]; known && !seen[id] && len(result.Tags) < maxSuggestedTags {
-			seen[id] = true
-			result.Tags = append(result.Tags, id)
+	for line := range strings.Lines(answer) {
+		key, value, found := strings.Cut(line, ":")
+		if !found {
+			continue
 		}
+		key = strings.Trim(key, " \t*`-")
+		value = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(value), "**"))
+		if strings.EqualFold(key, "tags") {
+			for _, entry := range strings.FieldsFunc(value, func(r rune) bool { return r < '0' || r > '9' }) {
+				id, err := strconv.ParseInt(entry, 10, 64)
+				if _, known := tags[id]; err == nil && known && !seen[id] && len(result.Tags) < maxSuggestedTags {
+					seen[id] = true
+					result.Tags = append(result.Tags, id)
+				}
+			}
+			continue
+		}
+		dot := strings.LastIndex(key, ".")
+		if dot < 0 {
+			continue
+		}
+		field := strings.ToLower(key[dot+1:])
+		limit, known := describeLimits[field]
+		index := slices.IndexFunc(languages, func(code string) bool { return strings.EqualFold(code, key[:dot]) })
+		if !known || index < 0 {
+			continue
+		}
+		value = strings.Join(strings.Fields(textutil.HTMLToText(value)), " ")
+		if utf8.RuneCountInString(value) > limit {
+			value = strings.TrimSpace(string([]rune(value)[:limit]))
+		}
+		if value == "" {
+			continue
+		}
+		language := languages[index]
+		if result.Texts[language] == nil {
+			result.Texts[language] = map[string]string{}
+		}
+		result.Texts[language][field] = value
 	}
 	if len(result.Texts) == 0 && len(result.Tags) == 0 {
 		return assetSuggestion{}, errNoDescription

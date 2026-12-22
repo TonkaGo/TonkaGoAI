@@ -40,3 +40,7 @@ Requires TonkaGoCore v0.2.0-beta.19.
 Requires TonkaGoCore v0.2.0-beta.21.
 
 - Suggestions for the alt text, title, description and tags of an image. Nothing is saved without a choice. Assign the new task **Describe images** to a provider whose model can read images. See [image texts](docs/assets.md).
+
+## v0.2.0-beta.7
+
+- Image suggestions no longer fail when a suggested text contains quotation marks. The provider answers with plain lines instead of JSON.
