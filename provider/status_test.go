@@ -2,10 +2,13 @@ package provider
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestStatusErrorText(t *testing.T) {
@@ -54,5 +57,44 @@ func TestEditImageQuotaMessage(t *testing.T) {
 	_, err := NewHTTPClient(0).EditImage(context.Background(), cfg, ImageEdit{Prompt: "x", Image: tinyPNG})
 	if err == nil || !strings.Contains(err.Error(), "API key quota used up") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestReasonOf(t *testing.T) {
+	for _, test := range []struct {
+		code int
+		body string
+		want Reason
+	}{
+		{400, `{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}`, ReasonCredit},
+		{402, ``, ReasonCredit},
+		{429, `{"error":{"message":"You exceeded your current quota"}}`, ReasonCredit},
+		{429, `{"error":"slow down"}`, ReasonRate},
+		{401, ``, ReasonKey},
+		{400, `{"error":{"message":"API key not valid. Please pass a valid API key."}}`, ReasonKey},
+		{403, ``, ReasonDenied},
+		{404, ``, ReasonModel},
+		{529, ``, ReasonOverloaded},
+		{400, `{"error":{"message":"bad"}}`, ReasonUnknown},
+	} {
+		if got := ReasonOf(fmt.Errorf("provider: %w", newStatusError(test.code, []byte(test.body)))); got != test.want {
+			t.Errorf("%d %s = %q, want %q", test.code, test.body, got, test.want)
+		}
+	}
+	if got := ReasonOf(errors.New("other")); got != ReasonUnknown {
+		t.Errorf("other error = %q", got)
+	}
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	config := Config{Name: "a", Kind: "openai", BaseURL: server.URL, Model: "m"}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := NewHTTPClient(0).Complete(ctx, config, Complete{Prompt: "x"}); ReasonOf(err) != ReasonTimeout {
+		t.Errorf("timeout = %q (%v)", ReasonOf(err), err)
+	}
+	close(release)
+	server.Close()
+	if _, err := NewHTTPClient(0).Complete(context.Background(), config, Complete{Prompt: "x"}); ReasonOf(err) != ReasonUnreachable {
+		t.Errorf("closed server = %q (%v)", ReasonOf(err), err)
 	}
 }

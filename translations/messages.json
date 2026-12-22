@@ -1402,5 +1402,53 @@
   "Configurez sous IA → Fournisseurs un fournisseur avec la tâche « Décrire des images ». Son modèle doit pouvoir lire des images.",
   "Configuri in IA → Fornitori un fornitore con l'attività «Descrivere immagini». Il modello deve poter leggere immagini.",
   "Configure en IA → Proveedores un proveedor con la tarea «Describir imágenes». Su modelo debe poder leer imágenes."
+ ],
+ "The AI provider rejects the API key. Check the key in the provider settings.": [
+  "Der KI-Anbieter lehnt den API-Schlüssel ab. Prüfen Sie den Schlüssel in den Anbietereinstellungen.",
+  "Le fournisseur d'IA refuse la clé API. Vérifiez la clé dans les paramètres du fournisseur.",
+  "Il fornitore di IA rifiuta la chiave API. Controlli la chiave nelle impostazioni del fornitore.",
+  "El proveedor de IA rechaza la clave API. Compruebe la clave en la configuración del proveedor."
+ ],
+ "The credit or quota at the AI provider is used up. Check billing and limits there.": [
+  "Das Guthaben oder Kontingent beim KI-Anbieter ist aufgebraucht. Prüfen Sie dort Abrechnung und Limits.",
+  "Le crédit ou le quota chez le fournisseur d'IA est épuisé. Vérifiez-y la facturation et les limites.",
+  "Il credito o la quota presso il fornitore di IA è esaurito. Controlli lì fatturazione e limiti.",
+  "El saldo o la cuota del proveedor de IA se ha agotado. Compruebe allí la facturación y los límites."
+ ],
+ "Too many requests to the AI provider. Wait a moment and try again.": [
+  "Zu viele Anfragen an den KI-Anbieter. Warten Sie einen Moment und versuchen Sie es erneut.",
+  "Trop de requêtes au fournisseur d'IA. Patientez un instant et réessayez.",
+  "Troppe richieste al fornitore di IA. Attenda un momento e riprovi.",
+  "Demasiadas solicitudes al proveedor de IA. Espere un momento e inténtelo de nuevo."
+ ],
+ "The API key may not use this model or service. Check its rights at the AI provider.": [
+  "Der API-Schlüssel darf dieses Modell oder diesen Dienst nicht nutzen. Prüfen Sie seine Rechte beim KI-Anbieter.",
+  "La clé API ne peut pas utiliser ce modèle ou ce service. Vérifiez ses droits chez le fournisseur d'IA.",
+  "La chiave API non può usare questo modello o servizio. Controlli i suoi diritti presso il fornitore di IA.",
+  "La clave API no puede usar este modelo o servicio. Compruebe sus permisos en el proveedor de IA."
+ ],
+ "The AI provider does not know the model or address. Check the model and base URL.": [
+  "Der KI-Anbieter kennt das Modell oder die Adresse nicht. Prüfen Sie Modell und Basis-URL.",
+  "Le fournisseur d'IA ne connaît pas le modèle ou l'adresse. Vérifiez le modèle et l'URL de base.",
+  "Il fornitore di IA non conosce il modello o l'indirizzo. Controlli il modello e l'URL di base.",
+  "El proveedor de IA no conoce el modelo o la dirección. Compruebe el modelo y la URL base."
+ ],
+ "The AI provider is overloaded or disrupted. Try again later.": [
+  "Der KI-Anbieter ist überlastet oder gestört. Versuchen Sie es später erneut.",
+  "Le fournisseur d'IA est surchargé ou en panne. Réessayez plus tard.",
+  "Il fornitore di IA è sovraccarico o non disponibile. Riprovi più tardi.",
+  "El proveedor de IA está sobrecargado o tiene una avería. Inténtelo más tarde."
+ ],
+ "The AI provider did not answer in time. Try again or choose a faster model.": [
+  "Der KI-Anbieter hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut oder wählen Sie ein schnelleres Modell.",
+  "Le fournisseur d'IA n'a pas répondu à temps. Réessayez ou choisissez un modèle plus rapide.",
+  "Il fornitore di IA non ha risposto in tempo. Riprovi o scelga un modello più veloce.",
+  "El proveedor de IA no respondió a tiempo. Inténtelo de nuevo o elija un modelo más rápido."
+ ],
+ "The AI provider cannot be reached. Check the base URL and the network.": [
+  "Der KI-Anbieter ist nicht erreichbar. Prüfen Sie Basis-URL und Netzwerk.",
+  "Le fournisseur d'IA est injoignable. Vérifiez l'URL de base et le réseau.",
+  "Il fornitore di IA non è raggiungibile. Controlli l'URL di base e la rete.",
+  "No se puede acceder al proveedor de IA. Compruebe la URL base y la red."
  ]
 }

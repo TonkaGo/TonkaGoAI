@@ -124,7 +124,7 @@ func (c *HTTPClient) Complete(ctx context.Context, config Config, request Comple
 		booking.Release(ctx)
 	}
 	if err != nil && callCtx.Err() == context.DeadlineExceeded {
-		return "", fmt.Errorf("provider %q: no answer within %s (model too slow, overloaded or down). The time limit can be raised in the provider under “Advanced”", config.Name, limit)
+		return "", &reasonError{fmt.Errorf("provider %q: no answer within %s (model too slow, overloaded or down). The time limit can be raised in the provider under “Advanced”", config.Name, limit), ReasonTimeout}
 	}
 	return text, err
 }
@@ -487,7 +487,7 @@ func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target,
 	}
 	resp, err := c.clientFor(ctx).Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("request failed: %w", err)
+		return nil, &reasonError{fmt.Errorf("request failed: %w", err), ReasonUnreachable}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit))

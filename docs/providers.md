@@ -134,16 +134,21 @@ Profiles with an explicit https://api.openai.com/v1 URL and no API key stay out 
 
 ## Error messages
 
-If a provider refuses, the message first mentions the cause and then the response of the provider:
+A failed call names its cause in the language of the user. The words of the
+provider are not shown, because they can hold account details.
 
-| Status | Description |
+| Answer of the provider | Cause shown |
 |---|---|
-| 401 | API key is missing or invalid |
-| 402, 429 with "quota", "billing" or "credit" | Quota used up or model not in the tariff: Check billing with the provider |
-| 429 otherwise | Too many requests: wait for a short time |
-| 403 | Key must not use model or API |
-| 404 | Model name or base URL incorrect |
-| 5xx | Disturbance to the provider |
+| 401, or 400 with an invalid key | The key is rejected |
+| 402, 429 with "quota", "billing" or "credit", 400 or 403 with "credit balance" or "billing" | Credit or quota is used up |
+| 429 otherwise | Too many requests, wait a moment |
+| 403 | The key may not use the model or service |
+| 404 | Model or base URL is unknown |
+| 5xx | The provider is overloaded or disrupted |
+| No answer in time | Try again or choose a faster model |
+| No connection | Check the base URL and the network |
+
+Other failures show the general note to check the provider settings.
 
 ## Limits
 

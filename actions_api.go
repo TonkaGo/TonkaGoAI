@@ -175,12 +175,21 @@ func joinFailures(failures []error) error {
 	if len(failures) < 2 {
 		return errors.Join(failures...)
 	}
-	texts := make([]string, len(failures))
-	for i, err := range failures {
+	return joinedFailures(failures)
+}
+
+// joinedFailures shows all messages on one line and keeps the causes.
+type joinedFailures []error
+
+func (e joinedFailures) Error() string {
+	texts := make([]string, len(e))
+	for i, err := range e {
 		texts[i] = err.Error()
 	}
-	return errors.New(strings.Join(texts, " | "))
+	return strings.Join(texts, " | ")
 }
+
+func (e joinedFailures) Unwrap() []error { return e }
 
 func translationCacheKey(prompt string) string {
 	sum := sha256.Sum256([]byte(prompt))
@@ -218,6 +227,30 @@ const (
 )
 
 // Keep untrusted provider bodies, credentials and paths out of both logs and responses.
+// providerReason is the message for a known cause. It never contains the
+// words of the provider.
+func providerReason(reason provider.Reason) string {
+	switch reason {
+	case provider.ReasonKey:
+		return "The AI provider rejects the API key. Check the key in the provider settings."
+	case provider.ReasonCredit:
+		return "The credit or quota at the AI provider is used up. Check billing and limits there."
+	case provider.ReasonRate:
+		return "Too many requests to the AI provider. Wait a moment and try again."
+	case provider.ReasonDenied:
+		return "The API key may not use this model or service. Check its rights at the AI provider."
+	case provider.ReasonModel:
+		return "The AI provider does not know the model or address. Check the model and base URL."
+	case provider.ReasonOverloaded:
+		return "The AI provider is overloaded or disrupted. Try again later."
+	case provider.ReasonTimeout:
+		return "The AI provider did not answer in time. Try again or choose a faster model."
+	case provider.ReasonUnreachable:
+		return "The AI provider cannot be reached. Check the base URL and the network."
+	}
+	return ""
+}
+
 func failureLabel(ctx context.Context, err error, fallback string) string {
 	slog.WarnContext(ctx, "AI request failed", "operation", fallback, "error_type", fmt.Sprintf("%T", err))
 	if errors.Is(err, provider.ErrLimitReached) {
@@ -225,6 +258,9 @@ func failureLabel(ctx context.Context, err error, fallback string) string {
 	}
 	if errors.Is(err, errAINeedsApproval) {
 		return errAINeedsApproval.Error()
+	}
+	if message := providerReason(provider.ReasonOf(err)); message != "" {
+		return message
 	}
 	return fallback
 }
