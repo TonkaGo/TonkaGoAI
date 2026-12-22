@@ -48,3 +48,7 @@ Requires TonkaGoCore v0.2.0-beta.21.
 ## v0.2.0-beta.8
 
 - Failed AI calls name the cause in the language of the user: key rejected, credit used up, too many requests, no rights, unknown model, overloaded, no answer in time or not reachable. The words of the provider stay hidden.
+
+## v0.2.0-beta.9
+
+- The button on the translation page now reads "Load status" in English.
