@@ -74,7 +74,19 @@ func (m *usageMeter) roleIDs(ctx context.Context) []int64 {
 // under a lock per user: parallel calls cannot pass the same limit. A
 // failing lookup lets the call pass (logged): limits guard cost, a
 // database hiccup must not stop the editors.
-func (m *usageMeter) Reserve(ctx context.Context, config provider.Config, model string, expected provider.Usage) (provider.Reservation, error) {
+func (m *usageMeter) Reserve(ctx context.Context, config provider.Config, model string, expected provider.Usage) (result provider.Reservation, failure error) {
+	if h, ok := m.b.host.(bundle.ActionHost); ok {
+		if err := h.BeforeAction(ctx, m.access, "ai.request", map[string]any{"feature": m.feature}); err != nil {
+			return nil, &provider.LimitError{Message: "Request blocked by policy."}
+		}
+	}
+	defer func() {
+		if result != nil {
+			m.emit(ctx, "request.started")
+		} else if errors.Is(failure, provider.ErrLimitReached) {
+			m.emit(ctx, "quota.exceeded")
+		}
+	}()
 	call := &usageCall{meter: m, provider: textutil.TruncateRunes(config.Name, 80), model: textutil.TruncateRunes(model, 120)}
 	if m.access.IsAdmin() {
 		return call, nil
@@ -136,9 +148,20 @@ type usageCall struct {
 	provider, model string
 }
 
+func (m *usageMeter) emit(ctx context.Context, action string) {
+	h, ok := m.b.host.(bundle.ActionHost)
+	if !ok {
+		return
+	}
+	if err := h.EmitAction(ctx, m.access, "ai."+action, map[string]any{"feature": m.feature}); err != nil {
+		slog.WarnContext(ctx, "AI lifecycle event unavailable", "action", action)
+	}
+}
+
 // Settle stores the real usage.
 func (c *usageCall) Settle(ctx context.Context, usage provider.Usage) {
 	ctx = context.WithoutCancel(ctx)
+	c.meter.emit(ctx, "request.completed")
 	m := c.meter
 	var err error
 	if c.id > 0 {
@@ -158,6 +181,7 @@ func (c *usageCall) Settle(ctx context.Context, usage provider.Usage) {
 
 // Release takes the booking back.
 func (c *usageCall) Release(ctx context.Context) {
+	c.meter.emit(ctx, "request.failed")
 	if c.id == 0 {
 		return
 	}

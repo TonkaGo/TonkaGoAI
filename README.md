@@ -225,3 +225,7 @@ Use a matching Core checkout that includes `bundle/outbound`. Review
 [provider endpoints](docs/providers.md#outbound-connections) and
 [HTTP automation nodes](docs/automations.md) when upgrading. In particular,
 internal nodes and requests with custom headers require a fixed origin.
+
+## Integration
+
+[Lifecycle events and payloads](docs/events.md)

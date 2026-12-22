@@ -3,7 +3,7 @@ module github.com/TonkaGo/TonkaGoAI
 go 1.27.5
 
 require (
-	github.com/TonkaGo/TonkaGoCore v0.2.0-beta.1
+	github.com/TonkaGo/TonkaGoCore v0.2.0-beta.2
 	github.com/jackc/pgx/v5 v5.12.0
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.62.0
