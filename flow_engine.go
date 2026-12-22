@@ -588,12 +588,13 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.No
 			merge = p["merge"] != "false"
 		}
 		if merge {
-			obj, err := b.host.GetObject(ctx, access, id)
-			if err != nil || obj == nil {
-				return nil, nil, fmt.Errorf("object %d not found", id)
+			// The draft counts, and a variant keeps only its own values.
+			state, err := b.savedObject(ctx, access, id)
+			if err != nil {
+				return nil, nil, err
 			}
 			merged := map[string]any{}
-			for k, v := range obj.Data {
+			for k, v := range state.Own {
 				merged[k] = v
 			}
 			for k, v := range data {
@@ -634,18 +635,9 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.No
 		if err != nil {
 			return nil, nil, err
 		}
-		obj, err := b.host.GetObject(ctx, access, id)
-		if err != nil || obj == nil {
-			return nil, nil, fmt.Errorf("object %d not found", id)
-		}
-		changed, err := b.translateObjectData(ctx, obj.Data)
+		_, changed, err := b.translateSavedObject(ctx, access, id)
 		if err != nil {
 			return nil, nil, err
-		}
-		if changed > 0 {
-			if err := b.host.UpdateObject(ctx, access, obj.ID, obj.Data); err != nil {
-				return nil, nil, err
-			}
 		}
 		return map[string]any{"changed": float64(changed), "message": fmt.Sprintf("%d fields translated", changed)}, main, nil
 	case "folder.ensure":

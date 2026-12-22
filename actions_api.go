@@ -581,9 +581,8 @@ func (b *aiBundle) checkTexts(ctx context.Context, editables []aiEditable) (stri
 
 // --- Object actions (via bundle.Host) ---------------------------------
 
-// translateObject translates the string fields of one object into the
-// next installed language and stores them back as draft values (the
-// published snapshot stays untouched until an editor publishes).
+// translateObject fills the missing languages of the text fields of one
+// object and saves them as a draft (see translateSavedObject).
 func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 	req, ok := decodeElementRequest(w, r)
 	if !ok {
@@ -594,72 +593,20 @@ func (b *aiBundle) translateObject(w http.ResponseWriter, r *http.Request) {
 		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
-	obj, err := b.host.GetObject(r.Context(), access, req.ID)
-	if err != nil || obj == nil {
+	state, changed, err := b.translateSavedObject(r.Context(), access, req.ID)
+	if errors.Is(err, bundle.ErrNotFound) {
 		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Object not found."))
 		return
 	}
-	changed, err := b.translateObjectData(r.Context(), obj.Data)
 	if err != nil {
 		actionError(w, r, err)
 		return
 	}
 	if changed == 0 {
-		writeActionMessage(w, fmt.Sprintf(bundle.Translator(r)("Object %s: no translatable text fields found."), obj.Path))
+		writeActionMessage(w, fmt.Sprintf(bundle.Translator(r)("Object %s: no missing translations found."), state.Path))
 		return
 	}
-	if err := b.host.UpdateObject(r.Context(), access, obj.ID, obj.Data); err != nil {
-		actionError(w, r, fmt.Errorf("save object: %w", err))
-		return
-	}
-	writeActionMessage(w, fmt.Sprintf(bundle.Translator(r)("Object %s: %d text fields translated (draft, unpublished)."), obj.Path, changed))
-}
-
-func (b *aiBundle) translateObjectData(ctx context.Context, data map[string]any) (int, error) {
-	from, err := b.defaultLanguage(ctx)
-	if err != nil {
-		return 0, err
-	}
-	to, err := b.nextLanguage(ctx, from)
-	if err != nil {
-		return 0, err
-	}
-	return translateObjectFields(data, b.translator(ctx, from, to))
-}
-
-func translateObjectFields(data map[string]any, translate func(string) (string, error)) (int, error) {
-	changed := 0
-	for key, value := range data {
-		switch v := value.(type) {
-		case string:
-			if strings.TrimSpace(v) == "" {
-				continue
-			}
-			translated, err := translate(v)
-			if err != nil {
-				return changed, err
-			}
-			data[key] = translated
-			changed++
-		case map[string]any:
-			n, err := translateObjectFields(v, translate)
-			changed += n
-			if err != nil {
-				return changed, err
-			}
-		case []any:
-			for _, item := range v {
-				if m, isMap := item.(map[string]any); isMap {
-					n, err := translateObjectFields(m, translate)
-					changed += n
-					if err != nil {
-						return changed, err
-					}
-				}
-			}
-		}
-	}
-	return changed, nil
+	writeActionMessage(w, fmt.Sprintf(bundle.Translator(r)("Object %s: %d text fields translated (draft, unpublished)."), state.Path, changed))
 }
 
 // checkObject reviews the text fields of one object with the check task.
@@ -673,9 +620,13 @@ func (b *aiBundle) checkObject(w http.ResponseWriter, r *http.Request) {
 		writeActionError(w, http.StatusForbidden, bundle.Translator(r)("Access denied."))
 		return
 	}
-	obj, err := b.host.GetObject(r.Context(), access, req.ID)
-	if err != nil || obj == nil {
+	obj, err := b.savedObject(r.Context(), access, req.ID)
+	if errors.Is(err, bundle.ErrNotFound) {
 		writeActionError(w, http.StatusNotFound, bundle.Translator(r)("Object not found."))
+		return
+	}
+	if err != nil {
+		actionError(w, r, err)
 		return
 	}
 	var texts []string

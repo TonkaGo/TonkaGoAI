@@ -112,7 +112,7 @@ Operators: `equals`, `not_equals`, `contains`, `not_contains`, `starts_with`, `e
 | `ai.classify` | Exactly one of the categories → `category` (ideal in front of a switch) |
 | `ai.extract` | Structured fields from free text → `data` (JSON) |
 | `ai.translate` | Text in target language → `text` |
-| `object.translate` | Translate and save text fields of an object |
+| `object.translate` | Fill the empty languages of the translated text fields from the default language and save a draft. Existing texts stay |
 | `document.translate` | Translate text-editables, save them as a draft to the landing page (without landing page only output) |
 | `ai.site_check` | Website examination → Findings |
 

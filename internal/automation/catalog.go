@@ -216,7 +216,7 @@ var NodeTypes = []NodeType{
 		Description: "Moves an object to the trash.", Outputs: actionPorts,
 		Params: []nodeParam{{Key: "object_id", Label: "Object ID", Type: "text", Required: true}, allowAIParam}},
 	{Type: "object.translate", Category: CategoryAI, Label: "Translate object", Icon: "translate",
-		Description: "Translates the text fields of an object with AI and saves them.", Outputs: actionPorts,
+		Description: "Fills the missing translations of the text fields of an object with AI and saves them.", Outputs: actionPorts,
 		Produces: []string{"changed"},
 		Params:   []nodeParam{{Key: "object_id", Label: "Object ID", Type: "text", Required: true}}},
 	{Type: "document.get", Category: CategoryData, Label: "Load page", Icon: "description",

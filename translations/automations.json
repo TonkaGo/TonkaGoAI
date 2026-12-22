@@ -665,11 +665,11 @@
     "Traduci oggetto",
     "Traducir objeto"
   ],
-  "Translates the text fields of an object with AI and saves them.": [
-    "Übersetzt die Textfelder eines Objekts mit KI und speichert sie.",
-    "Traduit les champs de texte d’un objet avec l’IA et les enregistre.",
-    "Traduce i campi di testo di un oggetto con l’IA e li salva.",
-    "Traduce con IA los campos de texto de un objeto y los guarda."
+  "Fills the missing translations of the text fields of an object with AI and saves them.": [
+    "Ergänzt mit KI die fehlenden Übersetzungen der Textfelder eines Objekts und speichert sie.",
+    "Complète avec l’IA les traductions manquantes des champs de texte d’un objet et les enregistre.",
+    "Completa con l’IA le traduzioni mancanti dei campi di testo di un oggetto e le salva.",
+    "Completa con IA las traducciones que faltan en los campos de texto de un objeto y las guarda."
   ],
   "Load page": [
     "Seite laden",

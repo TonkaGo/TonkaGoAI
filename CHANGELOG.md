@@ -26,3 +26,11 @@ Requires TonkaGoCore v0.2.0-beta.5.
 - Applying or undoing a theme proposal takes all files back when one of them fails. Requires TonkaGoCore v0.2.0-beta.7.
 - Theme files in the API have the change codes `new`, `changed` and `deleted` (before: German words). Older Studio versions show every change as changed.
 - Corrected the French, Italian and Spanish texts of the AI pages and removed 31 unused texts.
+
+## v0.2.0-beta.5
+
+Requires TonkaGoCore v0.2.0-beta.19.
+
+- **Changed behaviour:** translating an object (Studio action and `object.translate`) fills only the empty languages of its translated text fields. Before, it replaced the source text and also values such as article numbers. A variant gets translations only for its own texts.
+- Translating and changing an object starts from its saved draft. Before, it started from the published state and could bring back older values.
+- The text check of an object reads the saved draft with inherited texts.

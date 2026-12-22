@@ -29,11 +29,11 @@
   "Pagina %s: %s",
   "Página %s: %s"
  ],
- "Object %s: no translatable text fields found.": [
-  "Objekt %s: keine übersetzbaren Textfelder gefunden.",
-  "Objet %s : aucun champ de texte à traduire.",
-  "Oggetto %s: nessun campo di testo da tradurre.",
-  "Objeto %s: no hay campos de texto traducibles."
+ "Object %s: no missing translations found.": [
+  "Objekt %s: keine fehlenden Übersetzungen gefunden.",
+  "Objet %s : aucune traduction manquante.",
+  "Oggetto %s: nessuna traduzione mancante.",
+  "Objeto %s: no faltan traducciones."
  ],
  "Object %s: %d text fields translated (draft, unpublished).": [
   "Objekt %s: %d Textfelder übersetzt (Entwurf, unveröffentlicht).",
