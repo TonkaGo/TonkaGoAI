@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
@@ -17,8 +17,8 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/quota"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 	"github.com/jackc/pgx/v5"
-	"github.com/tonkago/tonkago/bundle"
 )
 
 // Usage accounting and limits (page KI → Verbrauch & Limits).

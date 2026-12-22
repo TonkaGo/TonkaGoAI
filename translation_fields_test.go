@@ -11,7 +11,7 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 func TestTranslationFields(t *testing.T) {

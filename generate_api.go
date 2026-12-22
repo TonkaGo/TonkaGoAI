@@ -3,7 +3,7 @@ package tonkagoai
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 	"net/http"
 	"strings"
 

@@ -15,7 +15,7 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Page builder with AI (Integration.DocumentPanels, studio sidebar of

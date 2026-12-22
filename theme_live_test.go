@@ -10,7 +10,7 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/theme"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // memoryFiles is an in-memory bundle.ProjectFilesHost for live tests.

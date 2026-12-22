@@ -3,7 +3,7 @@ package tonkagoai
 import (
 	"bytes"
 	_ "embed"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 	"html/template"
 	"io/fs"
 	"net/http"

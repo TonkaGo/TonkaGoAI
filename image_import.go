@@ -18,8 +18,8 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/outbound"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/outbound"
 )
 
 // Images from outside for the page builder. The model only names what it

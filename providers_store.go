@@ -9,9 +9,9 @@ import (
 	"os"
 
 	"github.com/TonkaGo/TonkaGoAI/provider"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/secret"
 	"github.com/jackc/pgx/v5"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/secret"
 )
 
 // pgxProviderStore persists the provider configuration in the bundle's

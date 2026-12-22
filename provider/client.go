@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tonkago/tonkago/bundle/outbound"
+	"github.com/TonkaGo/TonkaGoCore/bundle/outbound"
 )
 
 // HTTPClient talks to chat completion endpoints:

@@ -2,7 +2,7 @@ package tonkagoai
 
 import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago"
+	"github.com/TonkaGo/TonkaGoCore"
 )
 
 // aiPanelGroup merges the document panels into one sidebar section.

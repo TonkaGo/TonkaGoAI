@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 type singleCheckHost struct {

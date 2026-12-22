@@ -1,3 +1,5 @@
+github.com/TonkaGo/TonkaGoCore v0.2.0-beta.1 h1:jK97YUjXh3mLBqqukWwiDsq4iHTdw4zW1idASKKv29U=
+github.com/TonkaGo/TonkaGoCore v0.2.0-beta.1/go.mod h1:R9/kolrsbiAZ5UZvAvXRMtz4jkYcLeBXetPAqdZOfcQ=
 github.com/alexedwards/scs/pgxstore v0.0.0-20261119174900-ed2e92329119 h1:bVnX1wVk9gz8A/pHLXrkOxYJeCWXJ299LKu7YQzY4OE=
 github.com/alexedwards/scs/pgxstore v0.0.0-20261119174900-ed2e92329119/go.mod h1:hwveArYcjyOK66EViVgVU5Iqj7zyEsWjKXMQhDJrTLI=
 github.com/alexedwards/scs/v2 v2.9.0 h1:xa05mVpwTBm1iLeTMNFfAWpKUm4fXAW7CeAViqBVS90=

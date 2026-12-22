@@ -3,8 +3,8 @@ package permissions
 import (
 	"strings"
 
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Fine-grained AI rights (roles editor group "AI"). ai.manage is the

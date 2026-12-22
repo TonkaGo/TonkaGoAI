@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 var editCatalog = map[string]pageBuilderBrick{

@@ -95,7 +95,7 @@ func TestThemeApplyHints(t *testing.T) {
 }
 
 func TestThemeDownloadOnlyFiles(t *testing.T) {
-	ctrl := "package controllers\n\nimport \"github.com/tonkago/tonkago/site\"\n\ntype Shop struct{ site.Controller }\n\nfunc (Shop) List(c *site.Context) error { return c.Render(site.Vars{\"n\": 3}) }\n"
+	ctrl := "package controllers\n\nimport \"github.com/TonkaGo/TonkaGoCore/site\"\n\ntype Shop struct{ site.Controller }\n\nfunc (Shop) List(c *site.Context) error { return c.Render(site.Vars{\"n\": 3}) }\n"
 	files, problems := themeCollect(themeAnswer{Files: []struct {
 		Path    string `json:"path"`
 		Content string `json:"content"`

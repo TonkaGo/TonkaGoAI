@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago"
+	"github.com/TonkaGo/TonkaGoCore"
 )
 
 func TestBundleImplementsContract(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // History of the AI assistant in the page editor (table ai_panel_log).

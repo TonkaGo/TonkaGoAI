@@ -12,8 +12,8 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // aiBundle implements the public TonkaGo bundle contract.

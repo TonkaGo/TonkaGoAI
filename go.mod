@@ -2,11 +2,9 @@ module github.com/TonkaGo/TonkaGoAI
 
 go 1.27.5
 
-replace github.com/tonkago/tonkago => ../tonkago
-
 require (
+	github.com/TonkaGo/TonkaGoCore v0.2.0-beta.1
 	github.com/jackc/pgx/v5 v5.12.0
-	github.com/tonkago/tonkago v0.0.0-00010101000000-000000000000
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.62.0
 )

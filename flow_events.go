@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Event triggers: the bundle subscribes to the host event bus (durable,

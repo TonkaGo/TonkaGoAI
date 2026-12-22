@@ -2,7 +2,7 @@ package tonkagoai
 
 import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago"
+	"github.com/TonkaGo/TonkaGoCore"
 )
 
 // BundleManifest is the immutable public description of the AI bundle
@@ -13,7 +13,7 @@ import (
 var BundleManifest = tonkago.BundleManifest{
 	Key:         "ai",
 	Name:        "TonkaGoAI",
-	Version:     "0.1.0",
+	Version:     "0.2.0-beta.1",
 	Description: "AI bundle: translation, content generation, site checks and automations",
 	// No StudioModule: the host generates the studio module from the
 	// declarative Integration() (integration.go) — tabs, nav, tree

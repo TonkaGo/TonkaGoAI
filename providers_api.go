@@ -10,9 +10,9 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/secret"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/secret"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 )
 
 // providersAPI handles the AI provider configuration. It is mounted

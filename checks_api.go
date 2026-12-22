@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Site checks (section 6 of the roadmap): a bundle-side crawler over

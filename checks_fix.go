@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 	"net/http"
 	"sort"
 	"strings"
@@ -14,7 +14,7 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Corrections from the site check report: a finding with a Fix opens

@@ -9,8 +9,8 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/migrations"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/bundletest"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/bundletest"
 )
 
 type historyHost struct{ draftHost }

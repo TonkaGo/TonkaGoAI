@@ -16,10 +16,10 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/bundletest"
-	"github.com/tonkago/tonkago/bundle/outbound"
-	"github.com/tonkago/tonkago/site"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/bundletest"
+	"github.com/TonkaGo/TonkaGoCore/bundle/outbound"
+	"github.com/TonkaGo/TonkaGoCore/site"
 )
 
 // Flows run with the rights of their owner: others neither see them nor

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/bundletest"
-	"github.com/tonkago/tonkago/bundle/outbound"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/bundletest"
+	"github.com/TonkaGo/TonkaGoCore/bundle/outbound"
 )
 
 func manualGraph(nodes ...automation.Node) *automation.Graph {

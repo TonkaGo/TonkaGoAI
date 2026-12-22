@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Apply the same cutoff on reads and writes even between scheduled runs.

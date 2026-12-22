@@ -17,9 +17,9 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/outbound"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/outbound"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 )
 
 // Automations API (behind the plugin guard: session, CSRF, ai.manage):

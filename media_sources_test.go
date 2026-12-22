@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/bundle/bundletest"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle/bundletest"
 )
 
 func writeMediaFile(t *testing.T, content string) string {

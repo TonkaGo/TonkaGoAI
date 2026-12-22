@@ -9,8 +9,8 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago/bundle/bundletest"
-	"github.com/tonkago/tonkago/bundle/secret"
+	"github.com/TonkaGo/TonkaGoCore/bundle/bundletest"
+	"github.com/TonkaGo/TonkaGoCore/bundle/secret"
 )
 
 func TestProviderStorageProtection(t *testing.T) {

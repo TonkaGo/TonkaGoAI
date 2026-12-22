@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 )
 
 // authorize checks the right of a bundle request and attaches the usage

@@ -3,7 +3,7 @@ package tonkagoai
 import (
 	"context"
 	"fmt"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 	"net/http"
 	"sort"
 	"time"

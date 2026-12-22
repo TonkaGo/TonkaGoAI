@@ -3,7 +3,7 @@ package automation
 import (
 	"strings"
 
-	"github.com/tonkago/tonkago"
+	"github.com/TonkaGo/TonkaGoCore"
 )
 
 const MaxChainDepth = 3

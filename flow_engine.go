@@ -14,9 +14,9 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
-	"github.com/tonkago/tonkago/site"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
+	"github.com/TonkaGo/TonkaGoCore/site"
 )
 
 // Flow engine: runs a validated graph depth-first from its trigger.

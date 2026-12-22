@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // The engine follows ports: IF branches, switch cases, loops and the

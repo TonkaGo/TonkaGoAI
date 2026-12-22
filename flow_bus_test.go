@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
-	"github.com/tonkago/tonkago"
+	"github.com/TonkaGo/TonkaGoCore"
 )
 
 func TestEventTriggerMatching(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tonkago/tonkago/i18n"
+	"github.com/TonkaGo/TonkaGoCore/i18n"
 	"image"
 	"log/slog"
 	"net/http"
@@ -19,8 +19,8 @@ import (
 	"github.com/TonkaGo/TonkaGoAI/internal/imaging"
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
 	"github.com/TonkaGo/TonkaGoAI/provider"
-	"github.com/tonkago/tonkago"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // AI image editing for the studio image editor (Integration.ImageTools):

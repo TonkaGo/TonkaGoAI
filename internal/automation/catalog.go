@@ -1,7 +1,7 @@
 package automation
 
 import (
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Node catalog of the automation editor. It is the single source of

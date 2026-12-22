@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
-	"github.com/tonkago/tonkago/bundle"
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
 // Graph is an automation as a node graph (n8n style): exactly one

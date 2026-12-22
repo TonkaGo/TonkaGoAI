@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tonkago/tonkago/bundle/secret"
+	"github.com/TonkaGo/TonkaGoCore/bundle/secret"
 )
 
 const secretEnvVar = "TONKAGO_AI_SECRET_KEY"
