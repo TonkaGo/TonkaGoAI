@@ -10,7 +10,7 @@
         <option value="document">{{ t "Document (Title, Description, Content)" }}</option>
         <option value="snippet">{{ t "Snippet (reusable content)" }}</option>
         <option value="brick">{{ t "Brick content (headline, text, etc.)" }}</option>
-        <option value="template">{{ t "Template proposal (side structure)" }}</option>
+        <option value="template">{{ t "Template proposal (page structure)" }}</option>
       </select>
     </div>
     <div class="studio-field">
@@ -38,13 +38,13 @@
         </select>
       </div>
       <div class="studio-field">
-        <label for="generate-parent">{{ t "Higher level folder (path)" }}</label>
+        <label for="generate-parent">{{ t "Parent folder (path)" }}</label>
         <input type="text" id="generate-parent" placeholder="{{ t "e.g. / or /products" }}" />
         <small>{{ t "Leave blank for root. The folder is created if it's missing." }}</small>
       </div>
       <div class="studio-field">
         <label for="generate-key">{{ t "Document key" }}</label>
-        <input type="text" id="generate-key" placeholder="{{ t "e.g. coffee bochum" }}" />
+        <input type="text" id="generate-key" placeholder="{{ t "e.g. coffee-bochum" }}" />
         <small>{{ t "Unique key in the folder (letters, numbers, hyphen)." }}</small>
       </div>
     </div>

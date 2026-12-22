@@ -68,7 +68,7 @@ func TestThemeDropUnchangedAndDiff(t *testing.T) {
 		{Path: "templates/site/assets/theme.css", Content: "a{}\n"},
 		{Path: "bricks/x/render.html", Delete: true, Existed: true, Before: "<p>x</p>"},
 	}})
-	if view.Files[0].Change != "neu" || view.Files[1].Change != "gelöscht" || view.Review.Findings == nil {
+	if view.Files[0].Change != "new" || view.Files[1].Change != "deleted" || view.Review.Findings == nil {
 		t.Fatalf("view = %+v", view)
 	}
 }

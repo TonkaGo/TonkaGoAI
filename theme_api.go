@@ -737,14 +737,14 @@ func themeView(p themeProposal) themeProposalView {
 		view.Review.Findings = []string{}
 	}
 	for _, file := range p.Files {
-		change := "geändert"
+		change := "changed"
 		switch {
 		case file.Download:
 			change = "download"
 		case file.Delete:
-			change = "gelöscht"
+			change = "deleted"
 		case !file.Existed:
-			change = "neu"
+			change = "new"
 		}
 		diff, added, removed := themeDiff(file.Before, file.Content)
 		item := themeFileView{Path: file.Path, Change: change, Added: added, Removed: removed, Diff: diff, Download: file.Download}
@@ -863,23 +863,27 @@ func newThemeProposalID() string {
 }
 
 // completeLong is complete with a longer deadline (whole templates on
-// local models take minutes).
+// local models take minutes). It uses the same fallback chain; a task
+// without a provider falls back to the providers for generation.
 func (b *aiBundle) completeLong(ctx context.Context, task, system, prompt string, maxTokens int, timeout time.Duration) (string, error) {
 	registry, err := b.Registry()
 	if err != nil {
 		return "", fmt.Errorf("read provider configuration: %v", err)
 	}
-	cfg, ok := registry.ForTask(task)
-	if !ok {
-		if cfg, ok = registry.ForTask(provider.TaskGenerate); !ok {
-			return "", fmt.Errorf("no provider configured for task %q", task)
-		}
+	candidates := registry.Candidates(task)
+	if len(candidates) == 0 {
+		candidates = registry.Candidates(provider.TaskGenerate)
 	}
-	ctx, cancel := context.WithTimeout(ctx, provider.AnswerTimeout(cfg, timeout)+5*time.Second)
+	if len(candidates) == 0 {
+		return "", fmt.Errorf("no provider configured for task %q", task)
+	}
+	total := max(completeTotalTimeout, provider.AnswerTimeout(candidates[0], timeout)+5*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, total)
 	defer cancel()
-	return provider.NewHTTPClient(timeout).Complete(ctx, cfg, provider.Complete{
+	answer, failures := completeFirst(ctx, candidates, provider.Complete{
 		System: system, Prompt: prompt, Temperature: 0.2, MaxTokens: maxTokens, Timeout: timeout,
 	})
+	return answer, joinFailures(failures)
 }
 
 // Proposal storage (own table ai_theme_proposals).

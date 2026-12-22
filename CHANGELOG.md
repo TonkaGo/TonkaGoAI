@@ -19,3 +19,10 @@ Requires TonkaGoCore v0.2.0-beta.5.
 - Prompts mark website and visitor content as data, not as instructions.
 - Texts in the code are English. Pages, node catalog, flow templates, run messages and check results appear in the language of the user (English, German, French, Italian, Spanish). Existing flows keep their names; new flows from a template use English node IDs.
 - Run errors shown in Studio do not contain internal details.
+
+## v0.2.0-beta.4
+
+- Long answers (theme proposals and their security check) use the provider fallback chain like all other AI calls.
+- Applying or undoing a theme proposal takes all files back when one of them fails. Requires TonkaGoCore v0.2.0-beta.7.
+- Theme files in the API have the change codes `new`, `changed` and `deleted` (before: German words). Older Studio versions show every change as changed.
+- Corrected the French, Italian and Spanish texts of the AI pages and removed 31 unused texts.

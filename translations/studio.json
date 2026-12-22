@@ -37,33 +37,33 @@
   ],
   "); without a provider, no AI action starts.": [
     "); ohne Anbieter startet keine KI-Aktion.",
-    "); sans prestataire, aucune action d'IA ne commence.",
-    "); senza un fornitore, non inizia alcuna azione AI.",
-    "); sin un proveedor, ninguna acción AI comienza."
+    ") ; sans fournisseur, aucune action IA ne démarre.",
+    "); senza un fornitore non parte alcuna azione IA.",
+    "); sin un proveedor no se inicia ninguna acción de IA."
   ],
   "A key is stored. Leave empty to keep it.": [
     "Ein Key ist gespeichert. Leer lassen, um ihn zu behalten.",
-    "Une clé est stockée. Laissez vide pour la garder.",
-    "Una chiave è memorizzata, lascia vuota per tenerla.",
-    "Una llave está almacenada, deja vacío para mantenerla."
+    "Une clé est enregistrée. Laissez vide pour la conserver.",
+    "È già salvata una chiave. Lascia vuoto per mantenerla.",
+    "Ya hay una clave guardada. Déjalo vacío para conservarla."
   ],
   "AI actions generate drafts; publishing always remains a conscious editorial decision.": [
     "KI-Aktionen erzeugen Entwürfe; Veröffentlichen bleibt immer eine bewusste Redaktionsentscheidung.",
-    "Les actions d'IA génèrent des projets; la publication reste toujours une décision éditoriale consciente.",
-    "Le azioni AI generano progetti; la pubblicazione rimane sempre una decisione redazionale consapevole.",
-    "Las acciones de AI generan proyectos; la publicación siempre sigue siendo una decisión editorial consciente."
+    "Les actions IA créent des brouillons ; la publication reste toujours une décision éditoriale.",
+    "Le azioni IA creano bozze; la pubblicazione resta sempre una decisione redazionale.",
+    "Las acciones de IA crean borradores; publicar sigue siendo siempre una decisión editorial."
   ],
   "AI draft": [
     "KI-Entwurf",
-    "Projet d'AI",
-    "Progetto AI",
+    "Brouillon IA",
+    "Bozza IA",
     "Borrador de IA"
   ],
   "AI providers": [
     "KI-Anbieter",
-    "Fournisseurs d'IA",
-    "Fornitori di AI",
-    "Proveedores de inteligencia artificial"
+    "Fournisseurs d’IA",
+    "Fornitori IA",
+    "Proveedores de IA"
   ],
   "AI tools": [
     "KI-Bereiche",
@@ -75,19 +75,19 @@
     "API-Key",
     "Clé API",
     "Chiave API",
-    "Clave de API"
+    "Clave API"
   ],
   "API keys are only stored on the server (with": [
     "API-Keys werden nur auf dem Server gespeichert (mit",
-    "Les clés API sont stockées uniquement sur le serveur (avec",
-    "Le chiavi API sono memorizzate solo sul server (con",
-    "Las claves de API sólo se almacenan en el servidor (con"
+    "Les clés API sont enregistrées uniquement sur le serveur (avec",
+    "Le chiavi API vengono salvate solo sul server (con",
+    "Las claves API se guardan solo en el servidor (con"
   ],
   "Accept and save": [
     "Übernehmen & speichern",
-    "Accepter et enregistrer",
-    "Accettare e salvare",
-    "Aceptar y guardar"
+    "Appliquer et enregistrer",
+    "Applica e salva",
+    "Aplicar y guardar"
   ],
   "Action": [
     "Aktion",
@@ -107,113 +107,95 @@
     "Attivo",
     "Activo"
   ],
-  "Active (Standard): The right to \"Write code with AI\" only works together with admin rights. From: everyone with this right (and the right to \"edit theme files\") may write content.": [
-    "Aktiv (Standard): Das Recht „Code mit KI schreiben“ wirkt nur zusammen mit Admin-Rechten. Aus: alle mit diesem Recht (und dem Recht „Theme-Dateien bearbeiten“) dürfen. Inhalte schreiben bleibt davon unberührt.",
-    "Active (Standard): Le droit de \"écrire le code avec l'IA\" ne fonctionne qu'avec les droits d'administration. De: toute personne ayant ce droit (et le droit de \"éditer les fichiers thématiques\") peut écrire du contenu.",
-    "Active (Standard): Il diritto di \"Codice di scrittura con l'IA\" funziona solo insieme ai diritti di amministratore. Da: tutti con questo diritto (e il diritto di \"edit file tema\") possono scrivere contenuti.",
-    "Active (Standard): El derecho a \"Write code with AI\" solo funciona junto con los derechos de administración. De: todo el mundo con este derecho (y el derecho a \"edit theme files\") puede escribir contenido."
-  ],
   "Active flows run automatically": [
     "Aktive Flows laufen automatisch",
-    "Les flux actifs s'exécutent automatiquement",
+    "Les flux actifs s’exécutent automatiquement",
     "I flussi attivi vengono eseguiti automaticamente",
-    "Corrientes activas se ejecutan automáticamente"
+    "Los flujos activos se ejecutan automáticamente"
   ],
   "Add node": [
     "Baustein hinzufügen",
-    "Ajouter un noeud",
-    "Aggiungi il nodo",
-    "Agregar nodo"
+    "Ajouter un nœud",
+    "Aggiungi nodo",
+    "Añadir nodo"
   ],
   "Add node…": [
     "Baustein hinzufügen…",
-    "Ajouter un nœud...",
-    "Aggiungi nodo...",
-    "Añadir nodo..."
+    "Ajouter un nœud…",
+    "Aggiungi nodo…",
+    "Añadir nodo…"
   ],
   "Add provider": [
     "Anbieter hinzufügen",
     "Ajouter un fournisseur",
-    "Aggiungi il provider",
-    "Añada proveedor"
-  ],
-  "Adding limit": [
-    "Limit hinzufügen",
-    "Ajouter une limite",
-    "Aggiunta di limite",
-    "Límite de adición"
+    "Aggiungi fornitore",
+    "Añadir proveedor"
   ],
   "Additional headers (one line per header, no secrets)": [
     "Zusätzliche Header (eine Zeile pro Header, keine Geheimnisse)",
-    "En-têtes supplémentaires (une ligne par en-tête, aucun secret)",
-    "Intestazioni aggiuntive (una riga per intestazione, nessun segreto)",
-    "Cabeceras adicionales (una línea por cabecera, sin secretos)"
+    "En-têtes supplémentaires (un par ligne, sans secrets)",
+    "Header aggiuntivi (uno per riga, senza segreti)",
+    "Cabeceras adicionales (una por línea, sin secretos)"
   ],
   "Adopt structure (folder, template, editables)": [
     "Struktur übernehmen (Ordner, Template, Editables)",
-    "Adopter la structure (dossier, gabarit, modifiables)",
-    "Adottare la struttura (cartella, modello, modificabili)",
-    "Adoptar estructura (carpeta, plantilla, editables)"
+    "Reprendre la structure (dossier, modèle, éditables)",
+    "Riprendi la struttura (cartella, template, editabili)",
+    "Adoptar la estructura (carpeta, plantilla, editables)"
   ],
   "All AI functions live in this bundle under Settings — select an area at the top or here:": [
     "Alle KI-Funktionen leben in diesem Bundle unter Einstellungen — wähle oben einen Bereich oder hier:",
-    "Toutes les fonctions d'IA vivent dans ce paquet sous Paramètres — sélectionnez une zone en haut ou ici:",
-    "Tutte le funzioni AI vivono in questo bundle sotto Impostazioni — selezionare un'area in alto o qui:",
-    "Todas las funciones de AI viven en este paquete bajo Ajustes: seleccione un área en la parte superior o aquí:"
+    "Toutes les fonctions IA se trouvent dans ce bundle, sous Paramètres. Choisissez une zone en haut ou ici :",
+    "Tutte le funzioni IA si trovano in questo bundle, nelle Impostazioni. Scegli un’area in alto o qui:",
+    "Todas las funciones de IA están en este bundle, en Ajustes. Elige un área arriba o aquí:"
   ],
   "All findings": [
     "alle Befunde",
-    "Toutes les constatations",
+    "Tous les constats",
     "Tutti i risultati",
-    "Todas las conclusiones"
-  ],
-  "An AI provider is configured ()": [
-    "Ein KI-Anbieter ist konfiguriert (",
-    "Un fournisseur d'IA est configuré ()",
-    "Un fornitore di AI è configurato ()",
-    "Un proveedor de IA está configurado ()"
+    "Todos los resultados"
   ],
   "Any model with an OpenAI-compatible interface can be connected: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face and local servers (Ollama, LM Studio, vLLM, colibri).": [
     "Jedes Modell mit OpenAI-kompatibler Schnittstelle lässt sich anbinden: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face und lokale Server (Ollama, LM Studio, vLLM, colibri). Pro Aufgabe gewinnt der Anbieter mit der höchsten Priorität; fällt er aus, springt automatisch der nächste ein.",
-    "Tout modèle avec interface compatible OpenAI peut être connecté : OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face et serveurs locaux (Ollama, LM Studio, vLLM, colibri).",
-    "Qualsiasi modello con un'interfaccia compatibile con OpenAI può essere collegato: OpenAI, Antropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face e server locali (Ollama, LM Studio, vLLM, colibri).",
-    "Cualquier modelo con interfaz compatible con OpenAI puede conectarse: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face y servidores locales (Ollama, LM Studio, vLLM, colibri)."
+    "Tout modèle doté d’une interface compatible OpenAI peut être connecté : OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face et les serveurs locaux (Ollama, LM Studio, vLLM, colibri).",
+    "Si può collegare qualsiasi modello con interfaccia compatibile con OpenAI: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face e server locali (Ollama, LM Studio, vLLM, colibri).",
+    "Se puede conectar cualquier modelo con interfaz compatible con OpenAI: OpenAI, Anthropic, Google Gemini, Azure, Mistral, Groq, OpenRouter, DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Hugging Face y servidores locales (Ollama, LM Studio, vLLM, colibri)."
   ],
   "Applies to": [
     "Gilt für",
-    "S'applique à",
+    "S’applique à",
     "Si applica a",
-    "Aplicaciones a"
+    "Se aplica a"
   ],
   "Arrange automatically": [
     "Automatisch anordnen",
-    "Régler automatiquement",
-    "Organizza automaticamente",
-    "Arregla automáticamente"
+    "Disposer automatiquement",
+    "Disponi automaticamente",
+    "Organizar automáticamente"
   ],
   "Auth headers": [
     "Auth-Header",
-    "En-têtes",
-    "Intestazioni di Auth",
-    "Auth headers"
+    "En-tête d’authentification",
+    "Header di autenticazione",
+    "Cabecera de autenticación"
   ],
   "Authorization (Azure: api-key)": [
     "Authorization (Azure: api-key)",
-    "Autorisation (Azure: api-key)",
-    "Autorizzazione (Azure: api-key)",
-    "Autorización (Azure: api-key)"
+    "Authorization (Azure : api-key)",
+    "Authorization (Azure: api-key)",
+    "Authorization (Azure: api-key)"
   ],
   "Automatic (local models: off)": [
     "automatisch (lokale Modelle: aus)",
-    "Automatique (modèles locaux: off)",
-    "Automatico (modelli locali: off)",
-    "Automático (modelos locales: apagados)"
+    "automatique (modèles locaux : désactivé)",
+    "automatico (modelli locali: disattivato)",
+    "automático (modelos locales: desactivado)"
   ],
   "Automatically translate entire pages, snippets or editables into the installed languages — as a draft, never published directly.": [
     "Ganze Seiten, Snippets oder Editables automatisch in die installierten Sprachen übersetzen — als Entwurf, nie direkt veröffentlicht.",
-    "Traduire automatiquement des pages entières, des extraits ou des modificatifs dans les langues installées — en tant que brouillon, jamais publié directement.",
-    "Tradurre automaticamente intere pagine, frammenti o modificabili nelle lingue installate — come un progetto, mai pubblicato direttamente.",
-    "Traducir automáticamente páginas enteras, fragmentos o editables en los idiomas instalados — como borrador, nunca publicado directamente."
+    "Traduire automatiquement des pages, extraits ou éditables dans les langues installées, en brouillon et jamais publiés directement.",
+    "Traduci automaticamente intere pagine, snippet o editabili nelle lingue installate, come bozza e mai pubblicati direttamente.",
+    "Traduce automáticamente páginas enteras, fragmentos o editables a los idiomas instalados, como borrador y nunca publicados directamente."
   ],
   "Automation": [
     "Automatisierung",
@@ -230,20 +212,20 @@
   "Base URL": [
     "Base-URL",
     "URL de base",
-    "URL della base",
-    "Base URL"
+    "URL di base",
+    "URL base"
   ],
   "Bearer (none = without)": [
     "Bearer (none = ohne)",
-    "Porteur (aucune = sans)",
-    "Cuscinetto (none = senza)",
-    "Bearer (ninguno = sin)"
+    "Bearer (none = sans)",
+    "Bearer (none = senza)",
+    "Bearer (none = sin)"
   ],
   "Brick content (headline, text, etc.)": [
     "Brick-Inhalt (Headline, Text, etc.)",
-    "Contenu en briques (en tête, texte, etc.)",
-    "Contenuto di mattone (intestazione, testo, ecc.)",
-    "Contenido de ladrillo (cabeza, texto, etc.)"
+    "Contenu de brique (titre, texte, etc.)",
+    "Contenuto del brick (titolo, testo ecc.)",
+    "Contenido del brick (título, texto, etc.)"
   ],
   "Cancel": [
     "Abbrechen",
@@ -253,57 +235,39 @@
   ],
   "Casual": [
     "Locker",
-    "Casuel",
-    "Casuale",
-    "Casual"
-  ],
-  "Characteristics on/off": [
-    "Eigenschaften ein/aus",
-    "Caractéristiques marche/arrêt",
-    "Caratteristiche on/off",
-    "Características sobre/desactivadas"
+    "Décontracté",
+    "Informale",
+    "Informal"
   ],
   "Chat path": [
     "Chat-Pfad",
-    "Chemin de clavardage",
-    "Percorso di chat",
-    "Ruta de chat"
+    "Chemin du chat",
+    "Percorso chat",
+    "Ruta del chat"
   ],
   "Chat with image output (OpenRouter)": [
     "Chat mit Bildausgabe (OpenRouter)",
-    "Chat avec sortie d'image (OpenRouter)",
-    "Chatta con l'output dell'immagine (OpenRouter)",
+    "Chat avec sortie d’image (OpenRouter)",
+    "Chat con output di immagini (OpenRouter)",
     "Chat con salida de imagen (OpenRouter)"
   ],
   "Check": [
     "Prüfung",
-    "Vérifier",
-    "Check",
-    "Check"
+    "Contrôle",
+    "Controllo",
+    "Comprobación"
   ],
   "Check website for errors (dead links, missing metadata, empty editables, broken pages) with report per page.": [
     "Website auf Fehler prüfen (tote Links, fehlende Metadaten, leere Editables, Broken Pages) mit Bericht je Seite.",
-    "Vérifiez sur le site Web les erreurs (liens morts, métadonnées manquantes, modifiables vides, pages cassées) avec rapport par page.",
-    "Controllare il sito web per gli errori (link morti, metadati mancanti, modifiche vuote, pagine rotte) con report per pagina.",
-    "Consulte el sitio web para errores (enlaces muertos, metadatos perdidos, editables vacíos, páginas rotas) con informe por página."
-  ],
-  "Checking the website for errors: dead internal links, missing SEO titles and descriptions, old texts, empty text edits, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, either itself or with AI.": [
-    "Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen, Alt-Texte, leere Text-Editables, fehlende Sprachversionen und nicht veröffentlichte Ziele. Jeder Befund öffnet die Seite; fehlende Inhalte lassen sich direkt für alle Sprachversionen ergänzen, selbst oder mit KI.",
-    "Vérifier les erreurs sur le site: liens internes morts, titres et descriptions manquants du référencement, textes anciens, modifications de texte vides, versions manquantes de la langue et cibles inédites. Chaque découverte ouvre la page; le contenu manquant peut être ajouté directement à toutes les versions de la langue, soit elle-même, soit avec l'IA.",
-    "Controllare il sito web per errori: link interni morti, titoli e descrizioni SEO mancanti, testi vecchi, modifiche di testo vuote, versioni di lingua mancante e obiettivi inediti.",
-    "Comprobando el sitio web por errores: enlaces internos muertos, títulos y descripciones de SEO desaparecidos, textos antiguos, ediciones vacías de texto, versiones de idiomas desaparecidas y objetivos inéditos. Cada hallazgo abre la página; el contenido perdido se puede agregar directamente a todas las versiones del idioma, ya sea en sí mismo o con AI."
-  ],
-  "Choose an execution to see the steps.": [
-    "Eine Ausführung wählen, um die Schritte zu sehen.",
-    "Choisissez une exécution pour voir les étapes.",
-    "Scegli un'esecuzione per vedere i passaggi.",
-    "Elige una ejecución para ver los pasos."
+    "Contrôler le site (liens morts, métadonnées manquantes, éditables vides, pages défectueuses) avec un rapport par page.",
+    "Controlla il sito (link interrotti, metadati mancanti, editabili vuoti, pagine difettose) con un rapporto per pagina.",
+    "Revisa el sitio (enlaces rotos, metadatos que faltan, editables vacíos, páginas defectuosas) con un informe por página."
   ],
   "Choose the language...": [
     "Sprache auswählen…",
-    "Choisissez la langue...",
-    "Scegli la lingua...",
-    "Elija el idioma..."
+    "Choisir une langue…",
+    "Scegli la lingua…",
+    "Elige el idioma…"
   ],
   "Close": [
     "Schließen",
@@ -313,15 +277,15 @@
   ],
   "Code lock": [
     "Code-Sperre",
-    "Verrouillage du code",
-    "Codice serratura",
-    "Cierre de código"
+    "Verrou du code",
+    "Blocco del codice",
+    "Bloqueo de código"
   ],
   "Configure AI providers and assign tasks (translation, generation, testing, automation, rewriting).": [
     "KI-Anbieter konfigurieren und Aufgaben zuweisen (Übersetzung, Generierung, Prüfung, Automatisierung, Umschreiben).",
-    "Configurer les fournisseurs d'IA et assigner des tâches (traduction, génération, test, automatisation, réécriture).",
-    "Configurare i fornitori di AI e assegnare compiti (traduzione, generazione, test, automazione, riscrittura).",
-    "Configure proveedores de IA y asigne tareas (traducción, generación, pruebas, automatización, reescritura)."
+    "Configurer les fournisseurs d’IA et leur attribuer des tâches (traduction, génération, contrôle, automatisation, reformulation).",
+    "Configura i fornitori IA e assegna le attività (traduzione, generazione, controllo, automazione, riscrittura).",
+    "Configura proveedores de IA y asigna tareas (traducción, generación, revisión, automatización, reescritura)."
   ],
   "Consumption of all users (this month)": [
     "Verbrauch aller Benutzer (dieser Monat)",
@@ -337,33 +301,21 @@
   ],
   "Create flow from a description": [
     "Flow aus einer Beschreibung erzeugen",
-    "Créer le flux à partir d'une description",
-    "Crea flusso da una descrizione",
-    "Crear flujo de una descripción"
+    "Créer un flux à partir d’une description",
+    "Crea un flusso da una descrizione",
+    "Crear un flujo a partir de una descripción"
   ],
   "Create pages and templates via AI (content, structure, bricks) – exclusively via editables and bricks.": [
     "Seiten und Templates per KI anlegen (Inhalte, Struktur, Bricks) — ausschließlich über Editables und Bricks.",
-    "Créez des pages et des modèles via l'IA (contenu, structure, briques) – exclusivement via des éditables et des briques.",
-    "Creare pagine e modelli tramite AI (contenuto, struttura, mattoni) – esclusivamente attraverso modificabili e mattoni.",
-    "Crear páginas y plantillas a través de AI (contenido, estructura, ladrillos) – exclusivamente a través de editables y ladrillos."
+    "Créer des pages et des modèles avec l’IA (contenu, structure, briques), uniquement avec des éditables et des briques.",
+    "Crea pagine e template con l’IA (contenuti, struttura, brick), solo con editabili e brick.",
+    "Crea páginas y plantillas con IA (contenido, estructura, bricks), solo con editables y bricks."
   ],
   "Create pages and templates via AI: structuring content, setting bricks, creating drafts. The AI works exclusively through editables and bricks — core, studio and plugins remain untouched.": [
     "Seiten und Templates per KI anlegen: Inhalte strukturieren, Bricks setzen, Entwürfe erzeugen. Die KI arbeitet ausschließlich über Editables und Bricks — Core, Studio und Plugins bleiben unberührt.",
-    "Créer des pages et des modèles via l'IA: structurer le contenu, définir les briques, créer des ébauches. L'IA fonctionne exclusivement à travers des éditables et des briques — noyau, studio et plugins restent intacts.",
-    "Creare pagine e modelli tramite AI: strutturare contenuti, impostare mattoni, creare bozze. L'AI funziona esclusivamente attraverso modificabili e mattoni — nucleo, studio e plugin rimangono intatti.",
-    "Crear páginas y plantillas a través de AI: estructurar contenido, fijar ladrillos, crear borradores. La IA funciona exclusivamente a través de editables y ladrillos — núcleo, estudio y plugins permanecen intactos."
-  ],
-  "Creating a draft": [
-    "Entwurf erstellen",
-    "Création d'un projet",
-    "Creare una bozza",
-    "Creación de un proyecto"
-  ],
-  "Creating a new flow": [
-    "Neuen Flow anlegen",
-    "Création d'un nouveau flux",
-    "Creare un nuovo flusso",
-    "Creación de un nuevo flujo"
+    "Créer des pages et des modèles avec l’IA : structurer le contenu, placer des briques, créer des brouillons. L’IA travaille uniquement avec des éditables et des briques ; le core, le studio et les plugins restent intacts.",
+    "Crea pagine e template con l’IA: strutturare i contenuti, inserire brick, creare bozze. L’IA lavora solo con editabili e brick; core, studio e plugin restano invariati.",
+    "Crea páginas y plantillas con IA: estructurar contenidos, colocar bricks, crear borradores. La IA trabaja solo con editables y bricks; el core, el studio y los plugins no se modifican."
   ],
   "Deactivated": [
     "Deaktiviert",
@@ -373,15 +325,15 @@
   ],
   "Delete the flow": [
     "Flow löschen",
-    "Supprimer le débit",
-    "Eliminare il flusso",
-    "Eliminar el flujo"
+    "Supprimer le flux",
+    "Elimina flusso",
+    "Eliminar flujo"
   ],
   "Describe in your own words when the flow starts and what it should do; the design is only opened, not saved or executed.": [
     "Beschreibe in eigenen Worten, wann der Flow starten und was er tun soll. Der Entwurf wird nur geöffnet, nicht gespeichert oder ausgeführt.",
-    "Décrivez dans vos propres mots quand le flux commence et ce qu'il doit faire; la conception est seulement ouverte, pas sauvegardée ou exécutée.",
-    "Descrivi nelle tue parole quando il flusso inizia e cosa dovrebbe fare; il disegno è aperto solo, non salvato o eseguito.",
-    "Describir en sus propias palabras cuando el flujo comienza y lo que debe hacer; el diseño sólo se abre, no se guarda o se ejecuta."
+    "Décrivez avec vos mots quand le flux démarre et ce qu’il doit faire. Le brouillon est seulement ouvert, ni enregistré ni exécuté.",
+    "Descrivi con parole tue quando parte il flusso e che cosa deve fare. La bozza viene solo aperta, non salvata né eseguita.",
+    "Describe con tus palabras cuándo empieza el flujo y qué debe hacer. El borrador solo se abre, no se guarda ni se ejecuta."
   ],
   "Description": [
     "Beschreibung",
@@ -391,21 +343,15 @@
   ],
   "Design a flow with AI": [
     "Flow mit KI entwerfen",
-    "Concevoir un flux avec l'IA",
-    "Progettare un flusso con AI",
-    "Diseñar un flujo con AI"
+    "Concevoir un flux avec l’IA",
+    "Progetta un flusso con l’IA",
+    "Diseñar un flujo con IA"
   ],
   "Document (Title, Description, Content)": [
     "Dokument (Title, Description, Content)",
     "Document (titre, description, contenu)",
-    "Documento (titolo, descrizione, Contenuto)",
-    "Documento (Título, Descripción, Contenido)"
-  ],
-  "Document keys": [
-    "Dokumentschlüssel",
-    "Clés de document",
-    "Le chiavi del documento",
-    "Claves de documento"
+    "Documento (titolo, descrizione, contenuto)",
+    "Documento (título, descripción, contenido)"
   ],
   "Draft": [
     "Entwurf",
@@ -413,111 +359,93 @@
     "Bozza",
     "Borrador"
   ],
-  "Drag or click on the surface. With click, the module is attached to the selected node.": [
-    "Auf die Fläche ziehen oder anklicken. Mit Klick wird der Baustein an den gewählten Knoten angehängt.",
-    "Faites glisser ou cliquez sur la surface. Avec le clic, le module est attaché au nœud sélectionné.",
-    "Trascinare o fare clic sulla superficie. Con un clic, il modulo è attaccato al nodo selezionato.",
-    "Arrastre o haga clic en la superficie. Con clic, el módulo se adjunta al nodo seleccionado."
-  ],
   "Duplicate flow": [
     "Flow duplizieren",
-    "Débit dupliqué",
-    "Flusso duplicato",
-    "Flujo duplicado"
-  ],
-  "Ends the URL to a version (for example).": [
-    "Endet die URL auf eine Version (z. B.",
-    "Termine l'URL vers une version (par exemple).",
-    "Termina l'URL a una versione (ad esempio).",
-    "Termina la URL a una versión (por ejemplo)."
+    "Dupliquer le flux",
+    "Duplica flusso",
+    "Duplicar flujo"
   ],
   "English": [
     "Englisch",
-    "changements climatiques",
+    "Anglais",
     "Inglese",
     "Inglés"
   ],
   "Enter the key": [
     "Key eingeben",
-    "Saisissez la clé",
-    "Inserire la chiave",
-    "Introduzca la llave"
+    "Saisir la clé",
+    "Inserisci la chiave",
+    "Introduce la clave"
   ],
   "Entire pages, snippets or individual editables are translated into the installed languages. Results end up as a draft or language version and are never published unchecked.": [
     "Ganze Seiten, Snippets oder einzelne Editables in die installierten Sprachen übersetzen. Ergebnisse landen als Entwurf oder Sprachversion und werden nie ungeprüft veröffentlicht.",
-    "Les pages entières, les extraits ou les modificatifs individuels sont traduits dans les langues installées. Les résultats finissent par être une version d'ébauche ou de langue et ne sont jamais publiés sans vérification.",
-    "Intere pagine, frammenti o singoli modificabili sono tradotti nelle lingue installate. I risultati finiscono come una bozza o versione della lingua e non vengono mai pubblicati incontrollati.",
-    "Las páginas enteras, los snippets o los editables individuales se traducen en los idiomas instalados. Los resultados terminan como una versión de borrador o lenguaje y nunca se publican sin revisar."
+    "Traduire des pages, extraits ou éditables dans les langues installées. Les résultats sont des brouillons ou des versions linguistiques, jamais publiés sans contrôle.",
+    "Traduci intere pagine, snippet o singoli editabili nelle lingue installate. I risultati sono bozze o versioni linguistiche e non vengono mai pubblicati senza controllo.",
+    "Traduce páginas enteras, fragmentos o editables a los idiomas instalados. Los resultados son borradores o versiones de idioma y nunca se publican sin revisión."
   ],
   "Errors and warnings": [
     "Fehler und Warnungen",
     "Erreurs et avertissements",
-    "Errori e avvertenze",
+    "Errori e avvisi",
     "Errores y advertencias"
   ],
   "Every successful call from an AI provider is counted, with the tokens from the provider's response (otherwise estimated: about 4 characters per token).": [
     "Gezählt wird jeder erfolgreiche Aufruf eines KI-Anbieters, mit den Tokens aus der Antwort des Anbieters (sonst geschätzt: etwa 4 Zeichen pro Token). Zeiträume laufen nach Kalender: diese Stunde, heute, diese Woche (ab Montag), diesen Monat.",
-    "Chaque appel réussi d'un fournisseur d'IA est compté, avec les jetons de la réponse du fournisseur (autrement estimé: environ 4 caractères par jeton).",
-    "Ogni chiamata di successo da un fornitore di AI è contata, con i gettoni della risposta del provider (altrimenti stimati: circa 4 caratteri per token).",
-    "Cada llamada exitosa de un proveedor de IA se cuenta, con las fichas de la respuesta del proveedor (otros estimados: alrededor de 4 caracteres por token)."
+    "Chaque appel réussi à un fournisseur d’IA est compté, avec les tokens indiqués dans sa réponse (sinon une estimation : environ 4 caractères par token).",
+    "Viene contata ogni chiamata riuscita a un fornitore IA, con i token indicati nella risposta (altrimenti una stima: circa 4 caratteri per token).",
+    "Se cuenta cada llamada correcta a un proveedor de IA, con los tokens de su respuesta (si no, una estimación: unos 4 caracteres por token)."
   ],
   "Example: When a new product is created, the AI should write a short description, save it to the field teaser and inform the team by mail.": [
     "Beispiel: Wenn ein neues Produkt angelegt wird, soll die KI eine kurze Beschreibung schreiben, ins Feld teaser speichern und das Team per Mail informieren.",
-    "Exemple : Lorsqu'un nouveau produit est créé, l'IA doit écrire une brève description, l'enregistrer sur le teaser de terrain et informer l'équipe par courrier.",
-    "Esempio: Quando viene creato un nuovo prodotto, l'AI dovrebbe scrivere una breve descrizione, salvarlo al teaser del campo e informare la squadra per posta.",
-    "Ejemplo: Cuando se crea un nuevo producto, la AI debe escribir una descripción corta, guardarlo en el probador de campo e informar al equipo por correo."
-  ],
-  "Execute current status (Ctrl+Enter)": [
-    "Aktuellen Stand ausführen (Strg+Enter)",
-    "Exécuter l'état actuel (Ctrl+Enter)",
-    "Eseguire lo stato corrente (Ctrl+Enter)",
-    "Ejecute el estado actual (Ctrl+Enter)"
+    "Exemple : quand un produit est créé, l’IA rédige une courte description, l’enregistre dans le champ teaser et informe l’équipe par e-mail.",
+    "Esempio: quando viene creato un prodotto, l’IA scrive una breve descrizione, la salva nel campo teaser e informa il team via e-mail.",
+    "Ejemplo: cuando se crea un producto, la IA escribe una descripción breve, la guarda en el campo teaser e informa al equipo por correo."
   ],
   "Existing": [
     "Vorhanden",
-    "Existence",
-    "Esistente",
-    "Existencia"
+    "Présent",
+    "Presente",
+    "Existente"
   ],
   "Export (JSON)": [
     "Exportieren (JSON)",
-    "Exportation (JSON)",
-    "Esportazione (JSON)",
-    "Export (JSON)"
+    "Exporter (JSON)",
+    "Esporta (JSON)",
+    "Exportar (JSON)"
   ],
   "Extended (paths, headers, model peculiarities)": [
     "Erweitert (Pfade, Header, Modell-Eigenheiten)",
-    "Extended (chemins, en-têtes, particularités du modèle)",
-    "Esteso (percorsi, intestazioni, peculiarità del modello)",
-    "Extended (patas, cabeceras, peculiaridades modelo)"
+    "Avancé (chemins, en-têtes, particularités du modèle)",
+    "Avanzate (percorsi, header, particolarità del modello)",
+    "Avanzado (rutas, cabeceras, particularidades del modelo)"
   ],
   "Fill in": [
     "Ergänzen",
-    "Remplir",
-    "Riempire",
-    "Rellene"
+    "Compléter",
+    "Completa",
+    "Completar"
   ],
   "Find a node": [
     "Baustein suchen",
-    "Trouver un noeud",
-    "Trova un nodo",
-    "Encontrar un nodo"
+    "Rechercher un nœud",
+    "Cerca nodo",
+    "Buscar nodo"
   ],
   "Finding": [
     "Befund",
-    "Constatation",
-    "Trovare",
-    "Encontrar"
+    "Constat",
+    "Risultato",
+    "Resultado"
   ],
   "Flow canvas": [
     "Flow-Fläche",
-    "Tableau de flux",
-    "Tela di flusso",
-    "Lona de flujo"
+    "Surface du flux",
+    "Area del flusso",
+    "Lienzo del flujo"
   ],
   "Flows": [
     "Flows",
-    "Débits",
+    "Flux",
     "Flussi",
     "Flujos"
   ],
@@ -530,7 +458,7 @@
   "Formal": [
     "Formell",
     "Formel",
-    "Formal",
+    "Formale",
     "Formal"
   ],
   "French": [
@@ -541,9 +469,9 @@
   ],
   "Friendly": [
     "Freundlich",
-    "Cordialement",
+    "Amical",
     "Amichevole",
-    "Amistad"
+    "Amistoso"
   ],
   "Full screen": [
     "Vollbild",
@@ -559,14 +487,14 @@
   ],
   "Further actions": [
     "Weitere Aktionen",
-    "Autres mesures",
+    "Autres actions",
     "Altre azioni",
-    "Otras medidas"
+    "Más acciones"
   ],
   "Generate": [
     "Generieren",
     "Générer",
-    "Generazione",
+    "Genera",
     "Generar"
   ],
   "Generating": [
@@ -578,20 +506,20 @@
   "German": [
     "Deutsch",
     "Allemand",
-    "Germania",
+    "Tedesco",
     "Alemán"
   ],
-  "Higher level folder (path)": [
+  "Parent folder (path)": [
     "Übergeordneter Ordner (Pfad)",
-    "Dossier de niveau supérieur (chemin)",
-    "Cartella di livello superiore (percorso)",
-    "Carpeta de nivel superior (página)"
+    "Dossier parent (chemin)",
+    "Cartella superiore (percorso)",
+    "Carpeta superior (ruta)"
   ],
   "ID of the triggering element": [
     "ID des auslösenden Elements",
-    "ID de l'élément déclencheur",
-    "ID dell'elemento di attivazione",
-    "ID del elemento de activación"
+    "ID de l’élément déclencheur",
+    "ID dell’elemento che avvia il flusso",
+    "ID del elemento desencadenante"
   ],
   "Image": [
     "Bild",
@@ -601,9 +529,9 @@
   ],
   "Image API (image task)": [
     "Bild-API (Aufgabe „Bild“)",
-    "API image (tâche image)",
-    "API immagine (attività di immagine)",
-    "API de imagen ( tarea de imagen)"
+    "API d’images (tâche « Image »)",
+    "API immagini (attività «Immagine»)",
+    "API de imágenes (tarea «Imagen»)"
   ],
   "Images": [
     "Bilder",
@@ -613,9 +541,9 @@
   ],
   "Import (JSON)": [
     "Importieren (JSON)",
-    "Importation (JSON)",
-    "Importazione (JSON)",
-    "Importación (JSON)"
+    "Importer (JSON)",
+    "Importa (JSON)",
+    "Importar (JSON)"
   ],
   "Interface": [
     "Schnittstelle",
@@ -637,15 +565,15 @@
   ],
   "Key prefix": [
     "Key-Präfix",
-    "Préfixe de la clé",
-    "Prefisso chiave",
-    "Prefijo clave"
+    "Préfixe de clé",
+    "Prefisso della chiave",
+    "Prefijo de clave"
   ],
   "Keywords / Topic *": [
     "Stichwörter / Thema *",
-    "Mots clés / Sujet *",
-    "Parole chiave / Argomento *",
-    "Palabras clave / Tema *"
+    "Mots-clés / sujet *",
+    "Parole chiave / argomento *",
+    "Palabras clave / tema *"
   ],
   "Language": [
     "Sprache",
@@ -655,81 +583,69 @@
   ],
   "Leave blank for root. The folder is created if it's missing.": [
     "Leer lassen für Wurzel. Der Ordner wird angelegt, falls er fehlt.",
-    "Laisser en blanc pour root. Le dossier est créé s'il manque.",
-    "Lasciare vuoto per root. La cartella viene creata se manca.",
-    "Deja en blanco para root, la carpeta se crea si falta."
+    "Laissez vide pour la racine. Le dossier est créé s’il n’existe pas.",
+    "Lascia vuoto per la radice. La cartella viene creata se manca.",
+    "Déjalo vacío para la raíz. La carpeta se crea si no existe."
   ],
   "Length parameters": [
     "Längen-Parameter",
-    "Paramètres de longueur",
-    "Parametri di lunghezza",
-    "Parámetros de longitud"
-  ],
-  "Limited requests, tokens and images per hour, day, week or month, for all, one role or person, for all AI functions or only one. Per function and time period applies: Person before roll before “All”. Multiple roles: the most generous value. 0 means unlimited; a line with no more than 0 cancels the limit for that person or role. Admins are excluded.": [
-    "Begrenzt Anfragen, Tokens und Bilder pro Stunde, Tag, Woche oder Monat, für alle, eine Rolle oder eine Person, für alle KI-Funktionen oder nur eine. Pro Funktion und Zeitraum gilt: Person vor Rolle vor „Alle“. Mehrere Rollen: der großzügigste Wert. 0 bedeutet unbegrenzt; eine Zeile mit lauter 0 hebt für diese Person oder Rolle das Limit auf. Admins sind ausgenommen.",
-    "Requêtes limitées, jetons et images par heure, jour, semaine ou mois, pour tous, un rôle ou une personne, pour toutes les fonctions d'IA ou une seule. Par fonction et période de temps s'applique : Personne avant de rouler avant All. Rôles multiples: la valeur la plus généreuse. 0 signifie illimité; une ligne avec pas plus de 0 annule la limite pour cette personne ou rôle. Les administrateurs sont exclus.",
-    "Richieste limitate, gettoni e immagini all'ora, al giorno, alla settimana o al mese, per tutti, un ruolo o persona, per tutte le funzioni AI o una sola. Per funzione e periodo di tempo si applica: Persona prima del rotolo prima di “All”. ruoli multipli: il valore più generoso. 0 significa illimitato; una linea con non più di 0 annulla il limite per quella persona o ruolo.",
-    "Solicitudes limitadas, fichas e imágenes por hora, día, semana o mes, para todos, un papel o persona, para todas las funciones de IA o sólo una. Por función y período de tiempo se aplica: Persona antes de rodar ante “Todos”. Múltiples roles: el valor más generoso. 0 significa ilimitado; una línea con no más de 0 cancela el límite para esa persona o papel."
+    "Paramètre de longueur",
+    "Parametro di lunghezza",
+    "Parámetro de longitud"
   ],
   "Limits": [
     "Limits",
     "Limites",
     "Limiti",
-    "Limits"
+    "Límites"
   ],
   "Load models": [
     "Modelle laden",
-    "Modèles de charge",
-    "Modelli di carico",
-    "Modelos de carga"
+    "Charger les modèles",
+    "Carica modelli",
+    "Cargar modelos"
   ],
   "Loading providers…": [
     "Lade Anbieter…",
-    "Chargement des fournisseurs...",
-    "Fornitori di carico...",
-    "Cargando proveedores..."
+    "Chargement des fournisseurs…",
+    "Caricamento dei fornitori…",
+    "Cargando proveedores…"
   ],
   "Loading status": [
     "Status laden",
-    "État du chargement",
-    "Stato di caricamento",
-    "Estado de carga"
+    "Charger le statut",
+    "Carica stato",
+    "Cargar estado"
   ],
   "Loading usage…": [
     "Lade Verbrauch…",
-    "Chargement de l'utilisation...",
-    "Utilizzo di caricamento...",
-    "Uso de carga..."
+    "Chargement de la consommation…",
+    "Caricamento del consumo…",
+    "Cargando consumo…"
   ],
   "Manage providers": [
     "Anbieter verwalten",
     "Gérer les fournisseurs",
-    "Gestire i fornitori",
-    "Gestion proveedores"
+    "Gestisci fornitori",
+    "Gestionar proveedores"
   ],
   "Mark texts in the document preview and have them rewritten, shortened, reformulated or translated.": [
     "Texte in der Dokumentvorschau markieren und umschreiben, kürzen, umformulieren oder übersetzen lassen.",
-    "Marquer les textes dans l'aperçu du document et les faire réécrire, raccourcir, reformuler ou traduire.",
-    "Segnare i testi nell'anteprima del documento e li hanno riscritti, abbreviati, riformulati o tradotti.",
-    "Marcar textos en la vista previa del documento y tenerlos reescritos, acortados, reformulados o traducidos."
+    "Sélectionner des textes dans l’aperçu du document et les faire réécrire, raccourcir, reformuler ou traduire.",
+    "Seleziona testi nell’anteprima del documento e falli riscrivere, accorciare, riformulare o tradurre.",
+    "Selecciona textos en la vista previa del documento para reescribirlos, acortarlos, reformularlos o traducirlos."
   ],
   "Max. Images": [
     "Max. Bilder",
-    "Max. Images",
-    "Max. Immagini",
-    "Max. Imágenes"
-  ],
-  "Max. Questions": [
-    "Max. Anfragen",
-    "Max. Questions",
-    "Max. Domande",
-    "Max. Preguntas"
+    "Images max.",
+    "Max immagini",
+    "Máx. imágenes"
   ],
   "Max. Tokens": [
     "Max. Tokens",
-    "Max. Tokens",
-    "Max. Token",
-    "Max, Tokens"
+    "Tokens max.",
+    "Max token",
+    "Máx. tokens"
   ],
   "Missing": [
     "Fehlt",
@@ -745,20 +661,20 @@
   ],
   "Model ID": [
     "Modell-ID",
-    "Numéro de modèle",
+    "ID du modèle",
     "ID modello",
-    "ID de modelo"
+    "ID del modelo"
   ],
   "Model list path": [
     "Modell-Liste-Pfad",
     "Chemin de la liste des modèles",
-    "Percorso della lista dei modelli",
-    "Carril de lista modelo"
+    "Percorso dell’elenco modelli",
+    "Ruta de la lista de modelos"
   ],
   "My AI consumption": [
     "Mein KI-Verbrauch",
-    "Ma consommation d'IA",
-    "Il mio consumo di AI",
+    "Ma consommation IA",
+    "Il mio consumo IA",
     "Mi consumo de IA"
   ],
   "Name": [
@@ -791,29 +707,23 @@
     "Nuovo flusso",
     "Nuevo flujo"
   ],
-  "No choice = jumps in for all text tasks (fallback). images only edit providers with the task \"image\".": [
-    "Keine Auswahl = springt für alle Text-Aufgaben ein (Rückfall). Bilder bearbeiten nur Anbieter mit der Aufgabe „Bild“.",
-    "Pas d'option = saute dans toutes les tâches de texte (fallback). images ne modifier que les fournisseurs avec la tâche \"image\".",
-    "Nessuna scelta = salti per tutte le attività di testo (fallback). Le immagini modificano solo i provider con l'attività \"immagine\".",
-    "No hay elección = saltos para todas las tareas de texto (fallback). imágenes sólo editan proveedores con la tarea \"image\"."
-  ],
   "Nodes": [
     "Bausteine",
-    "Noeuds",
+    "Nœuds",
     "Nodi",
     "Nodos"
   ],
-  "Not sending": [
+  "Do not send": [
     "nicht senden",
-    "Pas d'envoi",
-    "Invio",
-    "No mandando"
+    "ne pas envoyer",
+    "non inviare",
+    "no enviar"
   ],
   "Ollama / local without key": [
     "Ollama / lokal ohne Key",
     "Ollama / local sans clé",
     "Ollama / locale senza chiave",
-    "Ollama / local sin llave"
+    "Ollama / local sin clave"
   ],
   "OpenAI /images/edits (Standard)": [
     "OpenAI /images/edits (Standard)",
@@ -823,9 +733,9 @@
   ],
   "OpenAI-compatible (almost all providers)": [
     "OpenAI-kompatibel (fast alle Anbieter)",
-    "Compatibilité OpenAI (presque tous les fournisseurs)",
-    "OpenAI-compatibile (quasi tutti i fornitori)",
-    "OpenAI-compatible (casi todos los proveedores)"
+    "Compatible OpenAI (presque tous les fournisseurs)",
+    "Compatibile con OpenAI (quasi tutti i fornitori)",
+    "Compatible con OpenAI (casi todos los proveedores)"
   ],
   "Page": [
     "Seite",
@@ -835,21 +745,21 @@
   ],
   "Page builder:": [
     "Seitenbau:",
-    "Constructeur de page :",
-    "Costruttore di pagina:",
-    "Page builder:"
+    "Création de pages :",
+    "Creazione pagine:",
+    "Creación de páginas:"
   ],
   "Page check": [
     "Seitenprüfung",
-    "Vérification de la page",
-    "Controllo della pagina",
-    "Consulta de página"
+    "Contrôle des pages",
+    "Controllo pagine",
+    "Revisión de páginas"
   ],
   "Page check:": [
     "Seitenprüfung:",
-    "Vérification des pages :",
-    "Controllo della pagina:",
-    "Page check:"
+    "Contrôle des pages :",
+    "Controllo pagine:",
+    "Revisión de páginas:"
   ],
   "Period": [
     "Zeitraum",
@@ -859,15 +769,15 @@
   ],
   "Permission": [
     "Recht",
-    "Autorisation",
+    "Droit",
     "Permesso",
     "Permiso"
   ],
   "Person / Role": [
     "Person / Rolle",
-    "Personne/rôle",
-    "Persona / Ruolo",
-    "Persona / Papel"
+    "Personne / rôle",
+    "Persona / ruolo",
+    "Persona / rol"
   ],
   "Priority": [
     "Priorität",
@@ -878,14 +788,14 @@
   "Professional": [
     "Professionell",
     "Professionnel",
-    "Professionista",
-    "Cuadro orgánico"
+    "Professionale",
+    "Profesional"
   ],
   "Progress": [
     "Fortschritt",
-    "Progrès accomplis",
-    "Progressi",
-    "Progresos"
+    "Progression",
+    "Avanzamento",
+    "Progreso"
   ],
   "Properties": [
     "Eigenschaften",
@@ -901,7 +811,7 @@
   ],
   "Providers:": [
     "Anbieter:",
-    "Fournisseurs:",
+    "Fournisseurs :",
     "Fornitori:",
     "Proveedores:"
   ],
@@ -911,23 +821,17 @@
     "Parametri di query",
     "Parámetros de consulta"
   ],
-  "Re-generating": [
-    "Neu generieren",
-    "Régénération",
-    "Rigenerazione",
-    "Regeneración"
-  ],
   "Ready...": [
     "Bereit…",
-    "Prêt...",
-    "Pronti...",
-    "Listo..."
+    "Prêt…",
+    "Pronto…",
+    "Listo…"
   ],
   "Recurring processes in the n8n style (trigger → steps → action) via the documented extension points.": [
     "Wiederkehrende Abläufe im n8n-Stil (Trigger → Schritte → Aktion) über die dokumentierten Erweiterungspunkte.",
-    "Processus récurrents dans le style n8n (déclencheur → étapes → action) via les points d'extension documentés.",
-    "Processi ricorrenti nello stile n8n (trigger → step → action) tramite i punti di estensione documentati.",
-    "Procesos recurrentes en el estilo n8n (trigger → pasos → acción) a través de los puntos de extensión documentados."
+    "Processus récurrents dans le style de n8n (déclencheur → étapes → action) via les points d’extension documentés.",
+    "Processi ricorrenti in stile n8n (trigger → passaggi → azione) tramite i punti di estensione documentati.",
+    "Procesos recurrentes al estilo de n8n (disparador → pasos → acción) mediante los puntos de extensión documentados."
   ],
   "Refresh": [
     "Aktualisieren",
@@ -935,29 +839,23 @@
     "Aggiorna",
     "Actualizar"
   ],
-  "Remove marking": [
-    "Markierung entfernen",
-    "Supprimer le marquage",
-    "Rimuovi la marcatura",
-    "Eliminar marcación"
-  ],
   "Remove the stored key": [
     "Gespeicherten Key entfernen",
-    "Supprimer la clé stockée",
-    "Rimuovere la chiave memorizzata",
-    "Quitar la llave almacenada"
+    "Supprimer la clé enregistrée",
+    "Rimuovi la chiave salvata",
+    "Eliminar la clave guardada"
   ],
   "Requests": [
     "Anfragen",
-    "Demandes",
+    "Requêtes",
     "Richieste",
     "Solicitudes"
   ],
   "Requirements": [
     "Voraussetzungen",
-    "Besoins",
+    "Prérequis",
     "Requisiti",
-    "Necesidades"
+    "Requisitos"
   ],
   "Results": [
     "Ergebnisse",
@@ -967,8 +865,8 @@
   ],
   "Rewrite": [
     "Umschreiben",
-    "Réécrire",
-    "Riscrittura",
+    "Reformuler",
+    "Riscrivi",
     "Reescribir"
   ],
   "Run": [
@@ -992,68 +890,62 @@
   "Save Limits": [
     "Limits speichern",
     "Enregistrer les limites",
-    "Salvare i limiti",
-    "Guardar Límites"
+    "Salva limiti",
+    "Guardar límites"
   ],
   "Search flows": [
     "Flows suchen",
-    "Flux de recherche",
-    "Flussi di ricerca",
-    "Corrientes de búsqueda"
+    "Rechercher des flux",
+    "Cerca flussi",
+    "Buscar flujos"
   ],
   "Select a flow on the left or create a new one.": [
     "Wähle links einen Flow oder lege einen neuen an.",
-    "Sélectionnez un flux à gauche ou créez un nouveau flux.",
-    "Selezionare un flusso a sinistra o crearne uno nuovo.",
-    "Seleccione un flujo a la izquierda o cree uno nuevo."
+    "Sélectionnez un flux à gauche ou créez-en un.",
+    "Seleziona un flusso a sinistra o creane uno.",
+    "Selecciona un flujo a la izquierda o crea uno."
   ],
   "Select the document...": [
     "Dokument auswählen…",
-    "Sélectionnez le document...",
-    "Seleziona il documento...",
-    "Seleccione el documento..."
+    "Sélectionner un document…",
+    "Seleziona documento…",
+    "Selecciona el documento…"
   ],
   "Severity": [
     "Schwere",
     "Gravité",
-    "Severità",
-    "Severidad"
+    "Gravità",
+    "Gravedad"
   ],
   "Show": [
     "Anzeigen",
     "Afficher",
     "Mostra",
-    "Show"
+    "Mostrar"
   ],
   "Show everything (F)": [
     "Alles zeigen (F)",
-    "Montrer tout (F)",
+    "Tout afficher (F)",
     "Mostra tutto (F)",
     "Mostrar todo (F)"
   ],
-  "Side construction with AI": [
-    "Seitenbau mit KI",
-    "Construction latérale avec AI",
-    "Costruzione laterale con AI",
-    "Construcción lateral con AI"
-  ],
   "Sidebar on/off": [
     "Seitenleiste ein/aus",
-    "La barre latérale est allumée/arrêtée",
-    "Barra laterale su/off",
-    "Barra lateral de encendido/apagado"
+    "Afficher/masquer la barre latérale",
+    "Mostra/nascondi barra laterale",
+    "Mostrar/ocultar barra lateral"
   ],
   "Snippet (reusable content)": [
     "Snippet (wiederverwendbarer Inhalt)",
     "Extrait (contenu réutilisable)",
-    "Snippet (contenuti riutilizzabili)",
-    "Snippet (contenido reutilizable)"
+    "Snippet (contenuto riutilizzabile)",
+    "Fragmento (contenido reutilizable)"
   ],
   "Source document": [
     "Quelldokument",
-    "Document de base",
+    "Document source",
     "Documento di origine",
-    "Documento fuente"
+    "Documento de origen"
   ],
   "Spanish": [
     "Spanisch",
@@ -1069,15 +961,15 @@
   ],
   "Start check": [
     "Prüfung starten",
-    "Début de la vérification",
-    "Avviare il controllo",
-    "Comienzo de verificación"
+    "Lancer le contrôle",
+    "Avvia controllo",
+    "Iniciar revisión"
   ],
   "Start with a template or let the AI build a draft.": [
     "Mit einer Vorlage starten oder die KI einen Entwurf bauen lassen.",
-    "Commencez par un modèle ou laissez l'IA construire une ébauche.",
-    "Iniziare con un modello o lasciare che l'IA costruisca una bozza.",
-    "Comience con una plantilla o permita que la IA construya un borrador."
+    "Commencez avec un modèle ou laissez l’IA créer un brouillon.",
+    "Inizia da un modello o lascia che l’IA crei una bozza.",
+    "Empieza con una plantilla o deja que la IA cree un borrador."
   ],
   "State": [
     "Zustand",
@@ -1091,46 +983,22 @@
     "Stato",
     "Estado"
   ],
-  "Storage (Ctrl+S)": [
-    "Speichern (Strg+S)",
-    "Stockage (Ctrl+S)",
-    "Conservazione (Ctrl+S)",
-    "Almacenamiento (Ctrl+S)"
-  ],
-  "Submission": [
-    "Vorlage",
-    "Présentation",
-    "Soppressione",
-    "Submission"
-  ],
-  "Suggesting with AI": [
-    "Mit KI vorschlagen",
-    "Suggestion d'IA",
-    "Suggerimento con AI",
-    "Sugerir con AI"
-  ],
   "Suggestion": [
     "Vorschlag",
-    "Suggestion",
-    "Suggerimento",
-    "Sugerencia"
-  ],
-  "Takeover": [
-    "Übernehmen",
-    "Prise en charge",
-    "Assunzione",
-    "Takeover"
+    "Proposition",
+    "Proposta",
+    "Propuesta"
   ],
   "Target language": [
     "Zielsprache",
     "Langue cible",
     "Lingua di destinazione",
-    "Lenguaje objetivo"
+    "Idioma de destino"
   ],
   "Tasks": [
     "Aufgaben",
     "Tâches",
-    "Compiti",
+    "Attività",
     "Tareas"
   ],
   "Temperature": [
@@ -1139,47 +1007,41 @@
     "Temperatura",
     "Temperatura"
   ],
-  "Template proposal (side structure)": [
+  "Template proposal (page structure)": [
     "Template-Vorschlag (Seitenstruktur)",
-    "Proposition de modèle (structure latérale)",
-    "Proposta modello (struttura laterale)",
-    "Propuesta de plantilla (estructura lateral)"
+    "Proposition de modèle (structure de page)",
+    "Proposta di template (struttura della pagina)",
+    "Propuesta de plantilla (estructura de la página)"
   ],
   "Test connection": [
     "Verbindung testen",
-    "Raccord d'essai",
-    "Collegamento di prova",
-    "Conexión de prueba"
+    "Tester la connexion",
+    "Prova connessione",
+    "Probar conexión"
   ],
   "Test run": [
     "Testlauf",
-    "Essai",
-    "Esecuzione del test",
-    "Prueba de funcionamiento"
+    "Exécution de test",
+    "Esecuzione di prova",
+    "Ejecución de prueba"
   ],
   "The check runs on the server side via your own documents and editables; external targets are not crawled.": [
     "Die Prüfung läuft serverseitig über die eigenen Dokumente und Editables; externe Ziele werden nicht gecrawlt.",
-    "La vérification s'effectue sur le côté serveur via vos propres documents et modifiables ; les cibles externes ne sont pas rampées.",
-    "Il controllo viene eseguito sul lato server tramite i propri documenti e modificabili; gli obiettivi esterni non sono strisciati.",
-    "El cheque se ejecuta en el lado servidor a través de sus propios documentos y editables; los objetivos externos no son arrastrados."
-  ],
-  "The test run executes the current status with your rights – even unstored changes. Actions are real (content is saved, mails sent).": [
-    "Der Testlauf führt den aktuellen Stand mit deinen Rechten aus – auch ungespeicherte Änderungen. Aktionen wirken echt (Inhalte werden gespeichert, Mails versendet).",
-    "L'exécution du test exécute l'état actuel avec vos droits – même les modifications non stockées. Les actions sont réelles (le contenu est sauvegardé, les mails envoyés).",
-    "Il test eseguito esegue lo stato attuale con i vostri diritti – anche modifiche non restaurate. Le azioni sono reali (il contenuto viene salvato, le mail inviate).",
-    "La prueba ejecuta el estado actual con sus derechos – incluso cambios sin restaurar. Las acciones son reales (el contenido se guarda, correos enviados)."
+    "Le contrôle s’exécute sur le serveur, sur vos propres documents et éditables ; les cibles externes ne sont pas explorées.",
+    "Il controllo viene eseguito sul server sui tuoi documenti ed editabili; le destinazioni esterne non vengono analizzate.",
+    "La revisión se ejecuta en el servidor sobre tus propios documentos y editables; los destinos externos no se rastrean."
   ],
   "Thinking (reasoning models)": [
     "Nachdenken (Reasoning-Modelle)",
-    "Pensée (modèles raisonnants)",
-    "Pensare (modelli di risonanza)",
-    "Pensamiento (modelos razonables)"
+    "Réflexion (modèles de raisonnement)",
+    "Ragionamento (modelli di reasoning)",
+    "Razonamiento (modelos de razonamiento)"
   ],
   "Time limit per response (seconds)": [
     "Zeitlimit pro Antwort (Sekunden)",
     "Délai par réponse (secondes)",
-    "Limiti di tempo per risposta (secondi)",
-    "Plazo por respuesta (segundos)"
+    "Tempo massimo per risposta (secondi)",
+    "Tiempo límite por respuesta (segundos)"
   ],
   "Title": [
     "Titel",
@@ -1189,39 +1051,33 @@
   ],
   "Toggle run history": [
     "Ausführungen ein/aus",
-    "Toggle historique de l'exécution",
-    "Toggle storia della corsa",
-    "Toggle run history"
+    "Afficher/masquer les exécutions",
+    "Mostra/nascondi esecuzioni",
+    "Mostrar/ocultar ejecuciones"
   ],
   "Tokens": [
     "Tokens",
-    "Jetons",
     "Tokens",
+    "Token",
     "Tokens"
   ],
   "Tokens by Function": [
     "Tokens nach Funktion",
-    "Jetons par fonction",
-    "Tokens per funzione",
-    "Tokens by Function"
+    "Tokens par fonction",
+    "Token per funzione",
+    "Tokens por función"
   ],
   "Tone/Style": [
     "Ton / Stil",
-    "Ton/Style",
-    "Tono/Stile",
-    "Tono/Estilo"
+    "Ton / style",
+    "Tono / stile",
+    "Tono / estilo"
   ],
   "Copy without AI": [
     "Ohne KI kopieren",
     "Copier sans IA",
     "Copia senza IA",
     "Copiar sin IA"
-  ],
-  "Translating": [
-    "Übersetzen",
-    "Traduction",
-    "Traduzioni",
-    "Traductor"
   ],
   "Translation": [
     "Übersetzung",
@@ -1231,21 +1087,21 @@
   ],
   "Translation status": [
     "Übersetzungs-Status",
-    "État de la traduction",
-    "Stato di traduzione",
+    "Statut de traduction",
+    "Stato della traduzione",
     "Estado de la traducción"
   ],
   "Translation:": [
     "Übersetzung:",
-    "Traduction:",
+    "Traduction :",
     "Traduzione:",
     "Traducción:"
   ],
   "Unique key in the folder (letters, numbers, hyphen).": [
     "Eindeutiger Schlüssel im Ordner (Buchstaben, Zahlen, Bindestrich).",
-    "Clé unique dans le dossier (lettres, chiffres, tirets).",
-    "Chiave unica nella cartella (lettere, numeri, trattino).",
-    "Llave única en la carpeta (cartas, números, hifeno)."
+    "Clé unique dans le dossier (lettres, chiffres, trait d’union).",
+    "Chiave univoca nella cartella (lettere, numeri, trattino).",
+    "Clave única en la carpeta (letras, números, guion)."
   ],
   "User": [
     "Benutzer",
@@ -1259,155 +1115,119 @@
     "Vista",
     "Vista"
   ],
-  "WYSIWYG-KI:": [
-    "WYSIWYG-KI:",
-    "J'ai une idée de ce que j'ai fait.",
-    "WYSIWYG-KI:",
-    "WYSIWYG-KI:"
-  ],
   "What should be generated?": [
     "Was soll generiert werden?",
-    "Qu'est-ce qui devrait être généré?",
-    "Che cosa dovrebbe essere generato?",
+    "Que faut-il générer ?",
+    "Che cosa va generato?",
     "¿Qué se debe generar?"
   ],
   "Zoom in": [
     "Vergrößern",
-    "Zoom dans",
-    "Zoom in",
-    "Acérquese."
+    "Zoom avant",
+    "Ingrandisci",
+    "Acercar"
   ],
   "Zoom out": [
     "Verkleinern",
     "Zoom arrière",
-    "Zoom fuori",
-    "¡Afuera!"
+    "Riduci",
+    "Alejar"
   ],
   "api version=2024-10-21": [
     "api-version=2024-10-21",
-    "Version api=2024-10-21",
-    "api version=2024-10-21",
-    "api versión=2024-10-21"
+    "api-version=2024-10-21",
+    "api-version=2024-10-21",
+    "api-version=2024-10-21"
   ],
   "e.g. / or /products": [
     "z.B. / oder /produkte",
-    "Par exemple / ou / produits",
-    "ad esempio / o /prodotti",
-    "por ejemplo / o /productos"
+    "p. ex. / ou /produits",
+    "ad es. / o /prodotti",
+    "p. ej. / o /productos"
   ],
   "e.g. 42": [
     "z. B. 42",
-    "Par exemple, 42",
-    "ad esempio, 42",
-    "por ejemplo 42"
+    "p. ex. 42",
+    "ad es. 42",
+    "p. ej. 42"
   ],
   "e.g. OpenAI, Gemini, Ollama locally": [
     "z. B. OpenAI, Gemini, Ollama lokal",
-    "Par exemple OpenAI, Gemini, Ollama localement",
-    "ad esempio OpenAI, Gemini, Ollama localmente",
-    "por ejemplo, OpenAI, Gemini, Ollama localmente"
+    "p. ex. OpenAI, Gemini, Ollama en local",
+    "ad es. OpenAI, Gemini, Ollama in locale",
+    "p. ej. OpenAI, Gemini, Ollama en local"
   ],
-  "e.g. coffee bochum": [
+  "e.g. coffee-bochum": [
     "z.B. kaffee-bochum",
-    "Par exemple, le bochum à café",
-    "per esempio caffè bochum",
-    "e.g. coffee bochum"
+    "p. ex. cafe-bochum",
+    "ad es. caffe-bochum",
+    "p. ej. cafe-bochum"
   ],
   "e.g. coffee, roasting, Bochum, craftsmanship, quality...": [
     "z.B. Kaffee, Rösterei, Bochum, Handwerk, Qualität…",
-    "Par exemple café, torréfaction, Bochum, artisanat, qualité...",
-    "ad esempio caffè, torrefazione, Bochum, artigianalità, qualità...",
-    "por ejemplo café, asado, Bochum, artesanía, calidad..."
+    "p. ex. café, torréfaction, Bochum, artisanat, qualité…",
+    "ad es. caffè, torrefazione, Bochum, artigianato, qualità…",
+    "p. ej. café, tostadero, Bochum, artesanía, calidad…"
   ],
   "empty = automatic (local 180)": [
     "leer = automatisch (lokal 180)",
-    "vide = automatique (local 180)",
-    "vuoto = automatico (locale 180)",
-    "vacío = automático (local 180)"
+    "vide = automatique (en local 180)",
+    "vuoto = automatico (in locale 180)",
+    "vacío = automático (en local 180)"
   ],
   "empty = per task, omit = never send": [
     "leer = je Aufgabe, omit = nie senden",
-    "vide = par tâche, omit = ne jamais envoyer",
-    "vuoto = per compito, omit = non inviare mai",
-    "vacío = por tarea, omit = nunca enviar"
+    "vide = selon la tâche, omit = ne jamais envoyer",
+    "vuoto = secondo l’attività, omit = non inviare mai",
+    "vacío = según la tarea, omit = no enviar nunca"
   ],
   "empty = standard of the provider": [
     "leer = Standard des Anbieters",
-    "vide = standard du fournisseur",
-    "vuoto = standard del fornitore",
-    "vacío = estándar del proveedor"
-  ],
-  "from (faster)": [
-    "aus (schneller)",
-    "à partir de (plus rapide)",
-    "da (più veloce)",
-    "de (más rápido)"
+    "vide = valeur par défaut du fournisseur",
+    "vuoto = valore predefinito del fornitore",
+    "vacío = valor predeterminado del proveedor"
   ],
   "https://example.com X-Title: TonkaGo": [
     "HTTP-Referer: https://example.com X-Title: TonkaGo",
-    "https://exemple.com X-Titre: TonkaGo",
-    "https://example.com X-Title: TonkaGo",
-    "https://example.com X-Title: TonkaGo"
+    "HTTP-Referer: https://example.com X-Title: TonkaGo",
+    "HTTP-Referer: https://example.com X-Title: TonkaGo",
+    "HTTP-Referer: https://example.com X-Title: TonkaGo"
   ],
   "max_completion_tokens (newer OpenAI models)": [
     "max_completion_tokens (neuere OpenAI-Modelle)",
-    "max_complement_tokens (nouveaux modèles OpenAI)",
+    "max_completion_tokens (modèles OpenAI récents)",
     "max_completion_tokens (modelli OpenAI più recenti)",
-    "max_completion_tokens (nuevos modelos OpenAI)"
+    "max_completion_tokens (modelos OpenAI más recientes)"
   ],
   "max_tokens (standard)": [
     "max_tokens (Standard)",
     "max_tokens (standard)",
     "max_tokens (standard)",
-    "max_tokens (standard)"
-  ],
-  "only errors": [
-    "nur Fehler",
-    "seulement des erreurs",
-    "solo errori",
-    "sólo errores"
-  ],
-  "only supplementary": [
-    "nur ergänzbare",
-    "seulement supplémentaire",
-    "solo",
-    "únicamente suplementario"
+    "max_tokens (estándar)"
   ],
   "— Select template (fill in fields) —": [
     "— Vorlage wählen (füllt die Felder) —",
-    "— Sélectionner le modèle (remplir les champs) —",
-    "— Selezionare il modello (riempire nei campi) —",
-    "— Select template (fill in fields) —"
+    "— Choisir un modèle (remplit les champs) —",
+    "— Scegli un modello (compila i campi) —",
+    "— Elige una plantilla (rellena los campos) —"
   ],
   "encrypted). The browser never receives the key. For a local server without a key, enter its base URL and leave the key blank.": [
     "verschlüsselt) und nie an den Browser zurückgegeben. Lokale Server ohne Key: eigene Base-URL eintragen, Key leer lassen.",
-    "crypté). Le navigateur ne reçoit jamais la clé. Pour un serveur local sans clé, entrez son URL de base et laissez la clé vide.",
-    "crittografato). Il browser non riceve mai la chiave. Per un server locale senza una chiave, inserire il suo URL di base e lasciare vuoto il tasto.",
-    "Encriptado). El navegador nunca recibe la clave. Para un servidor local sin una llave, introduzca su URL base y deje la clave en blanco."
-  ],
-  "), append": [
-    "), wird",
-    "), annexe",
-    "), appendice",
-    "), apéndice"
-  ],
-  "otherwise use": [
-    "angehängt, sonst",
-    "Utiliser autrement",
-    "altrimenti usare",
-    "uso de otro tipo"
+    "chiffrées). Le navigateur ne reçoit jamais la clé. Pour un serveur local sans clé, saisissez son URL de base et laissez la clé vide.",
+    "crittografate). Il browser non riceve mai la chiave. Per un server locale senza chiave, inserisci il suo URL di base e lascia vuota la chiave.",
+    "cifradas). El navegador nunca recibe la clave. Para un servidor local sin clave, introduce su URL base y deja la clave vacía."
   ],
   "Restrict AI code editing (layout, templates, CSS, JavaScript and bricks) to administrators": [
     "KI darf Code (Layout, Seiten-Templates, Theme-CSS/JS, Bricks) nur für Admins schreiben",
-    "Restreindre l'édition de code AI (layout, templates, CSS, JavaScript et briques) aux administrateurs",
-    "Limitare la modifica del codice AI (layout, templates, CSS, JavaScript e mattoni) agli amministratori",
-    "Restringir la edición de códigos AI (paquete, plantillas, CSS, JavaScript y ladrillos) a los administradores"
+    "Réserver la modification du code par l’IA (layout, modèles, CSS, JavaScript et briques) aux administrateurs",
+    "Limita agli amministratori la modifica del codice con l’IA (layout, template, CSS, JavaScript e brick)",
+    "Limitar a los administradores la edición de código con IA (layout, plantillas, CSS, JavaScript y bricks)"
   ],
   "(administrators have this permission by default).": [
     "(Administratoren haben es automatisch).",
-    "(les administrateurs ont cette autorisation par défaut).",
+    "(les administrateurs ont ce droit par défaut).",
     "(gli amministratori hanno questo permesso per impostazione predefinita).",
-    "(Los administradores tienen este permiso por defecto)."
+    "(los administradores tienen este permiso por defecto)."
   ],
   "All accessible sites": [
     "Alle zugänglichen Websites",
@@ -1648,12 +1468,6 @@
     "Enregistrement des limites impossible.",
     "Impossibile salvare i limiti.",
     "No se pudieron guardar los límites."
-  ],
-  "Only admins can change the code lock.": [
-    "Nur Admins ändern die Code-Sperre.",
-    "Seuls les administrateurs peuvent modifier le verrou du code.",
-    "Solo gli amministratori possono modificare il blocco del codice.",
-    "Solo los administradores pueden cambiar el bloqueo de código."
   ],
   "Could not save setting.": [
     "Einstellung nicht gespeichert.",

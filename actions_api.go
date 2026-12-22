@@ -131,44 +131,55 @@ func (b *aiBundle) completeWithin(ctx context.Context, task, system, prompt stri
 	}
 	ctx, cancel := context.WithTimeout(ctx, completeTotalTimeout)
 	defer cancel()
-	// Fallback chain: when a provider fails (down, quota, timeout), the
-	// next candidate for the task answers instead.
-	var result string
-	var failures []string
-	var translationErrors []error
-	for _, cfg := range candidates {
-		if ctx.Err() != nil {
-			break
+	result, failures := completeFirst(ctx, candidates, provider.Complete{
+		System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens, Timeout: timeout,
+	})
+	if len(failures) > 0 {
+		if task == provider.TaskTranslate && !errors.Is(failures[0], provider.ErrLimitReached) && failures[0] != ctx.Err() {
+			return "", &translationFailures{causes: failures}
 		}
-		answer, cerr := provider.NewHTTPClient(0).Complete(ctx, cfg, provider.Complete{
-			System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens, Timeout: timeout,
-		})
-		if cerr == nil {
-			result = answer
-			failures = nil
-			break
-		}
-		if errors.Is(cerr, provider.ErrLimitReached) {
-			return "", cerr
-		}
-		if task == provider.TaskTranslate {
-			translationErrors = append(translationErrors, cerr)
-		}
-		failures = append(failures, cerr.Error())
-	}
-	if failures != nil || result == "" && ctx.Err() != nil {
-		if len(failures) == 0 {
-			return "", ctx.Err()
-		}
-		if len(translationErrors) > 0 {
-			return "", &translationFailures{causes: translationErrors}
-		}
-		return "", errors.New(strings.Join(failures, " | "))
+		return "", joinFailures(failures)
 	}
 	if task == provider.TaskTranslate {
 		b.storeTranslation(ctx, prompt, result)
 	}
 	return result, nil
+}
+
+// completeFirst is the fallback chain: when a provider fails (down,
+// quota, timeout), the next candidate answers instead. It returns the
+// first answer, or the failures in order. A reached usage limit stops
+// the chain and is the only failure then.
+func completeFirst(ctx context.Context, candidates []provider.Config, request provider.Complete) (string, []error) {
+	var failures []error
+	for _, cfg := range candidates {
+		if ctx.Err() != nil {
+			break
+		}
+		answer, err := provider.NewHTTPClient(0).Complete(ctx, cfg, request)
+		if err == nil {
+			return answer, nil
+		}
+		if errors.Is(err, provider.ErrLimitReached) {
+			return "", []error{err}
+		}
+		failures = append(failures, err)
+	}
+	if len(failures) == 0 {
+		failures = append(failures, ctx.Err())
+	}
+	return "", failures
+}
+
+func joinFailures(failures []error) error {
+	if len(failures) < 2 {
+		return errors.Join(failures...)
+	}
+	texts := make([]string, len(failures))
+	for i, err := range failures {
+		texts[i] = err.Error()
+	}
+	return errors.New(strings.Join(texts, " | "))
 }
 
 func translationCacheKey(prompt string) string {

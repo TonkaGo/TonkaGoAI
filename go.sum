@@ -1,7 +1,7 @@
-github.com/TonkaGo/TonkaGoCore v0.2.0-beta.5 h1:wkr3OpxG9jEraOfD0buBg+JTkNko3D2ymzp+MDw10Bc=
-github.com/TonkaGo/TonkaGoCore v0.2.0-beta.5/go.mod h1:65RZBiPUT5JedTkkOoI4cKGmaGxHR4aZQ2/tT9kwoqU=
-github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.5 h1:gWlGXq56CMsFqOQGknksl2VP0B8Se5cnKuWxWz0DhkI=
-github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.5/go.mod h1:bU86FMkt1bF6FkbafXQMKKL0/0rLrWjxHGdPen4vB9A=
+github.com/TonkaGo/TonkaGoCore v0.2.0-beta.7 h1:vq9K8d1ZFjJR60iM3t4ScZvqS3ITBRTxa/vQhNTR/qM=
+github.com/TonkaGo/TonkaGoCore v0.2.0-beta.7/go.mod h1:kkoyiFcQV5yHLh/PiOyk+QzXuyWNYqLrxj9N9pCvv5o=
+github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.7 h1:XbHD21MgARdvNan0Hf+NxrvdHXHjJ7Y8+E/ThiWGqIo=
+github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.7/go.mod h1:bU86FMkt1bF6FkbafXQMKKL0/0rLrWjxHGdPen4vB9A=
 github.com/alexedwards/scs/pgxstore v0.0.0-20261119174900-ed2e92329119 h1:bVnX1wVk9gz8A/pHLXrkOxYJeCWXJ299LKu7YQzY4OE=
 github.com/alexedwards/scs/pgxstore v0.0.0-20261119174900-ed2e92329119/go.mod h1:hwveArYcjyOK66EViVgVU5Iqj7zyEsWjKXMQhDJrTLI=
 github.com/alexedwards/scs/v2 v2.9.0 h1:xa05mVpwTBm1iLeTMNFfAWpKUm4fXAW7CeAViqBVS90=
