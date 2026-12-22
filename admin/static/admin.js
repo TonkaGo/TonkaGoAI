@@ -4,6 +4,7 @@
 (function () {
   "use strict";
 
+  var tx = window.aiText;
   var notice = document.getElementById("notice");
 
   function showNotice(message) {
@@ -25,7 +26,7 @@
         if (event.origin !== window.location.origin || event.source !== window.parent) return;
         if (!data || data["tonkago-bridge"] !== true || data.reply !== nonce) return;
         window.removeEventListener("message", onReply);
-        if (!data.ok) showNotice("Rückfrage nicht möglich: " + (data.message || "Studio antwortet nicht."));
+        if (!data.ok) showNotice(tx("Confirmation not possible: {reason}", { reason: data.message || tx("Studio does not respond.") }));
         resolve(data.ok === true && data.payload === true);
       }
       window.addEventListener("message", onReply);
@@ -110,7 +111,7 @@
     function generate() {
       var keywords = keywordsInput.value.trim();
       if (!keywords) {
-        showNotice("Bitte Stichwörter eingeben.");
+        showNotice(tx("Please enter keywords."));
         return;
       }
 
@@ -119,7 +120,7 @@
       var tone = toneSelect.value;
 
       generateBtn.disabled = true;
-      generateBtn.textContent = "Generiere…";
+      generateBtn.textContent = tx("Generating…");
 
       // Call the AI generate endpoint (will be implemented in bundle)
       apiFetch("/admin/plugins/ai/generate", {
@@ -141,14 +142,14 @@
           resultDescription.textContent = data.description || "";
           resultContent.textContent = data.content || "";
           resultDiv.hidden = false;
-          showNotice("Generierung abgeschlossen.");
+          showNotice(tx("Generation finished."));
         })
         .catch(function (err) {
-          showNotice("Fehler bei der Generierung: " + err.message);
+          showNotice(tx("Generation failed: {reason}", { reason: err.message }));
         })
         .finally(function () {
           generateBtn.disabled = false;
-          generateBtn.textContent = "Generieren";
+          generateBtn.textContent = tx("Generate");
         });
     }
 
@@ -159,7 +160,7 @@
       var parentPath = document.getElementById("generate-parent").value.trim();
       var docKey = document.getElementById("generate-key").value.trim();
       if (!docKey) {
-        showNotice("Bitte einen Dokumentschlüssel eingeben.");
+        showNotice(tx("Please enter a document key."));
         return;
       }
       createDocument(parentPath, docKey);
@@ -216,12 +217,12 @@
           return r.json();
         })
         .then(function () {
-          showNotice("Dokument erfolgreich erstellt.");
+          showNotice(tx("Document created."));
           // Optionally redirect to the document
           // window.location.href = "/admin/documents/" + doc.id;
         })
         .catch(function (err) {
-          showNotice("Fehler beim Erstellen: " + err.message);
+          showNotice(tx("Creation failed: {reason}", { reason: err.message }));
         });
     }
 
@@ -252,7 +253,7 @@
                 .then(function (r2) { return r2.json(); })
                 .then(function (data) {
                   var items = data.items || [];
-                  if (items.length === 0) throw new Error("Ordner nicht gefunden: " + segment);
+                  if (items.length === 0) throw new Error(tx("Folder not found: {name}", { name: segment }));
                   return items[0].id;
                 });
             }
@@ -292,7 +293,7 @@
         });
       })
       .catch(function (err) {
-        showNotice("Fehler beim Laden der Sprachen: " + err.message);
+        showNotice(tx("Loading languages failed: {reason}", { reason: err.message }));
       });
 
     // Load documents (simple list for now - could be enhanced with search)
@@ -309,7 +310,7 @@
         });
       })
       .catch(function (err) {
-        showNotice("Fehler beim Laden der Dokumente: " + err.message);
+        showNotice(tx("Loading documents failed: {reason}", { reason: err.message }));
       });
 
     // Translation status (coverage per language group)
@@ -319,7 +320,7 @@
     if (statusBtn) {
       statusBtn.addEventListener("click", function () {
         statusBtn.disabled = true;
-        statusSummary.textContent = "Lade Status…";
+        statusSummary.textContent = tx("Loading status…");
         apiFetch("/admin/plugins/ai/translate/status")
           .then(function (r) {
             if (!r.ok) return r.text().then(function (t) { throw new Error(envelopeError(t)); });
@@ -334,7 +335,7 @@
               missingCount += (g.missing || []).length;
               if (g.out_of_sync) staleCount++;
               var tr = document.createElement("tr");
-              var state = g.out_of_sync ? "veraltet" : ((g.missing || []).length ? "unvollständig" : "aktuell");
+              var state = g.out_of_sync ? tx("outdated") : ((g.missing || []).length ? tx("incomplete") : tx("up to date"));
               [g.source_path || "—", (g.present || []).join(", "), (g.missing || []).join(", ") || "—", state].forEach(function (cell) {
                 var td = document.createElement("td");
                 td.textContent = cell;
@@ -343,10 +344,10 @@
               tbody.appendChild(tr);
             });
             statusTable.hidden = false;
-            statusSummary.textContent = (report.groups || []).length + " Gruppen, " + missingCount + " fehlende Sprachen, " + staleCount + " veraltet.";
+            statusSummary.textContent = tx("{groups} groups, {missing} missing languages, {outdated} outdated.", { groups: (report.groups || []).length, missing: missingCount, outdated: staleCount });
           })
           .catch(function (err) {
-            statusSummary.textContent = "Fehler: " + err.message;
+            statusSummary.textContent = tx("Error: {reason}", { reason: err.message });
           })
           .finally(function () { statusBtn.disabled = false; });
       });
@@ -361,18 +362,18 @@
       var inherit = inheritCheck.checked;
 
       if (!sourceId) {
-        showNotice("Bitte ein Quelldokument auswählen.");
+        showNotice(tx("Please select a source document."));
         return;
       }
       if (!targetLang) {
-        showNotice("Bitte eine Zielsprache auswählen.");
+        showNotice(tx("Please select a target language."));
         return;
       }
 
       progressDiv.hidden = false;
       resultsDiv.hidden = true;
       progressFill.style.width = "0%";
-      progressText.textContent = "Erstelle Übersetzung…";
+      progressText.textContent = tx("Creating translation…");
 
       translateBtn.disabled = aiTranslateBtn.disabled = true;
       var endpoint = useAI ? "/admin/plugins/ai/actions/translate-page" : "/admin/api/v1/documents/" + sourceId + "/translations/create";
@@ -392,16 +393,16 @@
             showNotice(doc.message);
             return;
           }
-          progressText.textContent = "Übersetzung erstellt: " + doc.path;
+          progressText.textContent = tx("Translation created: {path}", { path: doc.path });
           resultsDiv.hidden = false;
           var li = document.createElement("li");
           li.textContent = "✓ " + doc.path + " (" + doc.language + ")";
           resultsList.appendChild(li);
-          showNotice("Übersetzung erfolgreich erstellt.");
+          showNotice(tx("Translation created."));
         })
         .catch(function (err) {
-          progressText.textContent = "Fehler: " + err.message;
-          showNotice("Fehler bei der Übersetzung: " + err.message);
+          progressText.textContent = tx("Error: {reason}", { reason: err.message });
+          showNotice(tx("Translation failed: {reason}", { reason: err.message }));
         })
         .finally(function () { translateBtn.disabled = aiTranslateBtn.disabled = false; });
     }

@@ -46,7 +46,7 @@ func TestLocalModelsAnswerWithoutThinking(t *testing.T) {
 	}
 	// All tokens used for thinking: a clear message instead of nothing.
 	answer = `{"choices":[{"message":{"content":""},"finish_reason":"length"}]}`
-	if err := ask("openai", ""); err == nil || !strings.Contains(err.Error(), "Token-Limit") {
+	if err := ask("openai", ""); err == nil || !strings.Contains(err.Error(), "token limit") {
 		t.Errorf("empty answer: %v", err)
 	}
 }

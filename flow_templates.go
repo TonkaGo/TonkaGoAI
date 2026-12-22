@@ -2,9 +2,10 @@ package tonkagoai
 
 import (
 	"encoding/json"
-	"github.com/TonkaGo/TonkaGoCore/bundle"
 	"net/http"
 	"strings"
+
+	"github.com/TonkaGo/TonkaGoCore/bundle"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
 	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
@@ -24,7 +25,7 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, bundle.Translator(r)("Describe what the flow should do."), http.StatusBadRequest)
 		return
 	}
-	answer, err := b.completeWithin(r.Context(), provider.TaskAutomate, automation.DraftSystemPrompt(), "Aufgabe:\n"+textutil.TruncateRunes(req.Prompt, 4000), 3000, pageBuilderTimeout)
+	answer, err := b.completeWithin(r.Context(), provider.TaskAutomate, automation.DraftSystemPrompt(), "Task:\n"+textutil.TruncateRunes(req.Prompt, 4000), 3000, pageBuilderTimeout)
 	if err != nil {
 		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusBadGateway)
 		return
@@ -50,14 +51,16 @@ func (b *aiBundle) serveAIDraft(w http.ResponseWriter, r *http.Request) {
 		if graph.Nodes[i].Params == nil {
 			graph.Nodes[i].Params = map[string]string{}
 		}
+		// Approving effects after AI steps is up to the person who saves.
+		delete(graph.Nodes[i].Params, automation.AllowAIKey)
 		if graph.Nodes[i].Type == "trigger.webhook" {
 			graph.Nodes[i].Params["webhook_token"] = automation.NewWebhookToken()
 		}
 	}
 	automation.AutoLayout(graph)
-	warning := automation.ValidateGraph(graph)
+	warning := localize(bundle.Translator(r), automation.ValidateGraph(graph))
 	writeJSON(w, http.StatusOK, map[string]any{
-		"name": textutil.TruncateRunes(textutil.FirstNonEmpty(draft.Name, "KI-Entwurf"), 120), "description": textutil.TruncateRunes(draft.Description, 2000),
+		"name": textutil.TruncateRunes(textutil.FirstNonEmpty(draft.Name, bundle.Translator(r)("AI draft")), 120), "description": textutil.TruncateRunes(draft.Description, 2000),
 		"graph": graph, "warning": warning,
 	})
 }

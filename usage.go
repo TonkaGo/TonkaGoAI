@@ -305,12 +305,13 @@ type userUsage struct {
 func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access bundle.Access) {
 	ctx := r.Context()
 	userID := access.UserID()
+	translate := bundle.Translator(r)
 	out := map[string]any{
 		"admin":          access.IsAdmin(),
 		"periods":        quota.Periods,
-		"period_labels":  quota.PeriodLabels,
+		"period_labels":  translated(translate, quota.PeriodLabels),
 		"features":       quota.Features,
-		"feature_labels": quota.FeatureLabels,
+		"feature_labels": translated(translate, quota.FeatureLabels),
 	}
 	var mine []periodUsage
 	for _, period := range quota.Periods {
@@ -319,7 +320,7 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read usage."))
 			return
 		}
-		mine = append(mine, periodUsage{Period: period, Label: quota.PeriodLabels[period], Totals: used})
+		mine = append(mine, periodUsage{Period: period, Label: translate(quota.PeriodLabels[period]), Totals: used})
 	}
 	out["mine"] = mine
 	var roleIDs []int64
@@ -341,7 +342,7 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 				}
 				seen[key] = true
 				used, _ := b.usageIn(ctx, userID, limit.Feature, limit.Period)
-				statuses = append(statuses, limitStatus{Limit: limit, Label: quota.FeatureLabels[limit.Feature] + " pro " + quota.PeriodLabels[limit.Period], Used: used})
+				statuses = append(statuses, limitStatus{Limit: limit, Label: i18n.Format(translate("{feature} per {period}"), map[string]any{"feature": translate(quota.FeatureLabels[limit.Feature]), "period": translate(quota.PeriodLabels[limit.Period])}), Used: used})
 			}
 		}
 	}
@@ -377,6 +378,11 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 			writeActionError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not read usage."))
 			return
 		}
+		for i := range all {
+			if names[all[i].UserID] == "" {
+				all[i].Name = localize(translate, all[i].Name)
+			}
+		}
 		out["month"] = all
 		limits, err := b.allLimits(ctx)
 		if err != nil {
@@ -391,6 +397,15 @@ func (b *aiBundle) usageOverview(w http.ResponseWriter, r *http.Request, access 
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// translated returns the labels in the language of the reader.
+func translated(translate func(string) string, labels map[string]string) map[string]string {
+	out := make(map[string]string, len(labels))
+	for key, label := range labels {
+		out[key] = translate(label)
+	}
+	return out
 }
 
 func (b *aiBundle) monthUsageByUser(ctx context.Context, names map[int64]string) ([]userUsage, error) {
@@ -413,7 +428,7 @@ func (b *aiBundle) monthUsageByUser(ctx context.Context, names map[int64]string)
 		if !ok {
 			name := names[userID]
 			if name == "" {
-				name = "Benutzer #" + strconv.FormatInt(userID, 10)
+				name = "User #" + strconv.FormatInt(userID, 10)
 			}
 			u = &userUsage{UserID: userID, Name: name, ByFeature: map[string]int64{}}
 			byUser[userID] = u
@@ -476,7 +491,7 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 		limit.Feature = strings.TrimSpace(limit.Feature)
 		body.Limits[i] = limit
 		if err := limit.Validate(); err != nil {
-			writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Row {row}: {reason}."), map[string]any{"row": i + 1, "reason": err.Error()}))
+			writeActionError(w, http.StatusBadRequest, i18n.Format(bundle.Translator(r)("Row {row}: {reason}."), map[string]any{"row": i + 1, "reason": localize(bundle.Translator(r), err.Error())}))
 			return
 		}
 		key := fmt.Sprintf("%s/%d/%s/%s", limit.Scope, limit.SubjectID, limit.Feature, limit.Period)
@@ -509,7 +524,7 @@ func (b *aiBundle) saveLimits(w http.ResponseWriter, r *http.Request, access bun
 		return
 	}
 	slog.InfoContext(ctx, "ai limits saved", "user", access.UserID(), "count", len(body.Limits))
-	writeActionMessage(w, "Limits gespeichert.")
+	writeActionMessage(w, bundle.Translator(r)("Limits saved."))
 }
 
 // saveUsageSettings stores the code lock (admin only).
@@ -553,8 +568,8 @@ func (b *aiBundle) saveUsageSettings(w http.ResponseWriter, r *http.Request, acc
 	}
 	slog.InfoContext(r.Context(), "ai code lock changed", "user", access.UserID(), "admin_only", *body.CodeAdminOnly)
 	if *body.CodeAdminOnly {
-		writeActionMessage(w, "Code-Sperre aktiv: nur Admins lassen die KI Code schreiben.")
+		writeActionMessage(w, bundle.Translator(r)("Code lock active: only admins can let the AI write code."))
 	} else {
-		writeActionMessage(w, "Code-Sperre aus: alle mit dem Recht „Code mit KI schreiben“ dürfen.")
+		writeActionMessage(w, bundle.Translator(r)("Code lock off: everyone with the permission “Write code with AI” is allowed."))
 	}
 }

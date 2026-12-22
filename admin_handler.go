@@ -77,7 +77,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(path, "/admin/plugins/ai/static/") {
 		name := strings.TrimPrefix(path, "/admin/plugins/ai/static/")
 		switch name {
-		case "admin.js", "admin.css", "automations.js", "automations.css", "providers.js", "usage.js", "checks.js":
+		case "i18n.js", "admin.js", "admin.css", "automations.js", "automations.css", "providers.js", "usage.js", "checks.js":
 			data, err := fs.ReadFile(aiadmin.Files, "static/"+name)
 			if err != nil {
 				http.Error(w, bundle.Translator(r)("Could not load asset."), http.StatusInternalServerError)
@@ -133,6 +133,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	if err := tmpl.ExecuteTemplate(&output, "layout.html", map[string]any{
 		"Title":   t("AI"),
 		"Lang":    language,
+		"Labels":  b.pageLabels(language),
 		"Version": BundleManifest.Version,
 		"Section": section,
 		"Tabs": visibleTabs(func(permission string) bool { return b.can(r, permission) }, []aiTab{

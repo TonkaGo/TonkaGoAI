@@ -31,14 +31,14 @@ func TestThemeCollectRejectsUnsafeFiles(t *testing.T) {
 	}
 	joined := strings.Join(problems, "\n")
 	for _, want := range []string{
-		"cmd/tonkago/main.go: Pfad nicht erlaubt",
-		"../.env: Pfad nicht erlaubt",
-		"theme.js: verbotene JavaScript-Funktion",
-		"evil.html: unsicheres Markup",
-		"cdn.html: externe Ressource",
-		"slider.css: unsicheres CSS",
-		"wrong/brick.json: key \"other\" passt nicht",
-		"layout.html: Layout ohne .Doc.LayoutStyles",
+		"cmd/tonkago/main.go: path not allowed",
+		"../.env: path not allowed",
+		"theme.js: forbidden JavaScript function",
+		"evil.html: unsafe markup",
+		"cdn.html: external resource",
+		"slider.css: unsafe CSS",
+		"wrong/brick.json: key \"other\" does not match",
+		"layout.html: Layout is missing .Doc.LayoutStyles",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing problem %q in\n%s", want, joined)
@@ -89,7 +89,7 @@ func TestThemeApplyHints(t *testing.T) {
 		{Path: "bricks/teaser/brick.json", Content: "{}"},
 		{Path: "templates/site/layout.html", Content: "x", Existed: true},
 	})
-	if !strings.Contains(hints, "„angebot“") || !strings.Contains(hints, "„teaser“") || strings.Contains(hints, "layout") {
+	if !strings.Contains(hints, "“angebot”") || !strings.Contains(hints, "“teaser”") || strings.Contains(hints, "layout") {
 		t.Fatalf("hints = %q", hints)
 	}
 }

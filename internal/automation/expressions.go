@@ -18,7 +18,7 @@ import (
 //	{{trigger.object.data.title}}   field of the triggering object
 //	{{nodes.ki.text}}               output of the node with id "ki"
 //	{{vars.status}}                 variable set by "Variablen setzen"
-//	{{item.id}} / {{index}}         current element inside "Für jedes Element"
+//	{{item.id}} / {{index}}         current element inside "For each item"
 //	{{now.date}} / {{now.iso}}      current time
 //
 // Filters: upper, lower, trim, text (HTML to text), slug, json, length,
@@ -37,7 +37,7 @@ type ExprScope map[string]any
 // until the whole CMS runs out of memory.
 const MaxExprBytes = 1 << 20
 
-var ErrExprTooLarge = errors.New("Ergebnis eines Platzhalters ist größer als 1 MB")
+var ErrExprTooLarge = errors.New("result of a placeholder is larger than 1 MB")
 
 // ExprMode says how inserted values are escaped.
 type ExprMode int
@@ -496,7 +496,7 @@ func EvalCondition(left any, operator string, right string, ignoreCase bool) (bo
 		return !isEmptyValue(left), nil
 	case "regex":
 		if len(right) > 500 {
-			return false, fmt.Errorf("Regex zu lang")
+			return false, fmt.Errorf("regex too long")
 		}
 		pattern := right
 		if ignoreCase {
@@ -504,7 +504,7 @@ func EvalCondition(left any, operator string, right string, ignoreCase bool) (bo
 		}
 		re, err := regexp.Compile(pattern)
 		if err != nil {
-			return false, fmt.Errorf("Regex ungültig: %v", err)
+			return false, fmt.Errorf("invalid regex: %v", err)
 		}
 		return re.MatchString(Stringify(left)), nil
 	case "is_true":
@@ -516,7 +516,7 @@ func EvalCondition(left any, operator string, right string, ignoreCase bool) (bo
 			return s == "true" || s == "1" || s == "ja" || s == "yes", nil
 		}
 	}
-	return false, fmt.Errorf("unbekannter Vergleich %q", operator)
+	return false, fmt.Errorf("unknown comparison %q", operator)
 }
 
 // ParamMode says how values are inserted into a param.

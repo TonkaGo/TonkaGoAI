@@ -117,7 +117,7 @@ func TestImageAddressMustComeFromTheRequest(t *testing.T) {
 	// Invented by the model, or only the beginning of the real address.
 	for _, prompt := range []string{"Nimm ein Bild", "Nimm " + address + "?size=1"} {
 		bricks, _, notes := importInto(t, host, prompt, answer(address), nil)
-		if len(bricks) != 0 || len(host.images) != 0 || !strings.Contains(notes, "steht nicht im Auftrag") {
+		if len(bricks) != 0 || len(host.images) != 0 || !strings.Contains(notes, "not part of the task") {
 			t.Fatalf("%q: %+v %s", prompt, bricks, notes)
 		}
 	}
@@ -125,7 +125,7 @@ func TestImageAddressMustComeFromTheRequest(t *testing.T) {
 	if len(bricks) != 1 || bricks[0].Data["asset_id"] != "101" || bricks[0].Data["caption"] != "Foto: Bea" {
 		t.Fatalf("%+v %s", bricks, notes)
 	}
-	if !strings.Contains(notes, "Nutzungsrechte prüfen") {
+	if !strings.Contains(notes, "check the usage rights") {
 		t.Errorf("no hint about the rights: %s", notes)
 	}
 	// An id of an existing asset is no wish.

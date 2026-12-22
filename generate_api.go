@@ -67,8 +67,8 @@ func (a *generateAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Template suggestions are proposals only: the model returns a
 		// document structure (sections with brick types and fields); no
 		// template file is ever written by the bundle.
-		system = "You are a German web designer. Respond with valid JSON."
-		prompt = fmt.Sprintf("Schlage eine Seitenstruktur für folgendes Thema vor: %s\nTon: %s\nSprache: %s\n\nGib JSON zurück: {\"title\": \"...\", \"sections\": [{\"brick\": \"headline\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"richtext\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"image\", \"fields\": {\"caption\": \"...\"}}]}. Maximal 6 Abschnitte, nur Platzhalter-Texte.", req.Keywords, req.Tone, req.Language)
+		system = "You are a web designer. Write the texts in " + req.Language + ". Respond with valid JSON."
+		prompt = fmt.Sprintf("Suggest a page structure for this topic: %s\nTone: %s\nLanguage: %s\n\nReturn JSON: {\"title\": \"...\", \"sections\": [{\"brick\": \"headline\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"richtext\", \"fields\": {\"text\": \"...\"}}, {\"brick\": \"image\", \"fields\": {\"caption\": \"...\"}}]}. At most 6 sections, placeholder texts only.", req.Keywords, req.Tone, req.Language)
 	default:
 		http.Error(w, bundle.Translator(r)("Invalid type."), http.StatusBadRequest)
 		return

@@ -81,7 +81,7 @@ func loadProvidersFile(path string) ([]fileProvider, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(raw) > maxProvidersFile {
-		return nil, fmt.Errorf("%s: Datei ist zu gross", path)
+		return nil, fmt.Errorf("%s: file is too large", path)
 	}
 	var content struct {
 		Providers []fileEntry `json:"providers"`
@@ -89,7 +89,7 @@ func loadProvidersFile(path string) ([]fileProvider, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&content); err != nil {
-		return nil, fmt.Errorf("%s: ungültiges JSON: %w", path, err)
+		return nil, fmt.Errorf("%s: invalid JSON: %w", path, err)
 	}
 	seen := map[string]bool{}
 	providers := make([]fileProvider, 0, len(content.Providers))
@@ -98,11 +98,11 @@ func loadProvidersFile(path string) ([]fileProvider, error) {
 		var problem error
 		item.Config, problem = entry.config()
 		if item.Name == "" {
-			item.Name = fmt.Sprintf("Eintrag %d", i+1)
-			problem = errors.New("name fehlt")
+			item.Name = fmt.Sprintf("entry %d", i+1)
+			problem = errors.New("name is missing")
 		}
 		if seen[item.Name] {
-			problem = errors.New("Name kommt in der Datei doppelt vor")
+			problem = errors.New("name appears twice in the file")
 		}
 		seen[item.Name] = true
 		if problem != nil {
@@ -141,18 +141,18 @@ func (e fileEntry) config() (provider.Config, error) {
 			cfg.Extra = extra
 		}
 		if !found {
-			return cfg, fmt.Errorf("Vorlage %q unbekannt", e.Preset)
+			return cfg, fmt.Errorf("unknown preset %q", e.Preset)
 		}
 	}
 	if e.APIKey != "" {
-		return cfg, errors.New("api_key gehört nicht in die Datei; api_key_env mit dem Namen einer Umgebungsvariable verwenden")
+		return cfg, errors.New("api_key does not belong in the file; use api_key_env with the name of an environment variable")
 	}
 	if e.APIKeyEnv != "" {
 		if !envName.MatchString(e.APIKeyEnv) {
-			return cfg, errors.New("api_key_env ist kein gültiger Variablenname")
+			return cfg, errors.New("api_key_env is not a valid variable name")
 		}
 		if cfg.APIKey = strings.TrimSpace(os.Getenv(e.APIKeyEnv)); cfg.APIKey == "" {
-			return cfg, fmt.Errorf("Umgebungsvariable %s ist nicht gesetzt", e.APIKeyEnv)
+			return cfg, fmt.Errorf("environment variable %s is not set", e.APIKeyEnv)
 		}
 	}
 	return cfg, provider.Validate(cfg)

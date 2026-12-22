@@ -2,15 +2,15 @@
   <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>{{ t "Page check" }}</h2></header>
-  <p class="hint">{{ t "Checking the website for errors: dead internal links, missing SEO titles and descriptions, old texts, empty text edits, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, either itself or with AI." }}</p>
+  <p class="hint">{{ t "Check the website for errors: dead internal links, missing SEO titles and descriptions, missing alt texts, empty text editables, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, by yourself or with AI." }}</p>
   <div class="plugin-actions">
     <label>{{ t "Site" }} <select id="checks-site" data-studio-filter="{{ t "Site" }}"><option value="">{{ t "All accessible sites" }}</option></select></label>
     <button type="button" id="btn-run-checks" class="primary">{{ t "Start check" }}</button>
     <label class="checks-filter">{{ t "Show" }}
       <select id="checks-filter" data-studio-filter="{{ t "Show" }}">
         <option value="">{{ t "All findings" }}</option>
-        <option value="fixable">{{ t "only supplementary" }}</option>
-        <option value="error">{{ t "only errors" }}</option>
+        <option value="fixable">{{ t "Only fillable" }}</option>
+        <option value="error">{{ t "Only errors" }}</option>
         <option value="warning">{{ t "Errors and warnings" }}</option>
       </select>
     </label>
@@ -33,7 +33,7 @@
     <div id="fix-versions" class="plugin-stack"></div>
     <p class="hint" id="fix-message" role="status"></p>
     <div class="plugin-actions">
-      <button type="button" id="fix-suggest"><span class="material-symbol" aria-hidden="true">auto_awesome</span> {{ t "Suggesting with AI" }}</button>
+      <button type="button" id="fix-suggest"><span class="material-symbol" aria-hidden="true">auto_awesome</span> {{ t "Suggest with AI" }}</button>
       <span class="flow-toolbar-spacer"></span>
       <button value="cancel">{{ t "Close" }}</button>
       <button type="button" id="fix-save" class="primary">{{ t "Save" }}</button>

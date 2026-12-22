@@ -145,7 +145,7 @@ func TestHTTPNodeRefusesInternalTargets(t *testing.T) {
 	}
 	// allow_private is an admin-only switch.
 	if _, err := b.executeHTTPNode(t.Context(), bundle.Access{}, map[string]string{"url": "http://127.0.0.1/", "allow_private": "true"}); err == nil ||
-		!strings.Contains(err.Error(), "Admins") {
+		!strings.Contains(err.Error(), "admins") {
 		t.Fatalf("non-admin allow_private: %v", err)
 	}
 	// Names that resolve to internal addresses are refused at dial time
@@ -181,7 +181,7 @@ func TestTemplatesOnlyMissUserSpecificValues(t *testing.T) {
 	for _, tpl := range automation.Templates() {
 		g := tpl.Graph
 		msg := automation.ValidateGraph(&g)
-		if msg != "" && !strings.Contains(msg, "fehlt") {
+		if msg != "" && !strings.Contains(msg, "is missing") {
 			t.Errorf("template %s: %s", tpl.Key, msg)
 		}
 	}

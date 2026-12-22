@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -40,7 +41,7 @@ import (
 //
 // The public webhook lives outside the session (PublicRoutes).
 
-var errFlowNotFound = errors.New("Flow nicht gefunden")
+var errFlowNotFound = errors.New("flow not found")
 
 // ownsFlow reports whether a user may see and change a flow. A flow runs
 // with the rights of its owner and its graph holds the webhook secret,
@@ -82,6 +83,9 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		flows = slices.DeleteFunc(flows, func(flow automationFlow) bool { return !ownsFlow(access, &flow) })
+		for i := range flows {
+			localizeFlow(bundle.Translator(r), &flows[i])
+		}
 		writeJSON(w, http.StatusOK, flows)
 	case r.Method == http.MethodPost && (path == "save" || path == "create"):
 		b.serveSaveFlow(w, r)
@@ -106,6 +110,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case r.Method == http.MethodGet && action == "":
+			localizeFlow(bundle.Translator(r), flow)
 			writeJSON(w, http.StatusOK, flow)
 		case r.Method == http.MethodGet && action == "runs":
 			runs, err := b.listRuns(ctx, id, 50)
@@ -115,13 +120,14 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			}
 			for i := range runs {
 				if runs[i].Status == "error" || runs[i].Status == "warning" {
-					runs[i].Message = bundle.Translator(r)(operationFailed)
+					runs[i].Message = publicRunError(runs[i].Message)
 				}
 				for j := range runs[i].Steps {
 					if runs[i].Steps[j].Status == "error" {
-						runs[i].Steps[j].Message = bundle.Translator(r)(operationFailed)
+						runs[i].Steps[j].Message = publicRunError(runs[i].Steps[j].Message)
 					}
 				}
+				localizeRun(bundle.Translator(r), &runs[i].Message, runs[i].Steps)
 			}
 			writeJSON(w, http.StatusOK, runs)
 		case r.Method == http.MethodPost && action == "run":
@@ -142,7 +148,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if body.Enabled && flow.Issue != "" {
-				http.Error(w, i18n.Format(bundle.Translator(r)("Cannot activate draft. Pending: {reason}"), map[string]any{"reason": flow.Issue}), http.StatusUnprocessableEntity)
+				http.Error(w, i18n.Format(bundle.Translator(r)("Cannot activate draft. Pending: {reason}"), map[string]any{"reason": localize(bundle.Translator(r), flow.Issue)}), http.StatusUnprocessableEntity)
 				return
 			}
 			if err := b.setFlowEnabled(ctx, id, body.Enabled); err != nil {
@@ -158,7 +164,7 @@ func (b *aiBundle) serveAutomations(w http.ResponseWriter, r *http.Request) {
 			}
 			copyFlow := *flow
 			copyFlow.ID = 0
-			copyFlow.Name = textutil.TruncateRunes(flow.Name+" (Kopie)", 120)
+			copyFlow.Name = textutil.TruncateRunes(flow.Name+" ("+bundle.Translator(r)("Copy")+")", 120)
 			copyFlow.Enabled = false
 			copyFlow.OwnerID = access.UserID()
 			if t := copyFlow.Graph.Trigger(); t != nil && t.Type == "trigger.webhook" {
@@ -227,12 +233,12 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 		flow.Graph = automation.LegacyGraph(flow.TriggerType, flow.TriggerData, flow.Steps)
 	}
 	if msg := automation.ValidateStructure(flow.Graph); msg != "" {
-		http.Error(w, msg, http.StatusBadRequest)
+		http.Error(w, localize(bundle.Translator(r), msg), http.StatusBadRequest)
 		return
 	}
 	// Incomplete flows are kept as drafts, but never active.
 	if msg := automation.ValidateGraph(flow.Graph); msg != "" && flow.Enabled {
-		http.Error(w, msg, http.StatusUnprocessableEntity)
+		http.Error(w, localize(bundle.Translator(r), msg), http.StatusUnprocessableEntity)
 		return
 	}
 	if flow.Graph.Nodes == nil {
@@ -273,6 +279,7 @@ func (b *aiBundle) serveSaveFlow(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, bundle.Translator(r)(failureLabel(r.Context(), err, operationFailed)), http.StatusInternalServerError)
 		return
 	}
+	localizeFlow(bundle.Translator(r), saved)
 	writeJSON(w, http.StatusOK, saved)
 }
 
@@ -302,7 +309,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		http.Error(w, bundle.Translator(r)("Access denied."), http.StatusForbidden)
 		return
 	}
-	flow := &automationFlow{ID: 0, Name: textutil.FirstNonEmpty(req.Name, "Testlauf")}
+	flow := &automationFlow{ID: 0, Name: textutil.FirstNonEmpty(req.Name, "Test run")}
 	if id > 0 {
 		stored, err := b.ownFlow(r.Context(), access, id)
 		if err != nil {
@@ -313,7 +320,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 	}
 	if req.Graph != nil {
 		if msg := automation.ValidateGraph(req.Graph); msg != "" {
-			http.Error(w, msg, http.StatusBadRequest)
+			http.Error(w, localize(bundle.Translator(r), msg), http.StatusBadRequest)
 			return
 		}
 		flow.Graph = req.Graph
@@ -336,6 +343,7 @@ func (b *aiBundle) serveRunFlow(w http.ResponseWriter, r *http.Request, id int64
 		trigger = b.testElementTrigger(r.Context(), access, req.Element.Kind, req.Element.ID)
 	}
 	result := b.runGraph(r.Context(), flow, access, "manual", trigger, 0)
+	localizeRun(bundle.Translator(r), &result.Message, result.Steps)
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -388,14 +396,15 @@ func (b *aiBundle) serveCatalog(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	translate := bundle.Translator(r)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"nodes":     automation.NodeTypes,
+		"nodes":     localNodeTypes(translate),
 		"classes":   classes,
 		"languages": languages,
-		"templates": automation.Templates(),
+		"templates": localTemplates(translate),
 		"categories": []option{
-			{Key: automation.CategoryTrigger, Name: "Auslöser"}, {Key: automation.CategoryLogic, Name: "Logik"},
-			{Key: automation.CategoryData, Name: "Inhalte"}, {Key: automation.CategoryAI, Name: "KI"}, {Key: automation.CategoryOutput, Name: "Ausgabe"},
+			{Key: automation.CategoryTrigger, Name: translate("Triggers")}, {Key: automation.CategoryLogic, Name: translate("Logic")},
+			{Key: automation.CategoryData, Name: translate("Content")}, {Key: automation.CategoryAI, Name: translate("AI")}, {Key: automation.CategoryOutput, Name: translate("Output")},
 		},
 		"webhook_base": "/b/ai/webhook/",
 	})
@@ -412,14 +421,14 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 		return bundle.Access{}, errNoHost
 	}
 	if flow.OwnerID <= 0 {
-		return bundle.Access{}, fmt.Errorf("Flow hat keinen Besitzer – bitte einmal neu speichern")
+		return bundle.Access{}, fmt.Errorf("flow has no owner, save it again")
 	}
 	access, err := b.host.UserAccess(ctx, flow.OwnerID)
 	if err != nil {
-		return bundle.Access{}, fmt.Errorf("Besitzer des Flows ist nicht mehr aktiv")
+		return bundle.Access{}, fmt.Errorf("flow owner is no longer active")
 	}
 	if !permissions.Has(access, permissions.Automations) {
-		return bundle.Access{}, fmt.Errorf("Besitzer des Flows hat das Recht „KI-Automationen“ nicht mehr")
+		return bundle.Access{}, fmt.Errorf("flow owner no longer has the AI automations permission")
 	}
 	return access.ForSitePermission(permissions.Automations, permissions.Manage), nil
 }
@@ -457,11 +466,7 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
 	}
-	var raw []byte
-	if r.Body != nil {
-		raw, _ = io.ReadAll(io.LimitReader(r.Body, 256*1024))
-	}
-	flows, err := b.listFlows(r.Context())
+	flows, err := b.listWebhookFlows(r.Context())
 	if err != nil {
 		http.Error(w, bundle.Translator(r)("Database unavailable."), http.StatusInternalServerError)
 		return
@@ -475,6 +480,14 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 		want := trigger.Params["webhook_token"]
 		if len(want) < automation.MinWebhookTokenLength || subtle.ConstantTimeCompare([]byte(want), []byte(token)) != 1 {
 			continue
+		}
+		if wait := b.webhooks.take(flow.ID, time.Now()); wait > 0 {
+			tooManyWebhookCalls(w, r, wait)
+			return
+		}
+		var raw []byte
+		if r.Body != nil {
+			raw, _ = io.ReadAll(io.LimitReader(r.Body, 256*1024))
 		}
 		access, err := b.flowAccess(r.Context(), flow)
 		if err != nil {
@@ -495,6 +508,20 @@ func (b *aiBundle) serveWebhook(w http.ResponseWriter, r *http.Request) {
 			"message": result.Message, "response": result.Response})
 		return
 	}
+	// Only unknown tokens count per client: a real integration may call
+	// often from one address and has its own limit per flow.
+	if limiter, ok := b.host.(bundle.RateLimitHost); ok {
+		wait, err := limiter.AllowClient(r)
+		if err != nil {
+			slog.ErrorContext(r.Context(), "webhook rate limit failed", "error", err)
+			http.Error(w, bundle.Translator(r)("Flow unavailable."), http.StatusServiceUnavailable)
+			return
+		}
+		if wait > 0 {
+			tooManyWebhookCalls(w, r, wait)
+			return
+		}
+	}
 	http.Error(w, bundle.Translator(r)("Not found."), http.StatusNotFound)
 }
 
@@ -509,7 +536,7 @@ func parseEditableParams(raw string) ([]bundle.Editable, error) {
 		Data map[string]any `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
-		return nil, fmt.Errorf("editables_json ungültig: %w", err)
+		return nil, fmt.Errorf("invalid editables_json: %w", err)
 	}
 	out := make([]bundle.Editable, 0, len(parsed))
 	for _, e := range parsed {
@@ -555,18 +582,18 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 	target := strings.TrimSpace(p["url"])
 	parsed, err := url.Parse(target)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil {
-		return nil, fmt.Errorf("URL muss mit http:// oder https:// beginnen")
+		return nil, fmt.Errorf("URL must start with http:// or https://")
 	}
 	method := strings.ToUpper(textutil.FirstNonEmpty(p["method"], http.MethodGet))
 	if !allowedHTTPMethods[method] {
-		return nil, fmt.Errorf("Methode %s nicht erlaubt", method)
+		return nil, fmt.Errorf("method %s is not allowed", method)
 	}
 	allowPrivate := p["allow_private"] == "true"
 	if allowPrivate && !access.IsAdmin() {
-		return nil, fmt.Errorf("interne Ziele dürfen nur Admins erlauben")
+		return nil, fmt.Errorf("only admins may allow internal destinations")
 	}
 	if !allowPrivate && outbound.BlockedHost(parsed.Hostname()) {
-		return nil, fmt.Errorf("Ziel %q ist nicht öffentlich", parsed.Hostname())
+		return nil, fmt.Errorf("destination %q is not public", parsed.Hostname())
 	}
 	var body io.Reader
 	if payload := p["body"]; payload != "" && method != http.MethodGet {
@@ -585,7 +612,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 		}
 		headerCount++
 		if headerCount > 30 {
-			return nil, fmt.Errorf("zu viele Header")
+			return nil, fmt.Errorf("too many headers")
 		}
 		req.Header.Set(name, strings.TrimSpace(value))
 	}
@@ -617,7 +644,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 		out["json"] = parsedBody
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return out, fmt.Errorf("HTTP-Status %d", resp.StatusCode)
+		return out, fmt.Errorf("HTTP status %d", resp.StatusCode)
 	}
 	return out, nil
 }

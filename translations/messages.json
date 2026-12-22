@@ -1,0 +1,1388 @@
+{
+ "Page is not published.": [
+  "Seite ist nicht veröffentlicht.",
+  "La page n’est pas publiée.",
+  "La pagina non è pubblicata.",
+  "La página no está publicada."
+ ],
+ "Missing editable: %s": [
+  "Fehlendes Editable: %s",
+  "Editable manquant : %s",
+  "Editable mancante: %s",
+  "Falta el editable: %s"
+ ],
+ "AI note: %s": [
+  "KI-Hinweis: %s",
+  "Remarque de l’IA : %s",
+  "Nota dell’IA: %s",
+  "Nota de la IA: %s"
+ ],
+ "Page %s: no issues found.": [
+  "Seite %s: keine Auffälligkeiten gefunden.",
+  "Page %s : aucun problème détecté.",
+  "Pagina %s: nessun problema rilevato.",
+  "Página %s: no se han encontrado problemas."
+ ],
+ "Page %s: %s": [
+  "Seite %s: %s",
+  "Page %s : %s",
+  "Pagina %s: %s",
+  "Página %s: %s"
+ ],
+ "Object %s: no translatable text fields found.": [
+  "Objekt %s: keine übersetzbaren Textfelder gefunden.",
+  "Objet %s : aucun champ de texte à traduire.",
+  "Oggetto %s: nessun campo di testo da tradurre.",
+  "Objeto %s: no hay campos de texto traducibles."
+ ],
+ "Object %s: %d text fields translated (draft, unpublished).": [
+  "Objekt %s: %d Textfelder übersetzt (Entwurf, unveröffentlicht).",
+  "Objet %s : %d champs de texte traduits (brouillon, non publié).",
+  "Oggetto %s: %d campi di testo tradotti (bozza, non pubblicata).",
+  "Objeto %s: %d campos de texto traducidos (borrador, sin publicar)."
+ ],
+ "Object %s: no text fields to check.": [
+  "Objekt %s: keine Textfelder zum Prüfen.",
+  "Objet %s : aucun champ de texte à vérifier.",
+  "Oggetto %s: nessun campo di testo da controllare.",
+  "Objeto %s: no hay campos de texto para revisar."
+ ],
+ "Object %s: %s": [
+  "Objekt %s: %s",
+  "Objet %s : %s",
+  "Oggetto %s: %s",
+  "Objeto %s: %s"
+ ],
+ "The AI reply was not a valid result. Please describe the task more precisely.": [
+  "Die KI-Antwort war kein gültiges Ergebnis. Bitte den Auftrag präziser formulieren.",
+  "La réponse de l’IA n’est pas un résultat valide. Veuillez préciser la demande.",
+  "La risposta dell’IA non è un risultato valido. Formulare la richiesta in modo più preciso.",
+  "La respuesta de la IA no es un resultado válido. Describa el encargo con más precisión."
+ ],
+ "Discarded: %s": [
+  "Verworfen: %s",
+  "Écarté : %s",
+  "Scartato: %s",
+  "Descartado: %s"
+ ],
+ "No change necessary.": [
+  "Keine Änderung nötig.",
+  "Aucune modification nécessaire.",
+  "Nessuna modifica necessaria.",
+  "No se necesita ningún cambio."
+ ],
+ "Static check: %s": [
+  "Statische Prüfung: %s",
+  "Contrôle statique : %s",
+  "Controllo statico: %s",
+  "Comprobación estática: %s"
+ ],
+ "Proposal with %d file(s) – nothing changed yet.": [
+  "Vorschlag mit %d Datei(en) – noch nichts geändert.",
+  "Proposition avec %d fichier(s) – rien n’a encore été modifié.",
+  "Proposta con %d file – nessuna modifica per ora.",
+  "Propuesta con %d archivo(s): todavía no se ha cambiado nada."
+ ],
+ "The security check blocked the proposal; it cannot be applied.": [
+  "Die Sicherheitsprüfung hat den Vorschlag gesperrt; er kann nicht übernommen werden.",
+  "Le contrôle de sécurité a bloqué la proposition ; elle ne peut pas être appliquée.",
+  "Il controllo di sicurezza ha bloccato la proposta: non può essere applicata.",
+  "La comprobación de seguridad ha bloqueado la propuesta; no se puede aplicar."
+ ],
+ "Proposal discarded.": [
+  "Vorschlag verworfen.",
+  "Proposition rejetée.",
+  "Proposta scartata.",
+  "Propuesta descartada."
+ ],
+ "Undone: the previous state has been restored.": [
+  "Rückgängig gemacht: der vorherige Stand ist wiederhergestellt.",
+  "Annulé : l’état précédent est rétabli.",
+  "Annullato: lo stato precedente è stato ripristinato.",
+  "Deshecho: se ha restaurado el estado anterior."
+ ],
+ "Applied: %d file(s) changed, templates and bricks reloaded.": [
+  "Übernommen: %d Datei(en) geändert, Templates und Bricks neu geladen.",
+  "Appliqué : %d fichier(s) modifié(s), modèles et bricks rechargés.",
+  "Applicato: %d file modificati, template e brick ricaricati.",
+  "Aplicado: %d archivo(s) modificados, plantillas y bricks recargados."
+ ],
+ "%d download-only file(s) (controller/frontend) were not written.": [
+  "%d Datei(en) nur zum Herunterladen (Controller/Frontend) wurden nicht geschrieben.",
+  "%d fichier(s) à télécharger uniquement (contrôleur/frontend) n’ont pas été écrits.",
+  "%d file solo da scaricare (controller/frontend) non sono stati scritti.",
+  "%d archivo(s) solo para descargar (controlador/frontend) no se han escrito."
+ ],
+ "This block shows no credit. Please name it on the page: %s.": [
+  "Dieser Block zeigt keinen Urhebernachweis. Bitte auf der Seite nennen: %s.",
+  "Ce bloc n’affiche pas de crédit. Veuillez l’indiquer sur la page : %s.",
+  "Questo blocco non mostra i crediti. Indicarli nella pagina: %s.",
+  "Este bloque no muestra la autoría. Indíquela en la página: %s."
+ ],
+ "License unknown, please check the usage rights": [
+  "Lizenz unbekannt, bitte die Nutzungsrechte prüfen",
+  "Licence inconnue, veuillez vérifier les droits d’utilisation",
+  "Licenza sconosciuta, verificare i diritti d’uso",
+  "Licencia desconocida, compruebe los derechos de uso"
+ ],
+ "Source: %s (rights not checked)": [
+  "Quelle: %s (Rechte ungeprüft)",
+  "Source : %s (droits non vérifiés)",
+  "Fonte: %s (diritti non verificati)",
+  "Fuente: %s (derechos sin comprobar)"
+ ],
+ "Preview discarded.": [
+  "Vorschau verworfen.",
+  "Aperçu supprimé.",
+  "Anteprima scartata.",
+  "Vista previa descartada."
+ ],
+ "Preview from %s (%d × %d px). Apply saves it as a new version.": [
+  "Vorschau von %s (%d × %d px). Übernehmen speichert sie als neue Version.",
+  "Aperçu de %s (%d × %d px). « Appliquer » l’enregistre comme nouvelle version.",
+  "Anteprima di %s (%d × %d px). «Applica» la salva come nuova versione.",
+  "Vista previa de %s (%d × %d px). «Aplicar» la guarda como versión nueva."
+ ],
+ "AI edit saved as a new version of %s.": [
+  "KI-Bearbeitung als neue Version von %s gespeichert.",
+  "Retouche IA enregistrée comme nouvelle version de %s.",
+  "Modifica IA salvata come nuova versione di %s.",
+  "Edición con IA guardada como versión nueva de %s."
+ ],
+ "Area %s unchanged.": [
+  "Bereich %s unverändert.",
+  "Zone %s inchangée.",
+  "Area %s invariata.",
+  "Área %s sin cambios."
+ ],
+ "Existing blocks stay: blocks are only deleted if the task explicitly asks for it.": [
+  "Bestehende Blöcke bleiben: Gelöscht wird nur, wenn der Auftrag es ausdrücklich verlangt.",
+  "Les blocs existants sont conservés : un bloc n’est supprimé que si la demande l’exige expressément.",
+  "I blocchi esistenti restano: si elimina solo se la richiesta lo chiede espressamente.",
+  "Los bloques existentes se conservan: solo se eliminan si el encargo lo pide expresamente."
+ ],
+ "Area %s: %s.": [
+  "Bereich %s: %s.",
+  "Zone %s : %s.",
+  "Area %s: %s.",
+  "Área %s: %s."
+ ],
+ "unchanged": [
+  "unverändert",
+  "inchangé",
+  "invariato",
+  "sin cambios"
+ ],
+ "%d unsafe or invalid values were discarded.": [
+  "%d unsichere oder ungültige Werte wurden verworfen.",
+  "%d valeurs non sûres ou non valides ont été écartées.",
+  "%d valori non sicuri o non validi sono stati scartati.",
+  "Se han descartado %d valores no seguros o no válidos."
+ ],
+ "Document %d does not belong to this page.": [
+  "Dokument %d gehört nicht zu dieser Seite.",
+  "Le document %d n’appartient pas à cette page.",
+  "Il documento %d non appartiene a questa pagina.",
+  "El documento %d no pertenece a esta página."
+ ],
+ "%s: at most %d characters.": [
+  "%s: höchstens %d Zeichen.",
+  "%s : %d caractères au maximum.",
+  "%s: al massimo %d caratteri.",
+  "%s: %d caracteres como máximo."
+ ],
+ "Nothing saved.": [
+  "Nichts gespeichert.",
+  "Rien n’a été enregistré.",
+  "Nessun salvataggio.",
+  "No se ha guardado nada."
+ ],
+ "Saved for {languages}.": [
+  "Gespeichert für {languages}.",
+  "Enregistré pour {languages}.",
+  "Salvato per {languages}.",
+  "Guardado para {languages}."
+ ],
+ "Saved as a draft – publish it in the page editor.": [
+  "Als Entwurf gespeichert – im Seiteneditor veröffentlichen.",
+  "Enregistré comme brouillon – à publier dans l’éditeur de page.",
+  "Salvato come bozza: pubblicare nell’editor della pagina.",
+  "Guardado como borrador: publíquelo en el editor de páginas."
+ ],
+ "Provider not found.": [
+  "Anbieter nicht gefunden.",
+  "Fournisseur introuvable.",
+  "Fornitore non trovato.",
+  "Proveedor no encontrado."
+ ],
+ "{feature} per {period}": [
+  "{feature} pro {period}",
+  "{feature} par {period}",
+  "{feature} per {period}",
+  "{feature} por {period}"
+ ],
+ "Limits saved.": [
+  "Limits gespeichert.",
+  "Limites enregistrées.",
+  "Limiti salvati.",
+  "Límites guardados."
+ ],
+ "Code lock active: only admins can let the AI write code.": [
+  "Code-Sperre aktiv: nur Admins lassen die KI Code schreiben.",
+  "Verrou du code actif : seuls les administrateurs font écrire du code à l’IA.",
+  "Blocco del codice attivo: solo gli amministratori fanno scrivere codice all’IA.",
+  "Bloqueo de código activo: solo los administradores pueden hacer que la IA escriba código."
+ ],
+ "Code lock off: everyone with the permission “Write code with AI” is allowed.": [
+  "Code-Sperre aus: alle mit dem Recht „Code mit KI schreiben“ dürfen.",
+  "Verrou du code désactivé : toute personne disposant du droit « Écrire du code avec l’IA » y est autorisée.",
+  "Blocco del codice disattivato: è consentito a chi ha il permesso «Scrivere codice con l’IA».",
+  "Bloqueo de código desactivado: está permitido a quien tenga el permiso «Escribir código con IA»."
+ ],
+ "Confirmation not possible: {reason}": [
+  "Rückfrage nicht möglich: {reason}",
+  "Confirmation impossible : {reason}",
+  "Conferma non possibile: {reason}",
+  "No se puede confirmar: {reason}"
+ ],
+ "Studio does not respond.": [
+  "Studio antwortet nicht.",
+  "Le studio ne répond pas.",
+  "Lo studio non risponde.",
+  "El estudio no responde."
+ ],
+ "Please enter keywords.": [
+  "Bitte Stichwörter eingeben.",
+  "Veuillez saisir des mots-clés.",
+  "Inserire le parole chiave.",
+  "Introduzca palabras clave."
+ ],
+ "Generating…": [
+  "Generiere…",
+  "Génération…",
+  "Generazione…",
+  "Generando…"
+ ],
+ "Generation finished.": [
+  "Generierung abgeschlossen.",
+  "Génération terminée.",
+  "Generazione completata.",
+  "Generación terminada."
+ ],
+ "Please enter a document key.": [
+  "Bitte einen Dokumentschlüssel eingeben.",
+  "Veuillez saisir une clé de document.",
+  "Inserire una chiave del documento.",
+  "Introduzca una clave de documento."
+ ],
+ "Document created.": [
+  "Dokument erfolgreich erstellt.",
+  "Document créé.",
+  "Documento creato.",
+  "Documento creado."
+ ],
+ "Creation failed: {reason}": [
+  "Fehler beim Erstellen: {reason}",
+  "Échec de la création : {reason}",
+  "Creazione non riuscita: {reason}",
+  "Error al crear: {reason}"
+ ],
+ "Folder not found: {name}": [
+  "Ordner nicht gefunden: {name}",
+  "Dossier introuvable : {name}",
+  "Cartella non trovata: {name}",
+  "Carpeta no encontrada: {name}"
+ ],
+ "Loading languages failed: {reason}": [
+  "Fehler beim Laden der Sprachen: {reason}",
+  "Échec du chargement des langues : {reason}",
+  "Caricamento delle lingue non riuscito: {reason}",
+  "Error al cargar los idiomas: {reason}"
+ ],
+ "Loading documents failed: {reason}": [
+  "Fehler beim Laden der Dokumente: {reason}",
+  "Échec du chargement des documents : {reason}",
+  "Caricamento dei documenti non riuscito: {reason}",
+  "Error al cargar los documentos: {reason}"
+ ],
+ "Loading status…": [
+  "Lade Status…",
+  "Chargement de l’état…",
+  "Caricamento dello stato…",
+  "Cargando estado…"
+ ],
+ "outdated": [
+  "veraltet",
+  "obsolète",
+  "obsoleto",
+  "desactualizado"
+ ],
+ "incomplete": [
+  "unvollständig",
+  "incomplet",
+  "incompleto",
+  "incompleto"
+ ],
+ "up to date": [
+  "aktuell",
+  "à jour",
+  "aggiornato",
+  "actualizado"
+ ],
+ "{groups} groups, {missing} missing languages, {outdated} outdated.": [
+  "{groups} Gruppen, {missing} fehlende Sprachen, {outdated} veraltet.",
+  "{groups} groupes, {missing} langues manquantes, {outdated} obsolètes.",
+  "{groups} gruppi, {missing} lingue mancanti, {outdated} obsoleti.",
+  "{groups} grupos, {missing} idiomas que faltan, {outdated} desactualizados."
+ ],
+ "Error: {reason}": [
+  "Fehler: {reason}",
+  "Erreur : {reason}",
+  "Errore: {reason}",
+  "Error: {reason}"
+ ],
+ "Please select a source document.": [
+  "Bitte ein Quelldokument auswählen.",
+  "Veuillez choisir un document source.",
+  "Selezionare un documento di origine.",
+  "Seleccione un documento de origen."
+ ],
+ "Please select a target language.": [
+  "Bitte eine Zielsprache auswählen.",
+  "Veuillez choisir une langue cible.",
+  "Selezionare una lingua di destinazione.",
+  "Seleccione un idioma de destino."
+ ],
+ "Creating translation…": [
+  "Erstelle Übersetzung…",
+  "Création de la traduction…",
+  "Creazione della traduzione…",
+  "Creando la traducción…"
+ ],
+ "Translation created: {path}": [
+  "Übersetzung erstellt: {path}",
+  "Traduction créée : {path}",
+  "Traduzione creata: {path}",
+  "Traducción creada: {path}"
+ ],
+ "Translation created.": [
+  "Übersetzung erfolgreich erstellt.",
+  "Traduction créée.",
+  "Traduzione creata.",
+  "Traducción creada."
+ ],
+ "Translation failed: {reason}": [
+  "Fehler bei der Übersetzung: {reason}",
+  "Échec de la traduction : {reason}",
+  "Traduzione non riuscita: {reason}",
+  "Error en la traducción: {reason}"
+ ],
+ "Warning": [
+  "Warnung",
+  "Avertissement",
+  "Avviso",
+  "Advertencia"
+ ],
+ "Hint": [
+  "Hinweis",
+  "Remarque",
+  "Nota",
+  "Nota"
+ ],
+ "SEO description": [
+  "SEO-Beschreibung",
+  "Description SEO",
+  "Descrizione SEO",
+  "Descripción SEO"
+ ],
+ "Alt text": [
+  "Alt-Text",
+  "Texte alternatif",
+  "Testo alternativo",
+  "Texto alternativo"
+ ],
+ "No findings in this view.": [
+  "Keine Befunde in dieser Ansicht.",
+  "Aucun résultat dans cette vue.",
+  "Nessun rilievo in questa vista.",
+  "No hay resultados en esta vista."
+ ],
+ "Open the page in the studio": [
+  "Seite im Studio öffnen",
+  "Ouvrir la page dans le studio",
+  "Apri la pagina nello studio",
+  "Abrir la página en el estudio"
+ ],
+ "Open": [
+  "Öffnen",
+  "Ouvrir",
+  "Apri",
+  "Abrir"
+ ],
+ "Fill in {field} in all languages": [
+  "{field} in allen Sprachen ergänzen",
+  "Compléter {field} dans toutes les langues",
+  "Completa {field} in tutte le lingue",
+  "Completar {field} en todos los idiomas"
+ ],
+ "Checking…": [
+  "Prüfung läuft…",
+  "Vérification en cours…",
+  "Controllo in corso…",
+  "Comprobando…"
+ ],
+ "{pages} pages checked, {findings} findings, {fixable} of them can be filled in directly.": [
+  "{pages} Seiten geprüft, {findings} Befunde, davon {fixable} direkt ergänzbar.",
+  "{pages} pages vérifiées, {findings} résultats, dont {fixable} à compléter directement.",
+  "{pages} pagine controllate, {findings} rilievi, di cui {fixable} completabili direttamente.",
+  "{pages} páginas revisadas, {findings} resultados, de ellos {fixable} se pueden completar directamente."
+ ],
+ "Done.": [
+  "Fertig.",
+  "Terminé.",
+  "Fatto.",
+  "Listo."
+ ],
+ "Fill in {field}": [
+  "{field} ergänzen",
+  "Compléter {field}",
+  "Completa {field}",
+  "Completar {field}"
+ ],
+ "For all language versions of {path}.": [
+  "Für alle Sprachversionen von {path}.",
+  "Pour toutes les versions linguistiques de {path}.",
+  "Per tutte le versioni linguistiche di {path}.",
+  "Para todas las versiones de idioma de {path}."
+ ],
+ "SEO fields apply immediately, also on published pages.": [
+  "SEO-Felder gelten sofort, auch auf veröffentlichten Seiten.",
+  "Les champs SEO s’appliquent immédiatement, même sur les pages publiées.",
+  "I campi SEO valgono subito, anche sulle pagine pubblicate.",
+  "Los campos SEO se aplican de inmediato, también en páginas publicadas."
+ ],
+ "Loading language versions…": [
+  "Lade Sprachversionen…",
+  "Chargement des versions linguistiques…",
+  "Caricamento delle versioni linguistiche…",
+  "Cargando versiones de idioma…"
+ ],
+ "{count} / {max} characters": [
+  "{count} / {max} Zeichen",
+  "{count} / {max} caractères",
+  "{count} / {max} caratteri",
+  "{count} / {max} caracteres"
+ ],
+ "This language version does not have this field.": [
+  "Diese Sprachversion hat dieses Feld nicht.",
+  "Cette version linguistique n’a pas ce champ.",
+  "Questa versione linguistica non ha questo campo.",
+  "Esta versión de idioma no tiene este campo."
+ ],
+ "No other language versions are linked. More languages appear here once the pages are linked as translations.": [
+  "Keine weiteren Sprachversionen verknüpft. Weitere Sprachen erscheinen hier, sobald die Seiten als Übersetzungen verknüpft sind.",
+  "Aucune autre version linguistique n’est liée. D’autres langues apparaissent ici dès que les pages sont liées comme traductions.",
+  "Nessun’altra versione linguistica collegata. Altre lingue compaiono qui quando le pagine sono collegate come traduzioni.",
+  "No hay otras versiones de idioma vinculadas. Aparecerán aquí cuando las páginas se vinculen como traducciones."
+ ],
+ "This needs the permission “Write content with AI”.": [
+  "Dafür fehlt das Recht „Inhalte mit KI schreiben“.",
+  "Le droit « Rédiger du contenu avec l’IA » est nécessaire.",
+  "Serve il permesso «Scrivere contenuti con l’IA».",
+  "Se necesita el permiso «Escribir contenido con IA»."
+ ],
+ "The AI is writing suggestions…": [
+  "KI schreibt Vorschläge…",
+  "L’IA rédige des propositions…",
+  "L’IA sta scrivendo proposte…",
+  "La IA está redactando propuestas…"
+ ],
+ "{count} suggestions inserted – check and save.": [
+  "{count} Vorschläge eingesetzt – prüfen und speichern.",
+  "{count} propositions insérées – vérifiez et enregistrez.",
+  "{count} proposte inserite: controllare e salvare.",
+  "{count} propuestas insertadas: revise y guarde."
+ ],
+ "Not possible: {reason}": [
+  "Nicht möglich: {reason}",
+  "Impossible : {reason}",
+  "Non possibile: {reason}",
+  "No ha sido posible: {reason}"
+ ],
+ "No changes.": [
+  "Keine Änderungen.",
+  "Aucune modification.",
+  "Nessuna modifica.",
+  "Sin cambios."
+ ],
+ "OpenAI-compatible": [
+  "OpenAI-kompatibel",
+  "Compatible OpenAI",
+  "Compatibile con OpenAI",
+  "Compatible con OpenAI"
+ ],
+ "Ollama/local": [
+  "Ollama/lokal",
+  "Ollama/local",
+  "Ollama/locale",
+  "Ollama/local"
+ ],
+ "Project file ignored: {reason}": [
+  "Projektdatei ignoriert: {reason}",
+  "Fichier de projet ignoré : {reason}",
+  "File di progetto ignorato: {reason}",
+  "Archivo del proyecto ignorado: {reason}"
+ ],
+ "Providers from {path} are changed in the file, not here.": [
+  "Anbieter aus {path} werden in der Datei geändert, nicht hier.",
+  "Les fournisseurs de {path} se modifient dans le fichier, pas ici.",
+  "I fornitori di {path} si modificano nel file, non qui.",
+  "Los proveedores de {path} se cambian en el archivo, no aquí."
+ ],
+ "For developers: providers can also be shipped with the project in {path}.": [
+  "Für Entwickler: Anbieter lassen sich auch in {path} mit dem Projekt ausliefern.",
+  "Pour les développeurs : les fournisseurs peuvent aussi être livrés avec le projet dans {path}.",
+  "Per gli sviluppatori: i fornitori possono anche essere distribuiti con il progetto in {path}.",
+  "Para desarrolladores: los proveedores también se pueden entregar con el proyecto en {path}."
+ ],
+ "local": [
+  "lokal",
+  "local",
+  "locale",
+  "local"
+ ],
+ "No provider yet. Choose a template with “Add provider”.": [
+  "Noch kein Anbieter. Mit „Anbieter hinzufügen“ eine Vorlage wählen.",
+  "Aucun fournisseur. Choisissez un modèle avec « Ajouter un fournisseur ».",
+  "Ancora nessun fornitore. Scegliere un modello con «Aggiungi fornitore».",
+  "Todavía no hay proveedores. Elija una plantilla con «Añadir proveedor»."
+ ],
+ "from the project file": [
+  "aus der Projektdatei",
+  "depuis le fichier de projet",
+  "dal file di progetto",
+  "del archivo del proyecto"
+ ],
+ "Not active: {reason}": [
+  "Nicht aktiv: {reason}",
+  "Inactif : {reason}",
+  "Non attivo: {reason}",
+  "No activo: {reason}"
+ ],
+ "all (fallback)": [
+  "alle (Rückfall)",
+  "toutes (solution de repli)",
+  "tutte (di riserva)",
+  "todas (reserva)"
+ ],
+ "off": [
+  "aus",
+  "désactivé",
+  "disattivato",
+  "desactivado"
+ ],
+ "active": [
+  "aktiv",
+  "actif",
+  "attivo",
+  "activo"
+ ],
+ "Key set": [
+  "Key gesetzt",
+  "Clé enregistrée",
+  "Chiave impostata",
+  "Clave guardada"
+ ],
+ "No key": [
+  "ohne Key",
+  "sans clé",
+  "senza chiave",
+  "sin clave"
+ ],
+ "Test": [
+  "Testen",
+  "Tester",
+  "Prova",
+  "Probar"
+ ],
+ "Edit": [
+  "Bearbeiten",
+  "Modifier",
+  "Modifica",
+  "Editar"
+ ],
+ "Edit provider": [
+  "Anbieter bearbeiten",
+  "Modifier le fournisseur",
+  "Modifica fornitore",
+  "Editar proveedor"
+ ],
+ "Key ({hint})": [
+  "Key ({hint})",
+  "Clé ({hint})",
+  "Chiave ({hint})",
+  "Clave ({hint})"
+ ],
+ "usually not needed": [
+  "meist nicht nötig",
+  "généralement inutile",
+  "di solito non necessaria",
+  "normalmente no es necesaria"
+ ],
+ "Provider saved.": [
+  "Anbieter gespeichert.",
+  "Fournisseur enregistré.",
+  "Fornitore salvato.",
+  "Proveedor guardado."
+ ],
+ "Testing connection…": [
+  "Teste Verbindung…",
+  "Test de la connexion…",
+  "Prova della connessione…",
+  "Probando la conexión…"
+ ],
+ "Loading models…": [
+  "Lade Modelle…",
+  "Chargement des modèles…",
+  "Caricamento dei modelli…",
+  "Cargando modelos…"
+ ],
+ "Not available: {reason}": [
+  "Nicht abrufbar: {reason}",
+  "Indisponible : {reason}",
+  "Non disponibile: {reason}",
+  "No disponible: {reason}"
+ ],
+ "{count} models found – choose one in the field or type.": [
+  "{count} Modelle gefunden – im Feld auswählen oder tippen.",
+  "{count} modèles trouvés – choisissez dans le champ ou saisissez.",
+  "{count} modelli trovati: scegliere nel campo o digitare.",
+  "{count} modelos encontrados: elija en el campo o escriba."
+ ],
+ "testing…": [
+  "teste…",
+  "test…",
+  "prova…",
+  "probando…"
+ ],
+ "Remove provider “{name}”? The stored key is deleted.": [
+  "Anbieter „{name}“ entfernen? Der gespeicherte Key wird gelöscht.",
+  "Retirer le fournisseur « {name} » ? La clé enregistrée sera supprimée.",
+  "Rimuovere il fornitore «{name}»? La chiave salvata viene eliminata.",
+  "¿Quitar el proveedor «{name}»? La clave guardada se eliminará."
+ ],
+ "Remove provider": [
+  "Anbieter entfernen",
+  "Retirer le fournisseur",
+  "Rimuovi fornitore",
+  "Quitar proveedor"
+ ],
+ "Remove": [
+  "Entfernen",
+  "Retirer",
+  "Rimuovi",
+  "Quitar"
+ ],
+ "Provider removed.": [
+  "Anbieter entfernt.",
+  "Fournisseur retiré.",
+  "Fornitore rimosso.",
+  "Proveedor eliminado."
+ ],
+ "This hour": [
+  "Diese Stunde",
+  "Cette heure",
+  "Quest’ora",
+  "Esta hora"
+ ],
+ "Today": [
+  "Heute",
+  "Aujourd’hui",
+  "Oggi",
+  "Hoy"
+ ],
+ "This week": [
+  "Diese Woche",
+  "Cette semaine",
+  "Questa settimana",
+  "Esta semana"
+ ],
+ "This month": [
+  "Dieser Monat",
+  "Ce mois-ci",
+  "Questo mese",
+  "Este mes"
+ ],
+ "{count} tokens": [
+  "{count} Tokens",
+  "{count} tokens",
+  "{count} token",
+  "{count} tokens"
+ ],
+ "{requests} requests · {images} images": [
+  "{requests} Anfragen · {images} Bilder",
+  "{requests} requêtes · {images} images",
+  "{requests} richieste · {images} immagini",
+  "{requests} solicitudes · {images} imágenes"
+ ],
+ "As an admin you have no limits.": [
+  "Als Admin gelten für dich keine Limits.",
+  "En tant qu’administrateur, vous n’avez aucune limite.",
+  "Come amministratore non hai limiti.",
+  "Como administrador no tiene límites."
+ ],
+ "No limits apply to you.": [
+  "Für dich gelten keine Limits.",
+  "Aucune limite ne s’applique à vous.",
+  "Non ci sono limiti per te.",
+  "No se le aplica ningún límite."
+ ],
+ "Limit": [
+  "Limit",
+  "Limite",
+  "Limite",
+  "Límite"
+ ],
+ "Resets": [
+  "Zurückgesetzt",
+  "Réinitialisation",
+  "Azzeramento",
+  "Se restablece"
+ ],
+ "No usage this month yet.": [
+  "Diesen Monat noch kein Verbrauch.",
+  "Aucune consommation ce mois-ci.",
+  "Nessun consumo questo mese.",
+  "Aún no hay consumo este mes."
+ ],
+ "All": [
+  "Alle",
+  "Tous",
+  "Tutti",
+  "Todos"
+ ],
+ "Role": [
+  "Rolle",
+  "Rôle",
+  "Ruolo",
+  "Rol"
+ ],
+ "Person": [
+  "Person",
+  "Personne",
+  "Persona",
+  "Persona"
+ ],
+ "— choose —": [
+  "— wählen —",
+  "— choisir —",
+  "— scegliere —",
+  "— elegir —"
+ ],
+ "All functions": [
+  "Alle Funktionen",
+  "Toutes les fonctions",
+  "Tutte le funzioni",
+  "Todas las funciones"
+ ],
+ "per {period}": [
+  "pro {period}",
+  "par {period}",
+  "per {period}",
+  "por {period}"
+ ],
+ "Usage not available: {reason}": [
+  "Verbrauch nicht verfügbar: {reason}",
+  "Consommation indisponible : {reason}",
+  "Consumo non disponibile: {reason}",
+  "Consumo no disponible: {reason}"
+ ],
+ "Saved.": [
+  "Gespeichert.",
+  "Enregistré.",
+  "Salvato.",
+  "Guardado."
+ ],
+ "Check the website for errors: dead internal links, missing SEO titles and descriptions, missing alt texts, empty text editables, missing language versions and unpublished targets. Each finding opens the page; missing content can be added directly to all language versions, by yourself or with AI.": [
+  "Website auf Fehler prüfen: tote interne Links, fehlende SEO-Titel und -Beschreibungen, fehlende Alt-Texte, leere Text-Editables, fehlende Sprachversionen und nicht veröffentlichte Ziele. Jeder Befund öffnet die Seite; fehlende Inhalte lassen sich direkt für alle Sprachversionen ergänzen, selbst oder mit KI.",
+  "Vérifiez le site : liens internes morts, titres et descriptions SEO manquants, textes alternatifs manquants, editables de texte vides, versions linguistiques manquantes et cibles non publiées. Chaque résultat ouvre la page ; les contenus manquants peuvent être ajoutés directement dans toutes les versions linguistiques, vous-même ou avec l’IA.",
+  "Controllare il sito: link interni interrotti, titoli e descrizioni SEO mancanti, testi alternativi mancanti, editable di testo vuoti, versioni linguistiche mancanti e destinazioni non pubblicate. Ogni rilievo apre la pagina; i contenuti mancanti si possono aggiungere subito a tutte le versioni linguistiche, a mano o con l’IA.",
+  "Revise el sitio web: enlaces internos rotos, títulos y descripciones SEO que faltan, textos alternativos que faltan, editables de texto vacíos, versiones de idioma que faltan y destinos no publicados. Cada resultado abre la página; el contenido que falta se puede añadir directamente en todas las versiones de idioma, a mano o con IA."
+ ],
+ "Only fillable": [
+  "nur ergänzbare",
+  "Seulement à compléter",
+  "Solo completabili",
+  "Solo completables"
+ ],
+ "Only errors": [
+  "nur Fehler",
+  "Seulement les erreurs",
+  "Solo errori",
+  "Solo errores"
+ ],
+ "Suggest with AI": [
+  "Mit KI vorschlagen",
+  "Proposer avec l’IA",
+  "Proponi con l’IA",
+  "Sugerir con IA"
+ ],
+ "Page building with AI": [
+  "Seitenbau mit KI",
+  "Création de pages avec l’IA",
+  "Creazione di pagine con l’IA",
+  "Creación de páginas con IA"
+ ],
+ "Document key": [
+  "Dokumentschlüssel",
+  "Clé du document",
+  "Chiave del documento",
+  "Clave del documento"
+ ],
+ "Apply": [
+  "Übernehmen",
+  "Appliquer",
+  "Applica",
+  "Aplicar"
+ ],
+ "Generate again": [
+  "Neu generieren",
+  "Générer à nouveau",
+  "Genera di nuovo",
+  "Generar de nuevo"
+ ],
+ "WYSIWYG AI:": [
+  "WYSIWYG-KI:",
+  "IA WYSIWYG :",
+  "IA WYSIWYG:",
+  "IA WYSIWYG:"
+ ],
+ "An AI provider is configured (": [
+  "Ein KI-Anbieter ist konfiguriert (",
+  "Un fournisseur d’IA est configuré (",
+  "È configurato un fornitore di IA (",
+  "Hay un proveedor de IA configurado ("
+ ],
+ "If the URL ends with a version (e.g.": [
+  "Endet die URL auf eine Version (z. B.",
+  "Si l’URL se termine par une version (p. ex.",
+  "Se l’URL termina con una versione (ad es.",
+  "Si la URL termina en una versión (p. ej."
+ ],
+ "),": [
+  "), wird",
+  "), on ajoute",
+  "), viene aggiunto",
+  "), se añade"
+ ],
+ "is appended, otherwise": [
+  "angehängt, sonst",
+  "; sinon",
+  "; altrimenti",
+  "; si no,"
+ ],
+ "No selection = used for all text tasks (fallback). Images are only edited by providers with the task “Image”.": [
+  "Keine Auswahl = springt für alle Text-Aufgaben ein (Rückfall). Bilder bearbeiten nur Anbieter mit der Aufgabe „Bild“.",
+  "Aucune sélection = utilisé pour toutes les tâches de texte (repli). Seuls les fournisseurs avec la tâche « Image » modifient des images.",
+  "Nessuna selezione = usato per tutti i compiti di testo (riserva). Le immagini sono modificate solo dai fornitori con il compito «Immagine».",
+  "Sin selección = se usa para todas las tareas de texto (reserva). Solo los proveedores con la tarea «Imagen» editan imágenes."
+ ],
+ "Off (faster)": [
+  "aus (schneller)",
+  "Désactivée (plus rapide)",
+  "Disattivato (più veloce)",
+  "Desactivado (más rápido)"
+ ],
+ "On": [
+  "an",
+  "Activée",
+  "Attivato",
+  "Activado"
+ ],
+ "Limits requests, tokens and images per hour, day, week or month, for everyone, one role or one person, for all AI functions or only one. Per function and period: person before role before “All”. With several roles the most generous value counts. 0 means unlimited; a row with only zeros removes the limit for that person or role. Admins are exempt.": [
+  "Begrenzt Anfragen, Tokens und Bilder pro Stunde, Tag, Woche oder Monat, für alle, eine Rolle oder eine Person, für alle KI-Funktionen oder nur eine. Pro Funktion und Zeitraum gilt: Person vor Rolle vor „Alle“. Bei mehreren Rollen zählt der großzügigste Wert. 0 bedeutet unbegrenzt; eine Zeile mit lauter 0 hebt für diese Person oder Rolle das Limit auf. Admins sind ausgenommen.",
+  "Limite les requêtes, les tokens et les images par heure, jour, semaine ou mois, pour tous, un rôle ou une personne, pour toutes les fonctions d’IA ou une seule. Par fonction et période : la personne prime sur le rôle, le rôle sur « Tous ». Avec plusieurs rôles, la valeur la plus généreuse compte. 0 signifie illimité ; une ligne ne contenant que des 0 supprime la limite pour cette personne ou ce rôle. Les administrateurs sont exemptés.",
+  "Limita richieste, token e immagini per ora, giorno, settimana o mese, per tutti, un ruolo o una persona, per tutte le funzioni di IA o una sola. Per funzione e periodo: la persona prevale sul ruolo, il ruolo su «Tutti». Con più ruoli vale il valore più generoso. 0 significa illimitato; una riga con soli 0 rimuove il limite per quella persona o quel ruolo. Gli amministratori sono esclusi.",
+  "Limita solicitudes, tokens e imágenes por hora, día, semana o mes, para todos, un rol o una persona, para todas las funciones de IA o solo una. Por función y periodo: la persona prevalece sobre el rol y el rol sobre «Todos». Con varios roles cuenta el valor más generoso. 0 significa ilimitado; una fila solo con ceros elimina el límite para esa persona o rol. Los administradores quedan exentos."
+ ],
+ "Max. requests": [
+  "Max. Anfragen",
+  "Requêtes max.",
+  "Richieste max.",
+  "Máx. solicitudes"
+ ],
+ "Add limit": [
+  "Limit hinzufügen",
+  "Ajouter une limite",
+  "Aggiungi limite",
+  "Añadir límite"
+ ],
+ "On (default): the permission “Write code with AI” only works together with admin rights. Off: everyone with this permission (and “Edit theme files”) may use it. Writing content is not affected.": [
+  "Aktiv (Standard): Das Recht „Code mit KI schreiben“ wirkt nur zusammen mit Admin-Rechten. Aus: alle mit diesem Recht (und dem Recht „Theme-Dateien bearbeiten“) dürfen. Inhalte schreiben bleibt davon unberührt.",
+  "Actif (par défaut) : le droit « Écrire du code avec l’IA » ne s’applique qu’avec les droits d’administrateur. Désactivé : toute personne disposant de ce droit (et de « Modifier les fichiers du thème ») peut l’utiliser. La rédaction de contenu n’est pas concernée.",
+  "Attivo (predefinito): il permesso «Scrivere codice con l’IA» vale solo insieme ai diritti di amministratore. Disattivato: può usarlo chi ha questo permesso (e «Modificare i file del tema»). La scrittura dei contenuti non è interessata.",
+  "Activo (predeterminado): el permiso «Escribir código con IA» solo funciona junto con derechos de administrador. Desactivado: puede usarlo quien tenga este permiso (y «Editar archivos del tema»). La redacción de contenidos no se ve afectada."
+ ],
+ "A limit for everyone has no person or role": [
+  "Limit für alle hat keine Person oder Rolle",
+  "Une limite pour tous n’a ni personne ni rôle",
+  "Un limite per tutti non ha persona né ruolo",
+  "Un límite para todos no lleva persona ni rol"
+ ],
+ "A limit needs a person or role": [
+  "Limit braucht eine Person oder Rolle",
+  "Une limite nécessite une personne ou un rôle",
+  "Un limite richiede una persona o un ruolo",
+  "Un límite necesita una persona o un rol"
+ ],
+ "Limits must not be negative": [
+  "Limits dürfen nicht negativ sein",
+  "Les limites ne peuvent pas être négatives",
+  "I limiti non possono essere negativi",
+  "Los límites no pueden ser negativos"
+ ],
+ "A limit for everyone without a value has no effect": [
+  "Limit für alle ohne Wert ist wirkungslos",
+  "Une limite pour tous sans valeur est sans effet",
+  "Un limite per tutti senza valore non ha effetto",
+  "Un límite para todos sin valor no tiene efecto"
+ ],
+ "Invalid scope %q": [
+  "Ungültiger Geltungsbereich %q",
+  "Portée non valide %q",
+  "Ambito non valido %q",
+  "Ámbito no válido %q"
+ ],
+ "Invalid period %q": [
+  "Ungültiger Zeitraum %q",
+  "Période non valide %q",
+  "Periodo non valido %q",
+  "Periodo no válido %q"
+ ],
+ "Unknown function %q": [
+  "Unbekannte Funktion %q",
+  "Fonction inconnue %q",
+  "Funzione sconosciuta %q",
+  "Función desconocida %q"
+ ],
+ "unsafe markup %q": [
+  "unsicheres Markup %q",
+  "balisage non sûr %q",
+  "markup non sicuro %q",
+  "marcado no seguro %q"
+ ],
+ "external resource %q": [
+  "externe Ressource %q",
+  "ressource externe %q",
+  "risorsa esterna %q",
+  "recurso externo %q"
+ ],
+ "Layout is missing %s": [
+  "Im Layout fehlt %s",
+  "Il manque %s dans la mise en page",
+  "Nel layout manca %s",
+  "Al diseño le falta %s"
+ ],
+ "forbidden JavaScript function %q": [
+  "verbotene JavaScript-Funktion %q",
+  "fonction JavaScript interdite %q",
+  "funzione JavaScript vietata %q",
+  "función de JavaScript prohibida %q"
+ ],
+ "forbidden Go access %q": [
+  "unzulässiger Go-Zugriff %q",
+  "accès Go interdit %q",
+  "accesso Go non consentito %q",
+  "acceso de Go no permitido %q"
+ ],
+ "key %q does not match the folder %q": [
+  "key %q passt nicht zum Ordner %q",
+  "la clé %q ne correspond pas au dossier %q",
+  "la chiave %q non corrisponde alla cartella %q",
+  "la clave %q no coincide con la carpeta %q"
+ ],
+ "Controller without package controllers": [
+  "Controller ohne package controllers",
+  "Contrôleur sans package controllers",
+  "Controller senza package controllers",
+  "Controlador sin package controllers"
+ ],
+ "brick.json is not valid JSON": [
+  "brick.json ist kein gültiges JSON",
+  "brick.json n’est pas un JSON valide",
+  "brick.json non è un JSON valido",
+  "brick.json no es un JSON válido"
+ ],
+ "Template is invalid: %s": [
+  "Template ist ungültig: %s",
+  "Modèle non valide : %s",
+  "Template non valido: %s",
+  "Plantilla no válida: %s"
+ ],
+ "unsafe CSS %q": [
+  "unsicheres CSS %q",
+  "CSS non sûr %q",
+  "CSS non sicuro %q",
+  "CSS no seguro %q"
+ ],
+ "unchecked HTML output %q": [
+  "ungeprüfte HTML-Ausgabe %q",
+  "sortie HTML non vérifiée %q",
+  "output HTML non verificato %q",
+  "salida HTML sin comprobar %q"
+ ],
+ "Only an administrator may apply the HTML output %q": [
+  "HTML-Ausgabe %q darf nur ein Administrator übernehmen",
+  "Seul un administrateur peut appliquer la sortie HTML %q",
+  "Solo un amministratore può applicare l’output HTML %q",
+  "Solo un administrador puede aplicar la salida HTML %q"
+ ],
+ "Only an administrator may apply JavaScript": [
+  "JavaScript darf nur ein Administrator übernehmen",
+  "Seul un administrateur peut appliquer du JavaScript",
+  "Solo un amministratore può applicare JavaScript",
+  "Solo un administrador puede aplicar JavaScript"
+ ],
+ "No linked language version for %s.": [
+  "Keine verknüpfte Sprachversion für %s.",
+  "Aucune version linguistique liée pour %s.",
+  "Nessuna versione linguistica collegata per %s.",
+  "No hay versión de idioma vinculada para %s."
+ ],
+ "No SEO title set.": [
+  "Kein SEO-Titel gesetzt.",
+  "Aucun titre SEO défini.",
+  "Nessun titolo SEO impostato.",
+  "No hay título SEO."
+ ],
+ "No SEO description set.": [
+  "Keine SEO-Beschreibung gesetzt.",
+  "Aucune description SEO définie.",
+  "Nessuna descrizione SEO impostata.",
+  "No hay descripción SEO."
+ ],
+ "Not published (draft).": [
+  "Nicht veröffentlicht (im Entwurf).",
+  "Non publié (brouillon).",
+  "Non pubblicato (bozza).",
+  "Sin publicar (borrador)."
+ ],
+ "Link target %s is not published or missing.": [
+  "Linkziel %s ist nicht veröffentlicht oder fehlt.",
+  "La cible du lien %s n’est pas publiée ou n’existe pas.",
+  "La destinazione del link %s non è pubblicata o manca.",
+  "El destino del enlace %s no está publicado o no existe."
+ ],
+ "Image editable “%s” points to the missing asset %d.": [
+  "Bild-Editable „%s“ verweist auf fehlendes Asset %d.",
+  "L’editable image « %s » renvoie à l’asset manquant %d.",
+  "L’editable immagine «%s» rimanda all’asset mancante %d.",
+  "El editable de imagen «%s» apunta al asset %d, que no existe."
+ ],
+ "Image editable “%s” has no alt text (accessibility).": [
+  "Bild-Editable „%s“ ohne Alt-Text (Barrierefreiheit).",
+  "L’editable image « %s » n’a pas de texte alternatif (accessibilité).",
+  "L’editable immagine «%s» non ha testo alternativo (accessibilità).",
+  "El editable de imagen «%s» no tiene texto alternativo (accesibilidad)."
+ ],
+ "Empty editable “%s” (type %s).": [
+  "Leeres Editable „%s“ (Typ %s).",
+  "Editable vide « %s » (type %s).",
+  "Editable vuoto «%s» (tipo %s).",
+  "Editable vacío «%s» (tipo %s)."
+ ],
+ "Several H1 headings in the editable “%s” (accessibility).": [
+  "Mehrere H1 im Editable „%s“ (Barrierefreiheit).",
+  "Plusieurs titres H1 dans l’editable « %s » (accessibilité).",
+  "Più titoli H1 nell’editable «%s» (accessibilità).",
+  "Varios encabezados H1 en el editable «%s» (accesibilidad)."
+ ],
+ "Internal link to the unpublished document %s (editable “%s”).": [
+  "Interner Link auf nicht veröffentlichtes Dokument %s (Editable „%s“).",
+  "Lien interne vers le document non publié %s (editable « %s »).",
+  "Link interno al documento non pubblicato %s (editable «%s»).",
+  "Enlace interno al documento sin publicar %s (editable «%s»)."
+ ],
+ "%s: path not allowed": [
+  "%s: Pfad nicht erlaubt",
+  "%s : chemin non autorisé",
+  "%s: percorso non consentito",
+  "%s: ruta no permitida"
+ ],
+ "%s: more than %d files": [
+  "%s: mehr als %d Dateien",
+  "%s : plus de %d fichiers",
+  "%s: più di %d file",
+  "%s: más de %d archivos"
+ ],
+ "%s: empty or too large": [
+  "%s: leer oder zu groß",
+  "%s : vide ou trop volumineux",
+  "%s: vuoto o troppo grande",
+  "%s: vacío o demasiado grande"
+ ],
+ "New page template “%s”: select it in the page settings.": [
+  "Neues Seiten-Template „%s“: in den Seiteneinstellungen wählen.",
+  "Nouveau modèle de page « %s » : à choisir dans les réglages de la page.",
+  "Nuovo template di pagina «%s»: selezionarlo nelle impostazioni della pagina.",
+  "Nueva plantilla de página «%s»: selecciónela en los ajustes de la página."
+ ],
+ "New brick “%s” is in the palette if the area allows it.": [
+  "Neuer Brick „%s“ steht in der Palette, sofern der Bereich ihn erlaubt.",
+  "Le nouveau brick « %s » figure dans la palette si la zone l’autorise.",
+  "Il nuovo brick «%s» è nella palette se l’area lo consente.",
+  "El nuevo brick «%s» está en la paleta si el área lo permite."
+ ],
+ "OpenAI API key is missing": [
+  "OpenAI API-Key fehlt",
+  "Clé API OpenAI manquante",
+  "Manca la chiave API di OpenAI",
+  "Falta la clave API de OpenAI"
+ ],
+ "replaced by the provider of the same name in the project file": [
+  "wird durch den gleichnamigen Anbieter der Projektdatei ersetzt",
+  "remplacé par le fournisseur du même nom dans le fichier de projet",
+  "sostituito dal fornitore con lo stesso nome nel file di progetto",
+  "sustituido por el proveedor del mismo nombre del archivo del proyecto"
+ ],
+ "Replace RESOURCE with the name of the Azure resource; enter the deployment name as the model.": [
+  "RESOURCE durch den Namen der Azure-Ressource ersetzen; als Modell den Deployment-Namen eintragen.",
+  "Remplacez RESOURCE par le nom de la ressource Azure ; saisissez le nom du déploiement comme modèle.",
+  "Sostituire RESOURCE con il nome della risorsa Azure; come modello inserire il nome del deployment.",
+  "Sustituya RESOURCE por el nombre del recurso de Azure; como modelo, indique el nombre del despliegue."
+ ],
+ "If TonkaGo runs in Docker, the host is usually reachable at http://host.docker.internal:11434.": [
+  "Läuft TonkaGo in Docker, ist der Host meist unter http://host.docker.internal:11434 erreichbar.",
+  "Si TonkaGo s’exécute dans Docker, l’hôte est généralement accessible à l’adresse http://host.docker.internal:11434.",
+  "Se TonkaGo è in esecuzione in Docker, l’host è di solito raggiungibile su http://host.docker.internal:11434.",
+  "Si TonkaGo se ejecuta en Docker, el host suele estar disponible en http://host.docker.internal:11434."
+ ],
+ "Adjust path, auth header, query and additional headers under “Advanced”.": [
+  "Pfad, Auth-Header, Query und Zusatz-Header unter „Erweitert“ anpassen.",
+  "Ajustez le chemin, l’en-tête d’authentification, la requête et les en-têtes supplémentaires sous « Avancé ».",
+  "Adattare percorso, header di autenticazione, query e header aggiuntivi in «Avanzate».",
+  "Ajuste la ruta, la cabecera de autenticación, la consulta y las cabeceras adicionales en «Avanzado»."
+ ],
+ "Edits images from text, with a mask for marked areas.": [
+  "Bearbeitet Bilder per Text, mit Maske für markierte Bereiche.",
+  "Modifie des images à partir de texte, avec un masque pour les zones marquées.",
+  "Modifica le immagini tramite testo, con maschera per le aree contrassegnate.",
+  "Edita imágenes a partir de texto, con máscara para las zonas marcadas."
+ ],
+ "Native Gemini API; the marked area is shown to the model in color. Google offers image models only with billing enabled (no free quota).": [
+  "Native Gemini-API; der markierte Bereich wird dem Modell farbig gezeigt. Google bietet Bildmodelle nur mit aktivierter Abrechnung an (kein Gratis-Kontingent).",
+  "API Gemini native ; la zone marquée est montrée en couleur au modèle. Google ne propose les modèles d’image qu’avec la facturation activée (pas de quota gratuit).",
+  "API Gemini nativa; l’area contrassegnata viene mostrata a colori al modello. Google offre i modelli per immagini solo con la fatturazione attiva (nessuna quota gratuita).",
+  "API nativa de Gemini; la zona marcada se muestra en color al modelo. Google solo ofrece modelos de imagen con la facturación activada (sin cuota gratuita)."
+ ],
+ "Server with OpenAI-compatible /images/edits.": [
+  "Server mit OpenAI-kompatiblem /images/edits.",
+  "Serveur avec /images/edits compatible OpenAI.",
+  "Server con /images/edits compatibile con OpenAI.",
+  "Servidor con /images/edits compatible con OpenAI."
+ ],
+ "OpenRouter (many models)": [
+  "OpenRouter (viele Modelle)",
+  "OpenRouter (nombreux modèles)",
+  "OpenRouter (molti modelli)",
+  "OpenRouter (muchos modelos)"
+ ],
+ "Ollama (local)": [
+  "Ollama (lokal)",
+  "Ollama (local)",
+  "Ollama (locale)",
+  "Ollama (local)"
+ ],
+ "LM Studio (local)": [
+  "LM Studio (lokal)",
+  "LM Studio (local)",
+  "LM Studio (locale)",
+  "LM Studio (local)"
+ ],
+ "vLLM / LocalAI / colibri (local)": [
+  "vLLM / LocalAI / colibri (lokal)",
+  "vLLM / LocalAI / colibri (local)",
+  "vLLM / LocalAI / colibri (locale)",
+  "vLLM / LocalAI / colibri (local)"
+ ],
+ "Own OpenAI-compatible server": [
+  "Eigener OpenAI-kompatibler Server",
+  "Serveur personnel compatible OpenAI",
+  "Server proprio compatibile con OpenAI",
+  "Servidor propio compatible con OpenAI"
+ ],
+ "Images: OpenAI (gpt-image-1)": [
+  "Bilder: OpenAI (gpt-image-1)",
+  "Images : OpenAI (gpt-image-1)",
+  "Immagini: OpenAI (gpt-image-1)",
+  "Imágenes: OpenAI (gpt-image-1)"
+ ],
+ "Images: Google Gemini Image": [
+  "Bilder: Google Gemini Image",
+  "Images : Google Gemini Image",
+  "Immagini: Google Gemini Image",
+  "Imágenes: Google Gemini Image"
+ ],
+ "Images: OpenRouter (image models)": [
+  "Bilder: OpenRouter (Bildmodelle)",
+  "Images : OpenRouter (modèles d’image)",
+  "Immagini: OpenRouter (modelli per immagini)",
+  "Imágenes: OpenRouter (modelos de imagen)"
+ ],
+ "Images: own server (LocalAI and others)": [
+  "Bilder: eigener Server (LocalAI u. a.)",
+  "Images : serveur personnel (LocalAI, etc.)",
+  "Immagini: server proprio (LocalAI e altri)",
+  "Imágenes: servidor propio (LocalAI y otros)"
+ ],
+ "the address is not part of the task": [
+  "die Adresse steht nicht im Auftrag",
+  "l’adresse ne figure pas dans la demande",
+  "l’indirizzo non è indicato nella richiesta",
+  "la dirección no figura en el encargo"
+ ],
+ "at most %d videos per task": [
+  "höchstens %d Videos pro Auftrag",
+  "%d vidéos au maximum par demande",
+  "al massimo %d video per richiesta",
+  "%d vídeos como máximo por encargo"
+ ],
+ "at most %d images per task": [
+  "höchstens %d Bilder pro Auftrag",
+  "%d images au maximum par demande",
+  "al massimo %d immagini per richiesta",
+  "%d imágenes como máximo por encargo"
+ ],
+ "videos are only available through the search": [
+  "Videos gibt es nur über die Suche",
+  "les vidéos ne sont disponibles que par la recherche",
+  "i video sono disponibili solo tramite la ricerca",
+  "los vídeos solo están disponibles mediante la búsqueda"
+ ],
+ "Image created as asset %s": [
+  "Bild als Asset %s angelegt",
+  "Image créée comme asset %s",
+  "Immagine creata come asset %s",
+  "Imagen creada como asset %s"
+ ],
+ "Video created as asset %s": [
+  "Video als Asset %s angelegt",
+  "Vidéo créée comme asset %s",
+  "Video creato come asset %s",
+  "Vídeo creado como asset %s"
+ ],
+ "Core host not available.": [
+  "Core-Host nicht verfügbar.",
+  "Hôte Core indisponible.",
+  "Host Core non disponibile.",
+  "Host de Core no disponible."
+ ],
+ "hour": [
+  "Stunde",
+  "heure",
+  "ora",
+  "hora"
+ ],
+ "day": [
+  "Tag",
+  "jour",
+  "giorno",
+  "día"
+ ],
+ "week": [
+  "Woche",
+  "semaine",
+  "settimana",
+  "semana"
+ ],
+ "month": [
+  "Monat",
+  "mois",
+  "mese",
+  "mes"
+ ],
+ "All AI functions": [
+  "alle KI-Funktionen",
+  "toutes les fonctions d’IA",
+  "tutte le funzioni di IA",
+  "todas las funciones de IA"
+ ],
+ "Translate": [
+  "Übersetzen",
+  "Traduire",
+  "Traduzione",
+  "Traducir"
+ ],
+ "Write content": [
+  "Inhalte schreiben",
+  "Rédiger du contenu",
+  "Scrivere contenuti",
+  "Escribir contenido"
+ ],
+ "Code": [
+  "Code",
+  "Code",
+  "Codice",
+  "Código"
+ ],
+ "Provider tests": [
+  "Anbieter-Tests",
+  "Tests des fournisseurs",
+  "Test dei fornitori",
+  "Pruebas de proveedores"
+ ],
+ "Management": [
+  "Verwaltung",
+  "Gestion",
+  "Gestione",
+  "Gestión"
+ ],
+ "Other": [
+  "Sonstiges",
+  "Autres",
+  "Altro",
+  "Otros"
+ ],
+ "Video": [
+  "Video",
+  "Vidéo",
+  "Video",
+  "Vídeo"
+ ],
+ "Photo": [
+  "Foto",
+  "Photo",
+  "Foto",
+  "Foto"
+ ],
+ "%d new": [
+  "%d neu",
+  "%d nouveaux",
+  "%d nuovi",
+  "%d nuevos"
+ ],
+ "%d changed": [
+  "%d geändert",
+  "%d modifiés",
+  "%d modificati",
+  "%d modificados"
+ ],
+ "%d removed": [
+  "%d entfernt",
+  "%d supprimés",
+  "%d rimossi",
+  "%d eliminados"
+ ],
+ "order changed": [
+  "Reihenfolge geändert",
+  "ordre modifié",
+  "ordine modificato",
+  "orden modificado"
+ ],
+ "(not saved yet)": [
+  "(noch nicht gespeichert)",
+  "(pas encore enregistré)",
+  "(non ancora salvato)",
+  "(aún sin guardar)"
+ ]
+}

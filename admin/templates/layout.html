@@ -21,6 +21,8 @@
   </header>
   <div id="notice" class="plugin-notice is-info" role="status" hidden></div>
   <main class="plugin-body"><div class="studio-page">{{ template "content" . }}</div></main>
+  <script type="application/json" id="ai-labels">{{ .Labels }}</script>
+  <script src="/admin/plugins/ai/static/i18n.js"></script>
   <script src="/admin/plugins/ai/static/admin.js"></script>
   {{ if eq .Section "automations" }}<script src="/admin/plugins/ai/static/automations.js"></script>{{ end }}
   {{ if eq .Section "providers" }}<script src="/admin/plugins/ai/static/providers.js"></script>{{ end }}

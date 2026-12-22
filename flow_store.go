@@ -3,6 +3,7 @@ package tonkagoai
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/automation"
@@ -59,13 +60,27 @@ func scanFlow(row rowScanner) (automationFlow, error) {
 	}
 	f.Issue = automation.ValidateGraph(f.Graph)
 	if f.LastStatus == "error" || f.LastStatus == "warning" {
-		f.LastMessage = operationFailed
+		f.LastMessage = publicRunError(f.LastMessage)
 	}
 	return f, nil
 }
 
+// publicRunError hides stored error details of older runs. Only the
+// missing approval is named, because the reader has to act on it.
+func publicRunError(message string) string {
+	if strings.HasSuffix(message, errAINeedsApproval.Error()) {
+		return errAINeedsApproval.Error()
+	}
+	return operationFailed
+}
+
 func (b *aiBundle) listFlows(ctx context.Context) ([]automationFlow, error) {
-	rows, err := b.db.Query(ctx, `SELECT `+flowColumns+` FROM ai_flows ORDER BY lower(name), id`)
+	return b.queryFlows(ctx, "")
+}
+
+// queryFlows lists flows; where is a fixed SQL condition of the caller.
+func (b *aiBundle) queryFlows(ctx context.Context, where string) ([]automationFlow, error) {
+	rows, err := b.db.Query(ctx, `SELECT `+flowColumns+` FROM ai_flows `+where+`ORDER BY lower(name), id`)
 	if err != nil {
 		return nil, err
 	}
@@ -79,6 +94,11 @@ func (b *aiBundle) listFlows(ctx context.Context) ([]automationFlow, error) {
 		out = append(out, f)
 	}
 	return out, rows.Err()
+}
+
+// listWebhookFlows loads the enabled flows that a webhook can start.
+func (b *aiBundle) listWebhookFlows(ctx context.Context) ([]automationFlow, error) {
+	return b.queryFlows(ctx, `WHERE enabled AND trigger_type IN ('trigger.webhook', 'webhook') `)
 }
 
 func (b *aiBundle) getFlow(ctx context.Context, id int64) (*automationFlow, error) {

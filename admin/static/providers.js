@@ -7,6 +7,8 @@
   const tbody = document.getElementById("prov-tbody");
   if (!tbody) return;
 
+  const tx = window.aiText;
+
   const BASE = "/admin/plugins/ai/providers";
   const $ = (id) => document.getElementById(id);
   const el = (tag, className, text) => {
@@ -15,8 +17,8 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
-  const taskNames = { translate: "Übersetzung", generate: "Generierung", rewrite: "Umschreiben", check: "Prüfung", automate: "Automatisierung", default: "Standard", image: "Bild" };
-  const kindNames = { openai: "OpenAI-kompatibel", anthropic: "Anthropic", ollama: "Ollama/lokal" };
+  const taskNames = { translate: tx("Translation"), generate: tx("Generating"), rewrite: tx("Rewrite"), check: tx("Check"), automate: tx("Automation"), default: tx("Standard"), image: tx("Image") };
+  const kindNames = { openai: tx("OpenAI-compatible"), anthropic: "Anthropic", ollama: tx("Ollama/local") };
 
   let csrf = null;
   async function request(path, method, body) {
@@ -59,7 +61,7 @@
     } catch (e) {
       tbody.textContent = "";
       const tr = el("tr");
-      const td = el("td", "hint", "Fehler beim Laden: " + e.message);
+      const td = el("td", "hint", tx("Loading failed: {reason}", { reason: e.message }));
       td.colSpan = 7;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -73,17 +75,17 @@
     box.hidden = false;
     box.classList.toggle("is-problem", !!file.error);
     box.textContent = file.error
-      ? "Projektdatei ignoriert: " + file.error
+      ? tx("Project file ignored: {reason}", { reason: file.error })
       : file.found
-        ? "Anbieter aus " + file.path + " werden in der Datei geändert, nicht hier."
-        : "Für Entwickler: Anbieter lassen sich auch in " + file.path + " mit dem Projekt ausliefern.";
+        ? tx("Providers from {path} are changed in the file, not here.", { path: file.path })
+        : tx("For developers: providers can also be shipped with the project in {path}.", { path: file.path });
   }
 
   function fillPresets() {
     const select = $("prov-preset");
     while (select.options.length > 1) select.remove(1);
     presets.forEach((p) => {
-      const o = el("option", "", p.label + (p.local ? " – lokal" : ""));
+      const o = el("option", "", p.label + (p.local ? " – " + tx("local") : ""));
       o.value = p.key;
       select.appendChild(o);
     });
@@ -93,7 +95,7 @@
     tbody.textContent = "";
     if (!providers.length) {
       const tr = el("tr");
-      const td = el("td", "hint", "Noch kein Anbieter. Mit „Anbieter hinzufügen“ eine Vorlage wählen.");
+      const td = el("td", "hint", tx("No provider yet. Choose a template with “Add provider”."));
       td.colSpan = 7;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -102,23 +104,23 @@
     providers.slice().map((p, i) => ({ p, i })).sort((a, b) => b.p.priority - a.p.priority).forEach(({ p, i }) => {
       const tr = el("tr");
       const name = el("td", "", p.name);
-      if (p.source === "file") name.appendChild(el("small", "hint provider-note", "aus der Projektdatei"));
-      if (p.problem) name.appendChild(el("small", "provider-note is-problem", "Nicht aktiv: " + p.problem));
+      if (p.source === "file") name.appendChild(el("small", "hint provider-note", tx("from the project file")));
+      if (p.problem) name.appendChild(el("small", "provider-note is-problem", tx("Not active: {reason}", { reason: p.problem })));
       tr.appendChild(name);
       tr.appendChild(el("td", "", kindNames[p.kind] || p.kind));
       tr.appendChild(el("td", "", p.model || "—"));
-      tr.appendChild(el("td", "", p.tasks && p.tasks.length ? p.tasks.map((t) => taskNames[t] || t).join(", ") : "alle (Rückfall)"));
+      tr.appendChild(el("td", "", p.tasks && p.tasks.length ? p.tasks.map((t) => taskNames[t] || t).join(", ") : tx("all (fallback)")));
       tr.appendChild(el("td", "", String(p.priority || 0)));
       const status = el("td", "");
-      status.appendChild(el("span", "provider-pill " + (p.disabled || p.problem ? "is-off" : "is-on"), p.disabled || p.problem ? "aus" : "aktiv"));
-      status.appendChild(el("span", "provider-pill " + (p.has_api_key ? "is-key" : "is-nokey"), p.has_api_key ? "Key gesetzt" : "ohne Key"));
+      status.appendChild(el("span", "provider-pill " + (p.disabled || p.problem ? "is-off" : "is-on"), p.disabled || p.problem ? tx("off") : tx("active")));
+      status.appendChild(el("span", "provider-pill " + (p.has_api_key ? "is-key" : "is-nokey"), p.has_api_key ? tx("Key set") : tx("No key")));
       tr.appendChild(status);
       const actions = el("td", "provider-actions");
       const buttons = p.source === "file"
-        ? [["Testen", () => testSaved(i, actions)]]
-        : [["Bearbeiten", () => openDialog(i)], ["Testen", () => testSaved(i, actions)], ["Löschen", () => removeProvider(i)]];
-      buttons.forEach(([label, fn]) => {
-        const b = el("button", "is-small" + (label === "Löschen" ? " danger" : ""), label);
+        ? [[tx("Test"), () => testSaved(i, actions)]]
+        : [[tx("Edit"), () => openDialog(i)], [tx("Test"), () => testSaved(i, actions)], [tx("Delete"), () => removeProvider(i), "danger"]];
+      buttons.forEach(([label, fn, style]) => {
+        const b = el("button", "is-small" + (style ? " " + style : ""), label);
         b.type = "button";
         b.addEventListener("click", fn);
         actions.appendChild(b);
@@ -135,7 +137,7 @@
   function openDialog(index) {
     editing = index;
     const p = index >= 0 ? providers[index] : { kind: "openai", priority: 0, tasks: [], extra: {} };
-    $("prov-title").textContent = index >= 0 ? "Anbieter bearbeiten" : "Anbieter hinzufügen";
+    $("prov-title").textContent = index >= 0 ? tx("Edit provider") : tx("Add provider");
     $("prov-preset").value = "";
     $("prov-preset-note").hidden = true;
     $("prov-name").value = p.name || "";
@@ -166,7 +168,7 @@
     $("prov-kind").value = preset.kind;
     $("prov-baseurl").value = preset.base_url || "";
     $("prov-model").value = preset.model || "";
-    $("prov-apikey").placeholder = preset.key_hint ? "Key (" + preset.key_hint + ")" : (preset.local ? "meist nicht nötig" : "Key eingeben");
+    $("prov-apikey").placeholder = preset.key_hint ? tx("Key ({hint})", { hint: preset.key_hint }) : (preset.local ? tx("usually not needed") : tx("Enter the key"));
     extraInputs().forEach((input) => { input.value = (preset.extra || {})[input.dataset.extra] || ""; });
     document.querySelector(".provider-advanced").open = !!(preset.extra && Object.keys(preset.extra).length);
     if (preset.tasks) {
@@ -230,7 +232,7 @@
     try {
       await saveAll(list);
       $("prov-dialog").close();
-      notify("Anbieter gespeichert.");
+      notify(tx("Provider saved."));
     } catch (err) {
       showResult(false, err.message);
     }
@@ -246,7 +248,7 @@
   $("prov-test").addEventListener("click", async () => {
     const btn = $("prov-test");
     btn.disabled = true;
-    showResult(true, "Teste Verbindung …");
+    showResult(true, tx("Testing connection…"));
     try {
       const res = await request("/test", "POST", { provider: formConfig() });
       showResult(res.ok, res.message);
@@ -260,11 +262,11 @@
   $("prov-load-models").addEventListener("click", async () => {
     const state = $("prov-models-state");
     state.hidden = false;
-    state.textContent = "Lade Modelle …";
+    state.textContent = tx("Loading models…");
     try {
       const res = await request("/models", "POST", { provider: formConfig() });
       if (!res.ok) {
-        state.textContent = "Nicht abrufbar: " + res.message;
+        state.textContent = tx("Not available: {reason}", { reason: res.message });
         return;
       }
       const list = $("prov-models");
@@ -274,7 +276,7 @@
         o.value = m;
         list.appendChild(o);
       });
-      state.textContent = (res.models || []).length + " Modelle gefunden – im Feld auswählen oder tippen.";
+      state.textContent = tx("{count} models found – choose one in the field or type.", { count: (res.models || []).length });
       $("prov-model").focus();
     } catch (err) {
       state.textContent = err.message;
@@ -283,7 +285,7 @@
 
   async function testSaved(index, cell) {
     const p = providers[index];
-    const result = el("span", "provider-test-inline", "teste …");
+    const result = el("span", "provider-test-inline", tx("testing…"));
     cell.appendChild(result);
     try {
       const res = await request("/test", "POST", { name: p.name });
@@ -298,13 +300,13 @@
 
   async function removeProvider(index) {
     const name = providers[index].name;
-    const ok = await window.tonkagoAI.confirm("Anbieter „" + name + "“ entfernen? Der gespeicherte Key wird gelöscht.",
-      { title: "Anbieter entfernen", confirm_label: "Entfernen", danger: true });
+    const ok = await window.tonkagoAI.confirm(tx("Remove provider “{name}”? The stored key is deleted.", { name: name }),
+      { title: tx("Remove provider"), confirm_label: tx("Remove"), danger: true });
     if (!ok) return;
     const list = providers.filter((_, i) => i !== index);
     try {
       await saveAll(list);
-      notify("Anbieter entfernt.");
+      notify(tx("Provider removed."));
     } catch (err) {
       notify(err.message);
     }

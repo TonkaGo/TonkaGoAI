@@ -184,32 +184,58 @@ func TestStoredKeyStaysWithItsEndpoint(t *testing.T) {
 	}
 }
 
+// mailHost grants the listed rights: view, publish and the SMTP profile.
 type mailHost struct {
 	bundle.Host
-	visible bool
-	sent    int
+	view, publish, profile bool
+	sent                   []site.EmailMessage
 }
 
-func (h *mailHost) GetDocument(context.Context, bundle.Access, int64) (*bundle.Document, error) {
-	if !h.visible {
+func (h *mailHost) MailStatus(context.Context) (bundle.MailStatus, error) {
+	return bundle.MailStatus{}, nil
+}
+func (h *mailHost) SendRenderedMail(context.Context, bundle.RenderedMail) (site.EmailReceipt, error) {
+	return site.EmailReceipt{}, errors.New("unexpected")
+}
+func (h *mailHost) MailDocument(context.Context, bundle.Access, int64) (*bundle.MailDocument, error) {
+	if !h.view {
 		return nil, errors.New("forbidden")
 	}
-	return &bundle.Document{ID: 7}, nil
+	return &bundle.MailDocument{ID: 7, SiteID: 3, Path: "/mails/alert", Published: true}, nil
 }
-
-func (h *mailHost) SendMail(context.Context, site.EmailMessage) (site.EmailReceipt, error) {
-	h.sent++
+func (h *mailHost) Can(_ context.Context, _ bundle.Access, kind, path, right string) (bool, error) {
+	return h.publish && kind == bundle.KindDocument && path == "/mails/alert" && right == bundle.RightPublish, nil
+}
+func (h *mailHost) MailProfiles(context.Context, bundle.Access, int64) ([]string, error) {
+	return nil, nil
+}
+func (h *mailHost) MailProfile(_ context.Context, _ bundle.Access, siteID int64, requested string) (string, error) {
+	if !h.profile || siteID != 3 || requested != "" {
+		return "", errors.New("forbidden")
+	}
+	return "shop", nil
+}
+func (h *mailHost) UserAccess(context.Context, int64) (bundle.Access, error) {
+	return bundle.Access{}, errors.New("unexpected")
+}
+func (h *mailHost) SendMail(_ context.Context, message site.EmailMessage) (site.EmailReceipt, error) {
+	h.sent = append(h.sent, message)
 	return site.EmailReceipt{}, nil
 }
 
-func TestMailNodeNeedsViewRight(t *testing.T) {
+// A flow sends mail only with the rights its owner needs in the studio.
+func TestMailNodeNeedsSendRights(t *testing.T) {
 	node := automation.Node{ID: "m", Type: "mail.send", Params: map[string]string{"document_id": "7", "recipients": "a@example.com"}}
-	for _, visible := range []bool{false, true} {
-		host := &mailHost{visible: visible}
+	for rights := range 8 {
+		host := &mailHost{view: rights&1 != 0, publish: rights&2 != 0, profile: rights&4 != 0}
 		b := &aiBundle{host: host}
 		result := b.runGraph(context.Background(), &automationFlow{Name: "t", Graph: manualGraph(node)}, bundletest.UserAccess(t, 5, false, permissions.Automations), "test", nil, 0)
-		if (host.sent == 1) != visible || (result.Status == "ok") != visible {
-			t.Errorf("visible %v: sent %d, %s %s", visible, host.sent, result.Status, result.Message)
+		allowed := rights == 7
+		if (len(host.sent) == 1) != allowed || (result.Status == "ok") != allowed {
+			t.Errorf("rights %03b: sent %d, %s %s", rights, len(host.sent), result.Status, result.Message)
+		}
+		if allowed && host.sent[0].Profile != "shop" {
+			t.Errorf("profile = %q", host.sent[0].Profile)
 		}
 	}
 }

@@ -69,7 +69,7 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 		search = library.videos
 	}
 	if search == nil {
-		return nil, fmt.Errorf("%s: keine Suche für diese Art", source.Name)
+		return nil, fmt.Errorf("%s: no search for this kind", source.Name)
 	}
 	account := source.URL + "|" + source.key
 	entry := fmt.Sprintf("%+v|%s|%s", source, media, strings.ToLower(query))
@@ -99,7 +99,7 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 			return nil, limitError(source.Name, wait)
 		case http.StatusUnauthorized, http.StatusForbidden:
 			if source.key != "" {
-				return nil, fmt.Errorf("%s lehnt den API-Key ab", source.Name)
+				return nil, fmt.Errorf("%s rejects the API key", source.Name)
 			}
 		}
 	}
@@ -116,14 +116,14 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 }
 
 func limitError(name string, wait time.Duration) error {
-	unit, amount := "Minuten", math.Ceil(wait.Minutes())
+	unit, amount := "minutes", math.Ceil(wait.Minutes())
 	if amount > 90 {
-		unit, amount = "Stunden", math.Ceil(wait.Hours())
+		unit, amount = "hours", math.Ceil(wait.Hours())
 	}
 	if amount <= 1 {
-		return fmt.Errorf("Suchlimit von %s erreicht, wieder möglich in einer Minute", name)
+		return fmt.Errorf("search limit of %s reached, available again in one minute", name)
 	}
-	return fmt.Errorf("Suchlimit von %s erreicht, wieder möglich in etwa %.0f %s", name, amount, unit)
+	return fmt.Errorf("search limit of %s reached, available again in about %.0f %s", name, amount, unit)
 }
 
 // httpStatusError is an answer other than 200.
@@ -133,7 +133,7 @@ type httpStatusError struct {
 	wait time.Duration
 }
 
-func (e *httpStatusError) Error() string { return fmt.Sprintf("HTTP-Status %d", e.code) }
+func (e *httpStatusError) Error() string { return fmt.Sprintf("HTTP status %d", e.code) }
 
 func newStatusError(response *http.Response) error {
 	failure := &httpStatusError{code: response.StatusCode}
@@ -380,7 +380,7 @@ func searchJSON(ctx context.Context, source mediaSource, query string) ([]extern
 	}
 	hits, ok := jsonPath(result, source.Results).([]any)
 	if !ok {
-		return nil, fmt.Errorf("results: unter %q steht keine Liste", source.Results)
+		return nil, fmt.Errorf("results: there is no list at %q", source.Results)
 	}
 	var out []externalImage
 	for _, hit := range hits {
@@ -411,7 +411,7 @@ func searchJSON(ctx context.Context, source mediaSource, query string) ([]extern
 		})
 	}
 	if len(out) == 0 && len(hits) > 0 {
-		return nil, errors.New("kein Treffer ist verwendbar (fields prüfen)")
+		return nil, errors.New("no hit is usable (check fields)")
 	}
 	return out, nil
 }

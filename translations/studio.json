@@ -1481,6 +1481,18 @@
     "Database non disponibile.",
     "Base de datos no disponible."
   ],
+  "Too many requests. Try again later.": [
+    "Zu viele Anfragen. Später erneut versuchen.",
+    "Trop de requêtes. Réessayez plus tard.",
+    "Troppe richieste. Riprova più tardi.",
+    "Demasiadas solicitudes. Inténtelo más tarde."
+  ],
+  "This step follows an AI answer and is not approved. Approve it in the step settings or save a draft.": [
+    "Dieser Schritt folgt auf eine KI-Antwort und ist nicht freigegeben. In den Einstellungen des Schritts freigeben oder nur einen Entwurf speichern.",
+    "Cette étape suit une réponse de l’IA et n’est pas approuvée. Approuvez-la dans ses réglages ou enregistrez un brouillon.",
+    "Questo passaggio segue una risposta dell’IA e non è approvato. Approvarlo nelle impostazioni del passaggio o salvare una bozza.",
+    "Este paso sigue a una respuesta de la IA y no está aprobado. Apruébelo en los ajustes del paso o guarde un borrador."
+  ],
   "Not found.": [
     "Nicht gefunden.",
     "Introuvable.",

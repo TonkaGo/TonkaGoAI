@@ -16,15 +16,15 @@ func TestStatusErrorText(t *testing.T) {
 		want []string
 	}{
 		{"gemini quota", 429, `{"error":{"code":429,"message":"You exceeded your current quota, please check your plan\nand billing details."}}`,
-			[]string{"Kontingent", "(429)", "You exceeded your current quota, please check your plan and billing details."}},
-		{"list", 429, `[{"error":{"message":"Quota exceeded"}}]`, []string{"Kontingent", "Quota exceeded"}},
-		{"rate", 429, `{"error":"slow down"}`, []string{"zu viele Anfragen", "slow down"}},
-		{"payment", 402, ``, []string{"Kontingent", "(402)"}},
-		{"key", 401, `{"message":"bad key"}`, []string{"ungültig (401)", "bad key"}},
+			[]string{"quota", "(429)", "You exceeded your current quota, please check your plan and billing details."}},
+		{"list", 429, `[{"error":{"message":"Quota exceeded"}}]`, []string{"quota", "Quota exceeded"}},
+		{"rate", 429, `{"error":"slow down"}`, []string{"too many requests", "slow down"}},
+		{"payment", 402, ``, []string{"quota", "(402)"}},
+		{"key", 401, `{"message":"bad key"}`, []string{"invalid (401)", "bad key"}},
 		{"forbidden", 403, `{"detail":"no"}`, []string{"(403)", "no"}},
 		{"model", 404, `page not found`, []string{"(404)", "page not found"}},
-		{"server", 503, `<html>`, []string{"überlastet (503)"}},
-		{"other", 400, `{"error":{"message":"bad"}}`, []string{"abgelehnt (400)", "bad"}},
+		{"server", 503, `<html>`, []string{"overloaded (503)"}},
+		{"other", 400, `{"error":{"message":"bad"}}`, []string{"rejected (400)", "bad"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -52,7 +52,7 @@ func TestEditImageQuotaMessage(t *testing.T) {
 	defer server.Close()
 	cfg := Config{Name: "img", Kind: "openai", BaseURL: server.URL, APIKey: "g", Model: "m", Extra: map[string]string{ExtraImageAPI: "gemini"}}
 	_, err := NewHTTPClient(0).EditImage(context.Background(), cfg, ImageEdit{Prompt: "x", Image: tinyPNG})
-	if err == nil || !strings.Contains(err.Error(), "Kontingent des API-Keys") {
+	if err == nil || !strings.Contains(err.Error(), "API key quota used up") {
 		t.Fatalf("got %v", err)
 	}
 }

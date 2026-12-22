@@ -39,14 +39,14 @@ var ErrEmptyMask = errors.New("empty mask")
 func DecodeImage(data []byte) (*image.NRGBA, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("Bild nicht lesbar: %w", err)
+		return nil, fmt.Errorf("image not readable: %w", err)
 	}
 	if config.Width < 1 || config.Height < 1 || config.Width*config.Height > aiImageMaxPixels {
-		return nil, fmt.Errorf("Bildgröße %dx%d wird nicht unterstützt", config.Width, config.Height)
+		return nil, fmt.Errorf("image size %dx%d is not supported", config.Width, config.Height)
 	}
 	decoded, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("Bild nicht lesbar: %w", err)
+		return nil, fmt.Errorf("image not readable: %w", err)
 	}
 	return toNRGBA(decoded), nil
 }
@@ -97,22 +97,22 @@ func EncodePNG(img image.Image) ([]byte, error) {
 func ParseMask(dataURL string, width, height int) (*image.Alpha, error) {
 	meta, encoded, ok := strings.Cut(strings.TrimPrefix(dataURL, "data:"), ",")
 	if !ok || !strings.HasPrefix(dataURL, "data:image/png;base64,") || meta != "image/png;base64" {
-		return nil, fmt.Errorf("Maske muss ein PNG sein")
+		return nil, errors.New("the mask must be a PNG")
 	}
 	if len(encoded) > aiMaskMaxBytes*4/3+4 {
-		return nil, fmt.Errorf("Maske ist zu groß")
+		return nil, errors.New("mask is too large")
 	}
 	raw, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		return nil, fmt.Errorf("Maske nicht lesbar")
+		return nil, errors.New("mask not readable")
 	}
 	config, err := png.DecodeConfig(bytes.NewReader(raw))
 	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 4096 || config.Height > 4096 {
-		return nil, fmt.Errorf("Maske nicht lesbar")
+		return nil, errors.New("mask not readable")
 	}
 	decoded, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {
-		return nil, fmt.Errorf("Maske nicht lesbar")
+		return nil, errors.New("mask not readable")
 	}
 	small := image.NewAlpha(image.Rect(0, 0, config.Width, config.Height))
 	painted := false

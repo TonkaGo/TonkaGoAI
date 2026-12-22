@@ -12,7 +12,7 @@ import (
 func (b *aiBundle) Labels() map[string]map[string]string {
 	out := map[string]map[string]string{"de": {}, "fr": {}, "it": {}, "es": {}}
 	// Manifest translations override matching page labels.
-	for _, catalog := range []map[string][4]string{adminLabels, aiLabels} {
+	for _, catalog := range []map[string][4]string{adminLabels, automationLabels, messageLabels, aiLabels} {
 		for text, row := range catalog {
 			for i, language := range []string{"de", "fr", "it", "es"} {
 				out[language][text] = row[i]
@@ -32,6 +32,16 @@ func translateLabel(language, text string) string {
 	return text
 }
 
+// pageLabels returns the texts of the bundle pages for one language;
+// empty for English.
+func (b *aiBundle) pageLabels(language string) map[string]string {
+	base, _, _ := strings.Cut(strings.ToLower(language), "-")
+	if labels := b.Labels()[base]; labels != nil {
+		return labels
+	}
+	return map[string]string{}
+}
+
 // Each row uses the same language order as the Studio translation catalog.
 //
 //go:embed translations/manifest.json
@@ -40,9 +50,21 @@ var manifestJSON []byte
 //go:embed translations/studio.json
 var studioJSON []byte
 
+// Texts of the automation editor, its node catalog and flow runs.
+//
+//go:embed translations/automations.json
+var automationsJSON []byte
+
+// Texts of the other pages and endpoints of the bundle.
+//
+//go:embed translations/messages.json
+var messagesJSON []byte
+
 var (
-	aiLabels    = decodeLabels(manifestJSON)
-	adminLabels = decodeLabels(studioJSON)
+	aiLabels         = decodeLabels(manifestJSON)
+	adminLabels      = decodeLabels(studioJSON)
+	automationLabels = decodeLabels(automationsJSON)
+	messageLabels    = decodeLabels(messagesJSON)
 )
 
 func decodeLabels(data []byte) map[string][4]string {

@@ -216,7 +216,7 @@ Studio actions return localized failure messages instead of raw provider and dat
 
 History is private by default. Manage individual exchanges under **AI → Usage
 & limits**. Administrators can set a retention period there. Apply migration
-`910011` and install the updated Studio catalog when upgrading. See
+`910012` and install the updated Studio catalog when upgrading. See
 [sharing and retention](docs/assistant.md#private-and-shared-history).
 
 ## Outbound HTTP policy

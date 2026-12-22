@@ -59,4 +59,12 @@ func TestEventPatternsAndIndex(t *testing.T) {
 	if flowFromOrigin(flowOriginName(42)) != 42 || flowFromOrigin("core") != 0 {
 		t.Fatal("origin round trip")
 	}
+	// The mark of an AI step survives in the origin, once.
+	ctx := markAfterAI(markAfterAI(tonkago.WithEventOrigin(t.Context(), flowOriginName(42), 2)))
+	if origin, depth := tonkago.EventOrigin(ctx); origin != "ai.flow:42:ai" || depth != 2 || flowFromOrigin(origin) != 42 {
+		t.Fatalf("marked origin = %q, depth %d", origin, depth)
+	}
+	if origin, _ := tonkago.EventOrigin(markAfterAI(t.Context())); origin != "" {
+		t.Fatalf("origin outside a flow = %q", origin)
+	}
 }

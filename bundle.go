@@ -45,6 +45,9 @@ type aiBundle struct {
 	// (flow_events.go).
 	triggers triggerIndex
 
+	// webhooks limits the calls per webhook flow.
+	webhooks webhookLimit
+
 	// permit replaces the rights check in package tests (which have no
 	// host to issue an access). Never set in production code.
 	permit func(permission string) bool
@@ -116,7 +119,7 @@ func (b *aiBundle) ensureStoreLocked() (providerStore, error) {
 }
 
 // errNoHost is returned before the core bound its host.
-var errNoHost = errors.New("Core-Host nicht verfügbar.")
+var errNoHost = errors.New("Core host not available.")
 
 // requestAccess is the access of the studio user of an admin request:
 // every user-triggered action runs with exactly the rights the studio

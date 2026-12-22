@@ -62,7 +62,7 @@ func mediaSources() []mediaSource {
 	sources, err := loadMediaSources(path)
 	if err != nil {
 		slog.Error("ai bundle: media sources file ignored", "error", err)
-		return []mediaSource{{Name: "Quellen", Problem: providerFailed}}
+		return []mediaSource{{Name: "sources", Problem: providerFailed}}
 	}
 	for _, source := range sources {
 		if source.Problem != "" {
@@ -88,7 +88,7 @@ func loadMediaSources(path string) ([]mediaSource, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(raw) > maxProvidersFile {
-		return nil, fmt.Errorf("%s: Datei ist zu gross", path)
+		return nil, fmt.Errorf("%s: file is too large", path)
 	}
 	var content struct {
 		Sources []mediaEntry `json:"sources"`
@@ -96,7 +96,7 @@ func loadMediaSources(path string) ([]mediaSource, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&content); err != nil {
-		return nil, fmt.Errorf("%s: ungültiges JSON: %w", path, err)
+		return nil, fmt.Errorf("%s: invalid JSON: %w", path, err)
 	}
 	seen := map[string]bool{}
 	sources := make([]mediaSource, 0, len(content.Sources))
@@ -106,11 +106,11 @@ func loadMediaSources(path string) ([]mediaSource, error) {
 		}
 		source, problem := entry.source()
 		if source.Name == "" {
-			source.Name = fmt.Sprintf("Eintrag %d", i+1)
-			problem = errors.New("name fehlt")
+			source.Name = fmt.Sprintf("entry %d", i+1)
+			problem = errors.New("name is missing")
 		}
 		if seen[source.Name] {
-			problem = errors.New("Name kommt in der Datei doppelt vor")
+			problem = errors.New("name appears twice in the file")
 		}
 		seen[source.Name] = true
 		if problem != nil {
@@ -159,14 +159,14 @@ func (e mediaEntry) source() (mediaSource, error) {
 		License: strings.TrimSpace(e.License), Results: e.Results, Fields: e.Fields,
 	}
 	if e.APIKey != "" {
-		return source, errors.New("api_key gehört nicht in die Datei; api_key_env mit dem Namen einer Umgebungsvariable verwenden")
+		return source, errors.New("api_key does not belong in the file; use api_key_env with the name of an environment variable")
 	}
 	if e.Kind == "unsplash" {
-		return source, errors.New("Unsplash erlaubt über die API nur verlinkte Bilder, keine gespeicherten Assets")
+		return source, errors.New("the Unsplash API only allows linked images, no stored assets")
 	}
 	library, ok := mediaLibraries[e.Kind]
 	if !ok {
-		return source, fmt.Errorf("kind %q unbekannt", e.Kind)
+		return source, fmt.Errorf("unknown kind %q", e.Kind)
 	}
 	if err := checkMediaURL(source.URL); err != nil {
 		return source, err
@@ -179,31 +179,31 @@ func (e mediaEntry) source() (mediaSource, error) {
 	}
 	for _, media := range source.Types {
 		if !slices.Contains(library.types, media) {
-			return source, fmt.Errorf("types: %q bietet diese Quelle nicht", media)
+			return source, fmt.Errorf("types: this source does not offer %q", media)
 		}
 	}
 	if e.Kind == "json" {
 		switch {
 		case !strings.Contains(source.URL, "{query}"):
-			return source, errors.New("url braucht den Platzhalter {query}")
+			return source, errors.New("url needs the placeholder {query}")
 		case source.Fields.URL == "":
-			return source, errors.New("fields.url fehlt (Pfad zur Datei in einem Treffer)")
+			return source, errors.New("fields.url is missing (path to the file in a hit)")
 		case source.License == "":
-			return source, errors.New("license fehlt (Name der Lizenz, unter der alle Treffer stehen)")
+			return source, errors.New("license is missing (name of the license of all hits)")
 		case len(source.Types) != 1:
-			return source, errors.New("types: nur ein Wert pro Eintrag; für Bilder und Videos zwei Einträge anlegen")
+			return source, errors.New("types: only one value per entry; add two entries for images and videos")
 		case !headerName.MatchString(source.AuthHeader):
-			return source, errors.New("auth_header ist kein gültiger Name")
+			return source, errors.New("auth_header is not a valid name")
 		}
 	}
 	if !library.needsKey && e.APIKeyEnv == "" {
 		return source, nil
 	}
 	if !envName.MatchString(e.APIKeyEnv) {
-		return source, errors.New("api_key_env fehlt oder ist kein gültiger Variablenname")
+		return source, errors.New("api_key_env is missing or not a valid variable name")
 	}
 	if source.key = strings.TrimSpace(os.Getenv(e.APIKeyEnv)); source.key == "" {
-		return source, fmt.Errorf("Umgebungsvariable %s ist nicht gesetzt", e.APIKeyEnv)
+		return source, fmt.Errorf("environment variable %s is not set", e.APIKeyEnv)
 	}
 	return source, nil
 }
@@ -212,14 +212,14 @@ func (e mediaEntry) source() (mediaSource, error) {
 // http is only for this machine, which the import itself refuses anyway.
 func checkMediaURL(address string) error {
 	if address == "" {
-		return errors.New("url fehlt")
+		return errors.New("url is missing")
 	}
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.Host == "" || parsed.User != nil || strings.ContainsAny(parsed.Host, "{}") {
-		return errors.New("url ist ungültig")
+		return errors.New("url is invalid")
 	}
 	if ip := net.ParseIP(parsed.Hostname()); parsed.Scheme != "https" && (parsed.Scheme != "http" || ip == nil || !ip.IsLoopback()) {
-		return errors.New("url muss mit https:// beginnen")
+		return errors.New("url must start with https://")
 	}
 	return nil
 }

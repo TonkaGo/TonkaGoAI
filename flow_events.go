@@ -106,10 +106,10 @@ func (b *aiBundle) onBusEvent(ctx context.Context, event tonkago.Event) error {
 	insertCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	// An error makes the bus deliver the event again (durable).
-	if _, err := b.db.Exec(insertCtx, `INSERT INTO ai_flow_events (kind, action, element_id, path, actor_id, origin_flow, depth, name, data, bus_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (bus_id) WHERE bus_id > 0 DO NOTHING`,
+	if _, err := b.db.Exec(insertCtx, `INSERT INTO ai_flow_events (kind, action, element_id, path, actor_id, origin_flow, depth, name, data, bus_id, after_ai)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (bus_id) WHERE bus_id > 0 DO NOTHING`,
 		kind, action, event.ElementID, event.Path, event.UserID, flowFromOrigin(event.Origin), event.Depth,
-		event.Name, data, event.ID); err != nil {
+		event.Name, data, event.ID, strings.HasSuffix(event.Origin, originAfterAI)); err != nil {
 		return err
 	}
 	b.triggers.signal()
@@ -202,7 +202,7 @@ func (w *automationWorker) tick(ctx context.Context) {
 func (b *aiBundle) claimEvents(ctx context.Context) ([]automation.QueuedEvent, error) {
 	rows, err := b.db.Query(ctx, `DELETE FROM ai_flow_events WHERE id IN (
 			SELECT id FROM ai_flow_events ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
-		RETURNING id, name, data, kind, action, element_id, path, actor_id, origin_flow, depth`, eventBatch)
+		RETURNING id, name, data, kind, action, element_id, path, actor_id, origin_flow, depth, after_ai`, eventBatch)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func (b *aiBundle) claimEvents(ctx context.Context) ([]automation.QueuedEvent, e
 	for rows.Next() {
 		var e automation.QueuedEvent
 		var data []byte
-		if err := rows.Scan(&e.ID, &e.Name, &data, &e.Kind, &e.Action, &e.ElementID, &e.Path, &e.ActorID, &e.OriginFlow, &e.Depth); err != nil {
+		if err := rows.Scan(&e.ID, &e.Name, &data, &e.Kind, &e.Action, &e.ElementID, &e.Path, &e.ActorID, &e.OriginFlow, &e.Depth, &e.AfterAI); err != nil {
 			return nil, err
 		}
 		if len(data) > 2 {
@@ -299,7 +299,7 @@ func (b *aiBundle) runForEvent(ctx context.Context, flow *automationFlow, trigge
 			data["asset"] = assetMap(asset)
 		}
 	}
-	b.runGraph(ctx, flow, access, "event", data, event.Depth)
+	b.runGraphAfter(ctx, flow, access, "event", data, event.Depth, event.AfterAI)
 }
 
 // watchChanged compares the watched field values with the values seen

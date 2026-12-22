@@ -90,7 +90,7 @@ func (b *aiBundle) languageVersions(ctx context.Context, access bundle.Access, i
 	}
 	doc, err := b.host.GetDocument(ctx, access, id)
 	if err != nil || doc == nil {
-		return nil, fmt.Errorf("Seite nicht gefunden.")
+		return nil, errors.New("page not found")
 	}
 	versions := []bundle.Document{*doc}
 	if doc.TranslationGroupID != nil {
@@ -177,18 +177,18 @@ func (b *aiBundle) serveCheckVersions(w http.ResponseWriter, r *http.Request) {
 func (b *aiBundle) pageContext(ctx context.Context, access bundle.Access, doc bundle.Document) string {
 	var parts []string
 	if doc.SeoTitle != "" {
-		parts = append(parts, "Titel: "+doc.SeoTitle)
+		parts = append(parts, "Title: "+doc.SeoTitle)
 	}
 	if doc.NavName != "" {
 		parts = append(parts, "Navigation: "+doc.NavName)
 	}
-	parts = append(parts, "Pfad: "+doc.Path)
+	parts = append(parts, "Path: "+doc.Path)
 	if editables, err := b.host.DocumentEditables(ctx, access, doc.ID); err == nil {
 		var texts []string
 		for _, editable := range editables {
 			collectTexts(editable.Data, &texts)
 		}
-		parts = append(parts, "Inhalt: "+textutil.HTMLToText(strings.Join(texts, "\n")))
+		parts = append(parts, "Content: "+textutil.HTMLToText(strings.Join(texts, "\n")))
 	}
 	return textutil.TruncateRunes(strings.Join(parts, "\n"), 6000)
 }
@@ -211,7 +211,7 @@ func (b *aiBundle) imageContext(ctx context.Context, access bundle.Access, doc b
 		if err != nil || asset == nil {
 			return ""
 		}
-		return "Bilddatei: " + asset.Filename + " (" + asset.Path + ")"
+		return "Image file: " + asset.Filename + " (" + asset.Path + ")"
 	}
 	return ""
 }
@@ -222,18 +222,18 @@ func fixPrompt(fix, language, page, image, hint string) (string, int) {
 	var task string
 	switch fix {
 	case fixSeoTitle:
-		task = fmt.Sprintf("Schreibe einen prägnanten SEO-Titel (höchstens %d Zeichen) für diese Seite.", limit)
+		task = fmt.Sprintf("Write a concise SEO title (at most %d characters) for this page.", limit)
 	case fixSeoDescription:
-		task = fmt.Sprintf("Schreibe eine SEO-Meta-Beschreibung (höchstens %d Zeichen), die zum Klicken einlädt, für diese Seite.", limit)
+		task = fmt.Sprintf("Write an SEO meta description (at most %d characters) for this page that invites people to click.", limit)
 	case fixImageAlt:
-		task = "Schreibe einen kurzen, sachlichen Alt-Text (höchstens 125 Zeichen) für das Bild, passend zum Seiteninhalt. Nicht mit „Bild von“ beginnen.\n" + image
+		task = "Write a short, factual alt text (at most 125 characters) for the image that fits the page content. Do not start with “Image of”.\n" + image
 	default:
-		task = "Schreibe einen passenden, kurzen Text (2–4 Sätze) für den leeren Inhaltsbereich dieser Seite. Nur Fließtext, kein Markdown."
+		task = "Write a fitting, short text (2–4 sentences) for the empty content area of this page. Plain prose only, no Markdown."
 	}
 	if hint = strings.TrimSpace(hint); hint != "" {
-		task += "\nHinweis der Redaktion: " + textutil.TruncateRunes(hint, 500)
+		task += "\nNote from the editors: " + textutil.TruncateRunes(hint, 500)
 	}
-	prompt := task + "\nSprache der Antwort: " + language + ". Antworte nur mit dem Text, ohne Anführungszeichen.\n\n" + page
+	prompt := task + "\nAnswer language: " + language + ". Reply only with the text, without quotation marks.\n\n" + page
 	tokens := 200
 	if fix == fixText {
 		tokens = 600
@@ -285,7 +285,7 @@ func (b *aiBundle) serveCheckSuggest(w http.ResponseWriter, r *http.Request) {
 			image = b.imageContext(ctx, access, doc, req.Field)
 		}
 		prompt, tokens := fixPrompt(req.Fix, doc.Language, b.pageContext(ctx, access, doc), image, req.Hints[doc.Language])
-		answer, err := b.complete(ctx, provider.TaskGenerate, "Du bist ein erfahrener Web-Redakteur und SEO-Texter.", prompt, tokens)
+		answer, err := b.complete(ctx, provider.TaskGenerate, "You are an experienced web editor and SEO copywriter.", prompt, tokens)
 		if err != nil {
 			if errors.Is(err, provider.ErrLimitReached) {
 				writeActionError(w, http.StatusTooManyRequests, bundle.Translator(r)("AI usage limit reached."))
@@ -326,12 +326,13 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 		byID[doc.ID] = doc
 	}
 	limit := fixLimits[req.Fix]
+	translate := bundle.Translator(r)
 	var saved []string
 	var failures []string
 	for _, value := range req.Values {
 		doc, ok := byID[value.DocumentID]
 		if !ok {
-			failures = append(failures, fmt.Sprintf("Dokument %d gehört nicht zu dieser Seite.", value.DocumentID))
+			failures = append(failures, fmt.Sprintf(translate("Document %d does not belong to this page."), value.DocumentID))
 			continue
 		}
 		text := strings.TrimSpace(value.Value)
@@ -339,7 +340,7 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if utf8.RuneCountInString(text) > limit {
-			failures = append(failures, fmt.Sprintf("%s: höchstens %d Zeichen.", doc.Language, limit))
+			failures = append(failures, fmt.Sprintf(translate("%s: at most %d characters."), doc.Language, limit))
 			continue
 		}
 		if err := b.applyFix(ctx, access, doc, req.Fix, req.Field, text); err != nil {
@@ -348,11 +349,11 @@ func (b *aiBundle) serveCheckApply(w http.ResponseWriter, r *http.Request) {
 		}
 		saved = append(saved, doc.Language)
 	}
-	message := "Nichts gespeichert."
+	message := translate("Nothing saved.")
 	if len(saved) > 0 {
-		message = "Gespeichert für " + strings.Join(saved, ", ") + "."
+		message = i18n.Format(translate("Saved for {languages}."), map[string]any{"languages": strings.Join(saved, ", ")})
 		if req.Fix == fixImageAlt || req.Fix == fixText {
-			message += " Als Entwurf – im Seiteneditor veröffentlichen."
+			message += " " + translate("Saved as a draft – publish it in the page editor.")
 		}
 	}
 	status := http.StatusOK
@@ -369,7 +370,7 @@ func (b *aiBundle) applyFix(ctx context.Context, access bundle.Access, doc bundl
 	case fixSeoTitle, fixSeoDescription:
 		settings, ok := b.host.(bundle.DocumentSettingsHost)
 		if !ok {
-			return fmt.Errorf("Core unterstützt das Ändern der SEO-Felder nicht")
+			return errors.New("this Core does not support changing the SEO fields")
 		}
 		patch := bundle.DocumentSettingsPatch{}
 		if fix == fixSeoTitle {
@@ -402,13 +403,13 @@ func (b *aiBundle) applyFix(ctx context.Context, access bundle.Access, doc bundl
 				data["text"] = value
 			}
 		default:
-			return fmt.Errorf("Editable „%s“ passt nicht zur Korrektur", field)
+			return fmt.Errorf("editable %q does not fit the correction", field)
 		}
 		editables[i].Data = data
 		found = true
 	}
 	if !found {
-		return fmt.Errorf("Editable „%s“ fehlt in dieser Sprachversion", field)
+		return fmt.Errorf("editable %q is missing in this language version", field)
 	}
 	return b.host.SaveDocumentEditables(ctx, access, doc.ID, editables)
 }

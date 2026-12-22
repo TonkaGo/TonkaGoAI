@@ -116,7 +116,7 @@ func (c *HTTPClient) editImage(ctx context.Context, config Config, request Image
 	}
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
-			return ImageResult{}, fmt.Errorf("provider %q: Bildmodell antwortet nicht (Zeitlimit %s)", config.Name, limit)
+			return ImageResult{}, fmt.Errorf("provider %q: image model does not answer (time limit %s)", config.Name, limit)
 		}
 		return ImageResult{}, fmt.Errorf("provider %q: %w", config.Name, err)
 	}
@@ -126,7 +126,7 @@ func (c *HTTPClient) editImage(ctx context.Context, config Config, request Image
 			text = text[:300]
 		}
 		if text == "" {
-			text = "keine Bilddaten in der Antwort"
+			text = "no image data in the answer"
 		}
 		return ImageResult{}, fmt.Errorf("provider %q: %s", config.Name, text)
 	}
@@ -178,13 +178,13 @@ func (c *HTTPClient) editOpenAI(ctx context.Context, config Config, request Imag
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &answer); err != nil {
-		return ImageResult{}, fmt.Errorf("ungültige Antwort: %w", err)
+		return ImageResult{}, fmt.Errorf("invalid answer: %w", err)
 	}
 	for _, item := range answer.Data {
 		if item.B64 != "" {
 			data, err := base64.StdEncoding.DecodeString(item.B64)
 			if err != nil {
-				return ImageResult{}, fmt.Errorf("ungültige Bilddaten: %w", err)
+				return ImageResult{}, fmt.Errorf("invalid image data: %w", err)
 			}
 			return ImageResult{Data: data, MimeType: http.DetectContentType(data), Text: item.Text}, nil
 		}
@@ -236,13 +236,13 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 	}
 	target, err := url.Parse(raw)
 	if err != nil {
-		return ImageResult{}, fmt.Errorf("ungültige Bild-URL")
+		return ImageResult{}, fmt.Errorf("invalid image URL")
 	}
 	base, _ := url.Parse(baseURL(config))
 	client := c.clientFor(ctx)
 	if !outbound.SameOrigin(base, target) {
 		if !publicImageHost(base, target) {
-			return ImageResult{}, fmt.Errorf("Bild-URL liegt nicht beim Anbieter (%s)", target.Hostname())
+			return ImageResult{}, fmt.Errorf("image URL is not on the provider (%s)", target.Hostname())
 		}
 		client = outbound.PublicClient(client.Timeout)
 		checkPublic := client.CheckRedirect
@@ -264,7 +264,7 @@ func (c *HTTPClient) fetchImage(ctx context.Context, config Config, raw string) 
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return ImageResult{}, fmt.Errorf("Bild-URL antwortet %d", resp.StatusCode)
+		return ImageResult{}, fmt.Errorf("image URL answers %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxImageResponse))
 	if err != nil {
@@ -282,7 +282,7 @@ func (c *HTTPClient) editGemini(ctx context.Context, config Config, request Imag
 	}
 	model := strings.TrimPrefix(strings.TrimSpace(config.Model), "models/")
 	if model == "" {
-		return ImageResult{}, fmt.Errorf("kein Modell konfiguriert")
+		return ImageResult{}, fmt.Errorf("no model configured")
 	}
 	parts := []map[string]any{
 		{"text": request.Prompt},
@@ -324,7 +324,7 @@ func (c *HTTPClient) editGemini(ctx context.Context, config Config, request Imag
 		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(raw, &answer); err != nil {
-		return ImageResult{}, fmt.Errorf("ungültige Antwort: %w", err)
+		return ImageResult{}, fmt.Errorf("invalid answer: %w", err)
 	}
 	var text []string
 	for _, candidate := range answer.Candidates {
@@ -339,7 +339,7 @@ func (c *HTTPClient) editGemini(ctx context.Context, config Config, request Imag
 			if inline != nil && inline.Data != "" {
 				data, err := base64.StdEncoding.DecodeString(inline.Data)
 				if err != nil {
-					return ImageResult{}, fmt.Errorf("ungültige Bilddaten: %w", err)
+					return ImageResult{}, fmt.Errorf("invalid image data: %w", err)
 				}
 				return ImageResult{Data: data, MimeType: inline.MimeType, Text: strings.Join(text, " ")}, nil
 			}
@@ -395,7 +395,7 @@ func (c *HTTPClient) editChat(ctx context.Context, config Config, request ImageE
 		} `json:"choices"`
 	}
 	if err := json.Unmarshal(raw, &answer); err != nil {
-		return ImageResult{}, fmt.Errorf("ungültige Antwort: %w", err)
+		return ImageResult{}, fmt.Errorf("invalid answer: %w", err)
 	}
 	var text []string
 	for _, choice := range answer.Choices {

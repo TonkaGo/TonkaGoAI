@@ -32,7 +32,7 @@
   <form method="dialog" id="prov-form">
     <h3 id="prov-title">{{ t "Providers" }}</h3>
     <div class="studio-field">
-      <label for="prov-preset">{{ t "Submission" }}</label>
+      <label for="prov-preset">{{ t "Template" }}</label>
       <select id="prov-preset"><option value="">{{ t "— Select template (fill in fields) —" }}</option></select>
       <small id="prov-preset-note" class="hint" hidden></small>
     </div>
@@ -53,7 +53,7 @@
     <div class="studio-field">
       <label for="prov-baseurl">{{ t "Base URL" }}</label>
       <input type="url" id="prov-baseurl" placeholder="{{ t "empty = standard of the provider" }}">
-      <small class="hint">{{ t "Ends the URL to a version (for example)." }} <code>/v1</code>{{ t "), append" }} <code>/chat/completions</code> {{ t "otherwise use" }} <code>/v1/chat/completions</code>.</small>
+      <small class="hint">{{ t "If the URL ends with a version (e.g." }} <code>/v1</code>{{ t ")," }} <code>/chat/completions</code> {{ t "is appended, otherwise" }} <code>/v1/chat/completions</code>.</small>
     </div>
     <div class="studio-field">
       <label for="prov-apikey">{{ t "API key" }}</label>
@@ -81,7 +81,7 @@
         <label class="checkbox"><input type="checkbox" value="default"> {{ t "Standard" }}</label>
         <label class="checkbox"><input type="checkbox" value="image"> {{ t "Image" }}</label>
       </div>
-      <small class="hint">{{ t "No choice = jumps in for all text tasks (fallback). images only edit providers with the task \"image\"." }}</small>
+      <small class="hint">{{ t "No selection = used for all text tasks (fallback). Images are only edited by providers with the task “Image”." }}</small>
     </div>
     <div class="provider-grid">
       <div class="studio-field">
@@ -112,8 +112,8 @@
           <label for="prov-x-thinking">{{ t "Thinking (reasoning models)" }}</label>
           <select id="prov-x-thinking" data-extra="thinking">
             <option value="">{{ t "Automatic (local models: off)" }}</option>
-            <option value="off">{{ t "from (faster)" }}</option>
-            <option value="on">an</option>
+            <option value="off">{{ t "Off (faster)" }}</option>
+            <option value="on">{{ t "On" }}</option>
             <option value="low">{{ t "Low" }}</option>
           </select>
         </div>

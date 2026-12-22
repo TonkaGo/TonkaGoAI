@@ -1,6 +1,6 @@
 {{ define "content" }}
 <section class="studio-card">
-  <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>{{ t "Side construction with AI" }}</h2></header>
+  <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>{{ t "Page building with AI" }}</h2></header>
   <p class="hint">{{ t "Create pages and templates via AI: structuring content, setting bricks, creating drafts. The AI works exclusively through editables and bricks — core, studio and plugins remain untouched." }}</p>
 
   <div class="generate-form plugin-stack">
@@ -43,7 +43,7 @@
         <small>{{ t "Leave blank for root. The folder is created if it's missing." }}</small>
       </div>
       <div class="studio-field">
-        <label for="generate-key">{{ t "Document keys" }}</label>
+        <label for="generate-key">{{ t "Document key" }}</label>
         <input type="text" id="generate-key" placeholder="{{ t "e.g. coffee bochum" }}" />
         <small>{{ t "Unique key in the folder (letters, numbers, hyphen)." }}</small>
       </div>
@@ -69,8 +69,8 @@
     </div>
   </div>
   <div class="plugin-actions result-actions">
-    <button type="button" id="btn-accept" class="primary">{{ t "Takeover" }}</button>
-    <button type="button" id="btn-regenerate">{{ t "Re-generating" }}</button>
+    <button type="button" id="btn-accept" class="primary">{{ t "Apply" }}</button>
+    <button type="button" id="btn-regenerate">{{ t "Generate again" }}</button>
   </div>
 </section>
 {{ end }}

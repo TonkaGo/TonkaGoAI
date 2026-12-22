@@ -30,33 +30,33 @@ func StaticCheck(file File) []string {
 	switch {
 	case strings.HasSuffix(file.Path, ".html"):
 		if m := themeHTMLUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unsicheres Markup %q", Snippet(m)))
+			problems = append(problems, fmt.Sprintf("unsafe markup %q", Snippet(m)))
 		}
 		if m := themeHTMLExternal.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("externe Ressource %q", Snippet(m)))
+			problems = append(problems, fmt.Sprintf("external resource %q", Snippet(m)))
 		}
 		problems = append(problems, themeMarkupProblems(content)...)
 		if file.Path == "templates/site/layout.html" {
 			for _, required := range []string{`.Doc.LayoutStyles`, `.Doc.LayoutScripts`, `"content"`} {
 				if !strings.Contains(content, required) {
-					problems = append(problems, "Layout ohne "+required)
+					problems = append(problems, fmt.Sprintf("Layout is missing %s", required))
 				}
 			}
 		}
 	case strings.HasSuffix(file.Path, ".js"):
 		if m := themeJSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("verbotene JavaScript-Funktion %q", Snippet(m)))
+			problems = append(problems, fmt.Sprintf("forbidden JavaScript function %q", Snippet(m)))
 		}
 	case strings.HasSuffix(file.Path, ".go"):
 		if m := themeGoUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("unzulässiger Go-Zugriff %q", Snippet(m)))
+			problems = append(problems, fmt.Sprintf("forbidden Go access %q", Snippet(m)))
 		}
 		if !strings.Contains(content, "package controllers") {
-			problems = append(problems, "Controller ohne package controllers")
+			problems = append(problems, "Controller without package controllers")
 		}
 	case strings.HasSuffix(file.Path, ".ts"):
 		if m := themeJSUnsafe.FindString(content); m != "" {
-			problems = append(problems, fmt.Sprintf("verbotene JavaScript-Funktion %q", Snippet(m)))
+			problems = append(problems, fmt.Sprintf("forbidden JavaScript function %q", Snippet(m)))
 		}
 	case strings.HasSuffix(file.Path, ".scss"):
 		if problem := themeCSSProblem(content); problem != "" {
@@ -71,9 +71,9 @@ func StaticCheck(file File) []string {
 			Key string `json:"key"`
 		}
 		if err := json.Unmarshal([]byte(content), &manifest); err != nil {
-			problems = append(problems, "brick.json ist kein gültiges JSON")
+			problems = append(problems, "brick.json is not valid JSON")
 		} else if want := path.Base(path.Dir(file.Path)); manifest.Key != want {
-			problems = append(problems, fmt.Sprintf("key %q passt nicht zum Ordner %q", manifest.Key, want))
+			problems = append(problems, fmt.Sprintf("key %q does not match the folder %q", manifest.Key, want))
 		}
 	}
 	return problems

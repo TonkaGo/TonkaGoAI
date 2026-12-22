@@ -6,7 +6,7 @@ Automations are directed graphs from nodes:
 - any logic, data, AI and output nodes;
 - Connections between the outputs (ports) of the nodes.
 
-Everything lives in the bundle: tables `ai_flows` (column `graph`), `ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (migrations `910005`, `910009`). Events come via the Core event bus (`tonkago.EventSubscriber`, subscription `ai.automations`, see Core `docs/events.md`): permanently, in order, repeated in case of errors.
+Everything lives in the bundle: tables `ai_flows` (column `graph`), `ai_flow_runs`, `ai_flow_events`, `ai_flow_watch` (migrations `910005`, `910009`, `910012`). Events come via the Core event bus (`tonkago.EventSubscriber`, subscription `ai.automations`, see Core `docs/events.md`): permanently, in order, repeated in case of errors.
 
 ## Editor
 
@@ -66,7 +66,7 @@ Everything lives in the bundle: tables `ai_flows` (column `graph`), `ai_flow_run
 
 sequence of element events:
 
-1. The bus subscription only writes an event to the queue `ai_flow_events` when an active flow is waiting for it: in the case of element events on `Elementtyp:Aktion`, otherwise on the name pattern of an event trigger. Duplicate deliveries ignore the queue (`bus_id`).
+1. The bus subscription only writes an event to the queue `ai_flow_events` when an active flow is waiting for it: in the case of element events on `kind:action`, otherwise on the name pattern of an event trigger. Duplicate deliveries ignore the queue (`bus_id`).
 2. The worker (every 5 seconds, immediately for new events) fetches the events with `FOR UPDATE SKIP LOCKED`.
 3. He checks the filters and starts the appropriate flows.
 
@@ -83,7 +83,7 @@ Each action node has the output `main` and a red `error` output.
 | `logic.if` | Comparison `left` *Operator* `right` | `true`, `false` |
 | `logic.filter` | Break off the branch if the condition does not apply | `main` |
 | `logic.switch` | Compares `value` with up to 4 cases | `case1`…`case4`, `default` |
-| `logic.set` | Set variables (`name = Wert`, one per row) → `vars.name` | `main` |
+| `logic.set` | Set variables (`name = value`, one per row) → `vars.name` | `main` |
 | `logic.for_each` | List run through (max. 200), `item`/`index` in branch | `each`, `done` |
 | `logic.wait` | Waiting time (max. 30 s) | `main` |
 | `logic.stop` | Run with status `ok` or `error` and exit message | – |
@@ -120,17 +120,17 @@ Operators: `equals`, `not_equals`, `contains`, `not_contains`, `starts_with`, `e
 
 | Nodes | Effects |
 |---|---|
-| `mail.send` | Email document of the CMS to recipients, template data as JSON |
+| `mail.send` | Email document of the CMS to recipients, template data as JSON. The flow owner needs the send rights described under Security. |
 | `http.request` | GET/POST/PUT/PATCH/DELETE to external APIs (Slack, Teams, CRM ...), Header, Body → `status`, `body`, `json` |
 | `util.log` | Message to the running log |
 
 ## Expressions
 
-In each parameter: `{{ pfad | filter }}`.
+In each parameter: `{{ path | filter }}`.
 
 - **Paths:**
   - `trigger.…` is the trigger data.
-  - `nodes.<knoten-id>.…` is the output of an earlier node.
+  - `nodes.<node-id>.…` is the output of an earlier node.
   - `vars.…` are the values from `logic.set`.
   - `item`/`index` are available in loops.
   - `flow.id`/`flow.name` describes the flow.
@@ -140,7 +140,7 @@ In each parameter: `{{ pfad | filter }}`.
 - **Filters:** `upper`, `lower`, `trim`, `text` (remove HTML), `slug`, `json`, `length`, `first`, `last`, `join:", "`, `truncate:120`, `default:"–"`, `urlencode`, `number`.
 - If a parameter consists of exactly one expression, the raw value is passed (list, object, number). `for_each` necessary.
 - In JSON parameters (`*_json`, HTTP-`body`) texts are escaped JSON safely, so values used cannot break the JSON.
-- In `recipients` If the value contains commas or line breaks, a wildcard gives exactly one receiver. `join`: `{{ vars.empfaenger | join:", " }}`.
+- In `recipients` If the value contains commas or line breaks, a wildcard gives exactly one receiver. `join`: `{{ vars.recipients | join:", " }}`.
 - In `headers`, an inserted value remains in its row.
 
 ## Execution, errors and logs
@@ -162,8 +162,33 @@ The last user to save a flow becomes its owner. Only the owner and administrator
 - Scheduled, event and webhook runs resolve the owner's current permissions through `Host.UserAccess`. Disabled owners and owners without automation access cannot start background runs.
 - Tests and **Run now** use the permissions of the person clicking the button.
 - Element events require read access to that element. Events without an element, such as `form.submitted`, require `events.view` or administrator access.
-- `mail.send` requires read access to the email document.
+- `mail.send` requires view and publish rights on the email document and
+  access to the SMTP profile of its website (`smtp.send.<profile>`). The
+  website's profile is always used.
 - Studio endpoints require an authenticated session and the applicable AI permission. Write requests also require CSRF validation. See [permissions](permissions.md).
+
+### Approval after AI steps
+
+Page texts, form entries and webhook bodies can contain instructions that
+influence a language model. Once a model was asked in a run, these steps
+stop with an error unless **Run after AI steps without approval**
+(`allow_ai`) is enabled in the step:
+
+- publishing, withdrawing or deleting an object or page
+- creating an object or page as published
+- changing the SEO title or navigation name, which are live immediately
+- `mail.send` and `http.request`
+
+Saving drafts, setting object fields and creating unpublished elements
+work without it. An expression cannot enable the switch and an AI
+generated flow never contains it. `ai.site_check` does not ask a model.
+Enable it only where a wrong answer does no harm, for example a mail to a
+fixed internal address. The rule also applies to a flow that starts because
+another flow changed an element after an AI step. An edit by a person in
+between starts without this mark.
+
+**Upgrade:** Existing flows with such a step after an AI step stop there
+until their owner enables the switch.
 
 A flow cannot trigger itself. Changes from another flow only trigger a run when explicitly enabled. Chains stop at depth three. Validation rejects operations on users, roles, permissions, credentials, settings and plugins.
 
@@ -185,7 +210,7 @@ An incoming webhook does not itself grant access to private services.
 - The flow still runs under its owner's current permissions. Changes to
   permissions apply independently of these network restrictions.
 
-Webhooks accept POST requests up to 256 KB. Each flow has a unique token of at least 32 characters. The service compares tokens in constant time and assigns a new token when copying a flow.
+Webhooks accept POST requests up to 256 KB. Each flow accepts 60 calls per minute and server instance. Unknown tokens count towards the form rate limit of the client address (`TONKAGO_FORM_RATE_*`). Both answer with HTTP 429 and `Retry-After`. Each flow has a unique token of at least 32 characters. The service compares tokens in constant time and assigns a new token when copying a flow.
 
 ## Templates
 

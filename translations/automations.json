@@ -1,0 +1,2420 @@
+{
+  "equals": [
+    "ist gleich",
+    "est égal à",
+    "è uguale a",
+    "es igual a"
+  ],
+  "does not equal": [
+    "ist ungleich",
+    "n’est pas égal à",
+    "è diverso da",
+    "es distinto de"
+  ],
+  "contains": [
+    "enthält",
+    "contient",
+    "contiene",
+    "contiene"
+  ],
+  "does not contain": [
+    "enthält nicht",
+    "ne contient pas",
+    "non contiene",
+    "no contiene"
+  ],
+  "starts with": [
+    "beginnt mit",
+    "commence par",
+    "inizia con",
+    "empieza por"
+  ],
+  "ends with": [
+    "endet mit",
+    "se termine par",
+    "finisce con",
+    "termina en"
+  ],
+  "greater than": [
+    "größer als",
+    "supérieur à",
+    "maggiore di",
+    "mayor que"
+  ],
+  "greater than or equal": [
+    "größer gleich",
+    "supérieur ou égal à",
+    "maggiore o uguale a",
+    "mayor o igual que"
+  ],
+  "less than": [
+    "kleiner als",
+    "inférieur à",
+    "minore di",
+    "menor que"
+  ],
+  "less than or equal": [
+    "kleiner gleich",
+    "inférieur ou égal à",
+    "minore o uguale a",
+    "menor o igual que"
+  ],
+  "is empty": [
+    "ist leer",
+    "est vide",
+    "è vuoto",
+    "está vacío"
+  ],
+  "is not empty": [
+    "ist nicht leer",
+    "n’est pas vide",
+    "non è vuoto",
+    "no está vacío"
+  ],
+  "matches regex": [
+    "passt auf Regex",
+    "correspond à la regex",
+    "corrisponde alla regex",
+    "coincide con la regex"
+  ],
+  "is true": [
+    "ist wahr",
+    "est vrai",
+    "è vero",
+    "es verdadero"
+  ],
+  "Object": [
+    "Objekt",
+    "Objet",
+    "Oggetto",
+    "Objeto"
+  ],
+  "Page / document": [
+    "Seite / Dokument",
+    "Page / document",
+    "Pagina / documento",
+    "Página / documento"
+  ],
+  "Asset": [
+    "Asset",
+    "Ressource",
+    "Asset",
+    "Recurso"
+  ],
+  "any": [
+    "egal",
+    "peu importe",
+    "qualsiasi",
+    "cualquiera"
+  ],
+  "published only": [
+    "nur veröffentlichte",
+    "publiés uniquement",
+    "solo pubblicati",
+    "solo publicados"
+  ],
+  "unpublished only": [
+    "nur unveröffentlichte",
+    "non publiés uniquement",
+    "solo non pubblicati",
+    "solo no publicados"
+  ],
+  "Manual": [
+    "Manuell",
+    "Manuel",
+    "Manuale",
+    "Manual"
+  ],
+  "Starts only when you click “Test run” or “Run”. Optional test data is available as {{trigger.payload}}.": [
+    "Startet nur per Klick auf „Testlauf“ oder „Ausführen“. Optionale Test-Daten stehen als {{trigger.payload}} bereit.",
+    "Démarre uniquement par un clic sur « Test » ou « Exécuter ». Les données de test facultatives sont disponibles sous {{trigger.payload}}.",
+    "Si avvia solo con un clic su «Esecuzione di prova» o «Esegui». I dati di prova facoltativi sono disponibili come {{trigger.payload}}.",
+    "Solo se inicia al hacer clic en «Prueba» o «Ejecutar». Los datos de prueba opcionales están disponibles como {{trigger.payload}}."
+  ],
+  "Schedule": [
+    "Zeitplan",
+    "Planification",
+    "Pianificazione",
+    "Programación"
+  ],
+  "Runs regularly: at an interval, daily or on certain weekdays at the chosen time.": [
+    "Läuft regelmäßig: im Intervall, täglich oder an bestimmten Wochentagen zur gewählten Uhrzeit.",
+    "S’exécute régulièrement : à intervalle, chaque jour ou certains jours de la semaine à l’heure choisie.",
+    "Viene eseguito regolarmente: a intervalli, ogni giorno o in determinati giorni della settimana all’ora scelta.",
+    "Se ejecuta con regularidad: a intervalos, a diario o en determinados días de la semana a la hora elegida."
+  ],
+  "Frequency": [
+    "Rhythmus",
+    "Fréquence",
+    "Frequenza",
+    "Frecuencia"
+  ],
+  "Interval": [
+    "Intervall",
+    "Intervalle",
+    "Intervallo",
+    "Intervalo"
+  ],
+  "Daily": [
+    "Täglich",
+    "Chaque jour",
+    "Ogni giorno",
+    "A diario"
+  ],
+  "Weekly": [
+    "Wöchentlich",
+    "Chaque semaine",
+    "Ogni settimana",
+    "Cada semana"
+  ],
+  "Every … minutes": [
+    "Alle … Minuten",
+    "Toutes les … minutes",
+    "Ogni … minuti",
+    "Cada … minutos"
+  ],
+  "Interval only (at least 1).": [
+    "Nur bei Intervall (mindestens 1).",
+    "Pour l’intervalle uniquement (au moins 1).",
+    "Solo per intervallo (almeno 1).",
+    "Solo con intervalo (mínimo 1)."
+  ],
+  "Time": [
+    "Uhrzeit",
+    "Heure",
+    "Ora",
+    "Hora"
+  ],
+  "HH:MM, for daily or weekly.": [
+    "HH:MM, bei Täglich/Wöchentlich.",
+    "HH:MM, pour chaque jour ou chaque semaine.",
+    "HH:MM, per giornaliero o settimanale.",
+    "HH:MM, para diario o semanal."
+  ],
+  "Weekdays": [
+    "Wochentage",
+    "Jours de la semaine",
+    "Giorni della settimana",
+    "Días de la semana"
+  ],
+  "1=Mon … 7=Sun, for weekly.": [
+    "1=Mo … 7=So, bei Wöchentlich.",
+    "1=lun … 7=dim, pour chaque semaine.",
+    "1=lun … 7=dom, per settimanale.",
+    "1=lun … 7=dom, para semanal."
+  ],
+  "Time zone": [
+    "Zeitzone",
+    "Fuseau horaire",
+    "Fuso orario",
+    "Zona horaria"
+  ],
+  "Empty = server time.": [
+    "Leer = Serverzeit.",
+    "Vide = heure du serveur.",
+    "Vuoto = ora del server.",
+    "Vacío = hora del servidor."
+  ],
+  "Element event": [
+    "Element-Ereignis",
+    "Événement d’élément",
+    "Evento elemento",
+    "Evento de elemento"
+  ],
+  "Reacts immediately when an object, page or asset is created, saved, published, moved, renamed or deleted in the CMS.": [
+    "Reagiert sofort, wenn im CMS ein Objekt, eine Seite oder ein Asset angelegt, gespeichert, veröffentlicht, verschoben, umbenannt oder gelöscht wird.",
+    "Réagit immédiatement lorsqu’un objet, une page ou une ressource est créé, enregistré, publié, déplacé, renommé ou supprimé dans le CMS.",
+    "Reagisce subito quando nel CMS un oggetto, una pagina o un asset viene creato, salvato, pubblicato, spostato, rinominato o eliminato.",
+    "Reacciona de inmediato cuando en el CMS se crea, guarda, publica, mueve, renombra o elimina un objeto, una página o un recurso."
+  ],
+  "Element type": [
+    "Elementtyp",
+    "Type d’élément",
+    "Tipo di elemento",
+    "Tipo de elemento"
+  ],
+  "Events": [
+    "Ereignisse",
+    "Événements",
+    "Eventi",
+    "Eventos"
+  ],
+  "Comma-separated: create, save, publish, unpublish, delete, move, rename.": [
+    "Kommagetrennt: create, save, publish, unpublish, delete, move, rename.",
+    "Séparés par des virgules : create, save, publish, unpublish, delete, move, rename.",
+    "Separati da virgole: create, save, publish, unpublish, delete, move, rename.",
+    "Separados por comas: create, save, publish, unpublish, delete, move, rename."
+  ],
+  "Class": [
+    "Klasse",
+    "Classe",
+    "Classe",
+    "Clase"
+  ],
+  "Only objects of this class (empty = all).": [
+    "Nur Objekte dieser Klasse (leer = alle).",
+    "Uniquement les objets de cette classe (vide = tous).",
+    "Solo oggetti di questa classe (vuoto = tutti).",
+    "Solo objetos de esta clase (vacío = todos)."
+  ],
+  "Path starts with": [
+    "Pfad beginnt mit",
+    "Le chemin commence par",
+    "Il percorso inizia con",
+    "La ruta empieza por"
+  ],
+  "Only when fields change": [
+    "Nur wenn sich Felder ändern",
+    "Uniquement si des champs changent",
+    "Solo se cambiano dei campi",
+    "Solo si cambian campos"
+  ],
+  "Objects only: triggers only when one of these field values has changed since the last run. Changed fields are in {{trigger.changed}}.": [
+    "Nur Objekte: löst nur aus, wenn sich einer dieser Feldwerte seit dem letzten Lauf geändert hat. Geänderte Felder stehen in {{trigger.changed}}.",
+    "Objets uniquement : ne se déclenche que si l’une de ces valeurs de champ a changé depuis la dernière exécution. Les champs modifiés sont dans {{trigger.changed}}.",
+    "Solo oggetti: si attiva solo se uno di questi valori è cambiato dall’ultima esecuzione. I campi modificati sono in {{trigger.changed}}.",
+    "Solo objetos: se activa únicamente si uno de estos valores ha cambiado desde la última ejecución. Los campos modificados están en {{trigger.changed}}."
+  ],
+  "Also react to changes made by other automations": [
+    "Auch auf Änderungen anderer Automatisierungen reagieren",
+    "Réagir aussi aux modifications d’autres automatisations",
+    "Reagisci anche alle modifiche di altre automazioni",
+    "Reaccionar también a cambios de otras automatizaciones"
+  ],
+  "Off = changes made by flows trigger nothing (loop protection). A flow never triggers itself; 3 levels at most.": [
+    "Aus = Änderungen durch Flows lösen nichts aus (Schutz vor Schleifen). Ein Flow löst sich nie selbst aus; maximal 3 Ebenen.",
+    "Désactivé = les modifications faites par des flows ne déclenchent rien (protection contre les boucles). Un flow ne se déclenche jamais lui-même ; 3 niveaux au maximum.",
+    "Disattivato = le modifiche fatte dai flow non attivano nulla (protezione dai cicli). Un flow non attiva mai sé stesso; al massimo 3 livelli.",
+    "Desactivado = los cambios hechos por flows no activan nada (protección contra bucles). Un flow nunca se activa a sí mismo; 3 niveles como máximo."
+  ],
+  "Event": [
+    "Ereignis",
+    "Événement",
+    "Evento",
+    "Evento"
+  ],
+  "Reacts to events of the event bus: forms (form.submitted), newsletter (newsletter.campaign.completed, newsletter.confirmed), mails (mail.sent, mail.failed), 404 (page.not_found), searches without results (search.no_results), failed jobs (job.failed), element events (e.g. document.publish) and your own events from controllers (custom.*) or bundles. Security events are excluded.": [
+    "Reagiert auf Ereignisse des Event-Busses: Formulare (form.submitted), Newsletter (newsletter.campaign.completed, newsletter.confirmed), Mails (mail.sent, mail.failed), 404 (page.not_found), Suche ohne Treffer (search.no_results), fehlgeschlagene Jobs (job.failed), Element-Ereignisse (z. B. document.publish) und eigene Ereignisse aus Controllern (custom.*) oder Bundles. Sicherheitsereignisse sind ausgenommen.",
+    "Réagit aux événements du bus d’événements : formulaires (form.submitted), newsletter (newsletter.campaign.completed, newsletter.confirmed), e-mails (mail.sent, mail.failed), 404 (page.not_found), recherches sans résultat (search.no_results), tâches échouées (job.failed), événements d’éléments (p. ex. document.publish) et événements propres issus de contrôleurs (custom.*) ou de bundles. Les événements de sécurité sont exclus.",
+    "Reagisce agli eventi del bus: moduli (form.submitted), newsletter (newsletter.campaign.completed, newsletter.confirmed), e-mail (mail.sent, mail.failed), 404 (page.not_found), ricerche senza risultati (search.no_results), job falliti (job.failed), eventi di elementi (ad es. document.publish) ed eventi propri da controller (custom.*) o bundle. Gli eventi di sicurezza sono esclusi.",
+    "Reacciona a eventos del bus de eventos: formularios (form.submitted), boletín (newsletter.campaign.completed, newsletter.confirmed), correos (mail.sent, mail.failed), 404 (page.not_found), búsquedas sin resultados (search.no_results), tareas fallidas (job.failed), eventos de elementos (p. ej. document.publish) y eventos propios de controladores (custom.*) o bundles. Los eventos de seguridad quedan excluidos."
+  ],
+  "Comma-separated; “area.*” for all events of an area. The data is in {{trigger.event.data}}, see the event log in the Studio.": [
+    "Kommagetrennt; „bereich.*“ für alle eines Bereichs. Die Daten stehen in {{trigger.event.data}}, siehe Ereignis-Log im Studio.",
+    "Séparés par des virgules ; « domaine.* » pour tous ceux d’un domaine. Les données sont dans {{trigger.event.data}}, voir le journal des événements dans le Studio.",
+    "Separati da virgole; «area.*» per tutti quelli di un’area. I dati sono in {{trigger.event.data}}, vedi il registro eventi nello Studio.",
+    "Separados por comas; «área.*» para todos los de un área. Los datos están en {{trigger.event.data}}, véase el registro de eventos en el Studio."
+  ],
+  "Also react to events of other automations": [
+    "Auch auf Ereignisse anderer Automatisierungen reagieren",
+    "Réagir aussi aux événements d’autres automatisations",
+    "Reagisci anche agli eventi di altre automazioni",
+    "Reaccionar también a eventos de otras automatizaciones"
+  ],
+  "Off = events caused by flows start nothing (loop protection). 3 levels at most.": [
+    "Aus = Ereignisse, die Flows auslösen, starten nichts (Schutz vor Schleifen). Maximal 3 Ebenen.",
+    "Désactivé = les événements provoqués par des flows ne démarrent rien (protection contre les boucles). 3 niveaux au maximum.",
+    "Disattivato = gli eventi generati dai flow non avviano nulla (protezione dai cicli). Al massimo 3 livelli.",
+    "Desactivado = los eventos provocados por flows no inician nada (protección contra bucles). 3 niveles como máximo."
+  ],
+  "Starts on POST /b/ai/webhook/{token}. The JSON body is available as {{trigger.payload}}; if the flow sets the variable “response”, it is returned in the reply.": [
+    "Startet bei POST /b/ai/webhook/{token}. Der JSON-Body steht als {{trigger.payload}} bereit; setzt der Flow die Variable „response“, kommt sie in der Antwort zurück.",
+    "Démarre sur POST /b/ai/webhook/{token}. Le corps JSON est disponible sous {{trigger.payload}} ; si le flow définit la variable « response », elle est renvoyée dans la réponse.",
+    "Si avvia con POST /b/ai/webhook/{token}. Il corpo JSON è disponibile come {{trigger.payload}}; se il flow imposta la variabile «response», viene restituita nella risposta.",
+    "Se inicia con POST /b/ai/webhook/{token}. El cuerpo JSON está disponible como {{trigger.payload}}; si el flow define la variable «response», se devuelve en la respuesta."
+  ],
+  "At least 32 characters (A–Z, a–z, 0–9, - and _). Generate it in the editor.": [
+    "Mindestens 32 Zeichen (A–Z, a–z, 0–9, - und _). Im Editor erzeugen lassen.",
+    "Au moins 32 caractères (A–Z, a–z, 0–9, - et _). À générer dans l’éditeur.",
+    "Almeno 32 caratteri (A–Z, a–z, 0–9, - e _). Generarlo nell’editor.",
+    "Al menos 32 caracteres (A–Z, a–z, 0–9, - y _). Genérelo en el editor."
+  ],
+  "If / then": [
+    "Wenn / Dann",
+    "Si / alors",
+    "Se / allora",
+    "Si / entonces"
+  ],
+  "Branches into “true” and “false” based on a condition.": [
+    "Verzweigt nach einer Bedingung in „wahr“ und „falsch“.",
+    "Se divise en « vrai » et « faux » selon une condition.",
+    "Si dirama in «vero» e «falso» in base a una condizione.",
+    "Se divide en «verdadero» y «falso» según una condición."
+  ],
+  "Continues only if the condition is met; otherwise this branch ends without an error.": [
+    "Läuft nur weiter, wenn die Bedingung zutrifft; sonst endet dieser Zweig ohne Fehler.",
+    "Ne continue que si la condition est remplie ; sinon cette branche se termine sans erreur.",
+    "Prosegue solo se la condizione è soddisfatta; altrimenti il ramo termina senza errore.",
+    "Solo continúa si se cumple la condición; si no, la rama termina sin error."
+  ],
+  "Switch": [
+    "Weiche",
+    "Aiguillage",
+    "Scambio",
+    "Selector"
+  ],
+  "Compares a value with up to four cases and follows the matching output (otherwise “default”).": [
+    "Vergleicht einen Wert mit bis zu vier Fällen und folgt dem passenden Ausgang (sonst „default“).",
+    "Compare une valeur à quatre cas au maximum et suit la sortie correspondante (sinon « default »).",
+    "Confronta un valore con al massimo quattro casi e segue l’uscita corrispondente (altrimenti «default»).",
+    "Compara un valor con hasta cuatro casos y sigue la salida correspondiente (si no, «default»)."
+  ],
+  "Value": [
+    "Wert",
+    "Valeur",
+    "Valore",
+    "Valor"
+  ],
+  "Case 1": [
+    "Fall 1",
+    "Cas 1",
+    "Caso 1",
+    "Caso 1"
+  ],
+  "Case 2": [
+    "Fall 2",
+    "Cas 2",
+    "Caso 2",
+    "Caso 2"
+  ],
+  "Case 3": [
+    "Fall 3",
+    "Cas 3",
+    "Caso 3",
+    "Caso 3"
+  ],
+  "Case 4": [
+    "Fall 4",
+    "Cas 4",
+    "Caso 4",
+    "Caso 4"
+  ],
+  "Set variables": [
+    "Variablen setzen",
+    "Définir des variables",
+    "Imposta variabili",
+    "Definir variables"
+  ],
+  "Sets variables ({{vars.name}}), one per line in the format name = value.": [
+    "Setzt Variablen ({{vars.name}}), eine pro Zeile im Format name = Wert.",
+    "Définit des variables ({{vars.name}}), une par ligne au format nom = valeur.",
+    "Imposta variabili ({{vars.name}}), una per riga nel formato nome = valore.",
+    "Define variables ({{vars.name}}), una por línea con el formato nombre = valor."
+  ],
+  "Assignments": [
+    "Zuweisungen",
+    "Affectations",
+    "Assegnazioni",
+    "Asignaciones"
+  ],
+  "For each item": [
+    "Für jedes Element",
+    "Pour chaque élément",
+    "Per ogni elemento",
+    "Para cada elemento"
+  ],
+  "Runs the output “each” for every list item ({{item}}, {{index}}) and then “done”.": [
+    "Führt den Ausgang „each“ für jedes Listenelement aus ({{item}}, {{index}}) und danach „done“.",
+    "Exécute la sortie « each » pour chaque élément de la liste ({{item}}, {{index}}), puis « done ».",
+    "Esegue l’uscita «each» per ogni elemento della lista ({{item}}, {{index}}) e poi «done».",
+    "Ejecuta la salida «each» para cada elemento de la lista ({{item}}, {{index}}) y después «done»."
+  ],
+  "List": [
+    "Liste",
+    "Liste",
+    "Elenco",
+    "Lista"
+  ],
+  "Expression that returns a list, or comma-separated text.": [
+    "Ausdruck, der eine Liste liefert, oder kommagetrennter Text.",
+    "Expression renvoyant une liste, ou texte séparé par des virgules.",
+    "Espressione che restituisce un elenco o testo separato da virgole.",
+    "Expresión que devuelve una lista, o texto separado por comas."
+  ],
+  "At most": [
+    "Höchstens",
+    "Au maximum",
+    "Al massimo",
+    "Como máximo"
+  ],
+  "Upper limit 200.": [
+    "Obergrenze 200.",
+    "Limite supérieure : 200.",
+    "Limite massimo 200.",
+    "Límite máximo: 200."
+  ],
+  "Wait": [
+    "Warten",
+    "Attendre",
+    "Attendi",
+    "Esperar"
+  ],
+  "Pauses the run briefly (30 seconds at most), e.g. for external systems.": [
+    "Pausiert den Lauf kurz (höchstens 30 Sekunden), z. B. für externe Systeme.",
+    "Suspend brièvement l’exécution (30 secondes au maximum), p. ex. pour des systèmes externes.",
+    "Sospende brevemente l’esecuzione (al massimo 30 secondi), ad es. per sistemi esterni.",
+    "Pausa brevemente la ejecución (30 segundos como máximo), p. ej. para sistemas externos."
+  ],
+  "Seconds": [
+    "Sekunden",
+    "Secondes",
+    "Secondi",
+    "Segundos"
+  ],
+  "Stop": [
+    "Beenden",
+    "Arrêter",
+    "Termina",
+    "Detener"
+  ],
+  "Ends the run with a status and message.": [
+    "Beendet den Lauf mit Status und Meldung.",
+    "Termine l’exécution avec un statut et un message.",
+    "Termina l’esecuzione con stato e messaggio.",
+    "Finaliza la ejecución con un estado y un mensaje."
+  ],
+  "Success": [
+    "Erfolg",
+    "Réussite",
+    "Successo",
+    "Correcto"
+  ],
+  "Error": [
+    "Fehler",
+    "Erreur",
+    "Errore",
+    "Error"
+  ],
+  "Message": [
+    "Meldung",
+    "Message",
+    "Messaggio",
+    "Mensaje"
+  ],
+  "Load object": [
+    "Objekt laden",
+    "Charger un objet",
+    "Carica oggetto",
+    "Cargar objeto"
+  ],
+  "Loads an object with all fields.": [
+    "Lädt ein Objekt mit allen Feldern.",
+    "Charge un objet avec tous ses champs.",
+    "Carica un oggetto con tutti i campi.",
+    "Carga un objeto con todos sus campos."
+  ],
+  "Object ID": [
+    "Objekt-ID",
+    "ID de l’objet",
+    "ID oggetto",
+    "ID del objeto"
+  ],
+  "Search objects": [
+    "Objekte suchen",
+    "Rechercher des objets",
+    "Cerca oggetti",
+    "Buscar objetos"
+  ],
+  "Lists objects of a class (optional search text, status, folder).": [
+    "Listet Objekte einer Klasse (optional Suchtext, Status, Ordner).",
+    "Liste les objets d’une classe (texte de recherche, statut et dossier facultatifs).",
+    "Elenca gli oggetti di una classe (testo di ricerca, stato e cartella facoltativi).",
+    "Lista los objetos de una clase (texto de búsqueda, estado y carpeta opcionales)."
+  ],
+  "Search text": [
+    "Suchtext",
+    "Texte recherché",
+    "Testo di ricerca",
+    "Texto de búsqueda"
+  ],
+  "Folder ID": [
+    "Ordner-ID",
+    "ID du dossier",
+    "ID cartella",
+    "ID de la carpeta"
+  ],
+  "Created in the last … minutes": [
+    "Angelegt in den letzten … Minuten",
+    "Créés au cours des … dernières minutes",
+    "Creati negli ultimi … minuti",
+    "Creados en los últimos … minutos"
+  ],
+  "Number": [
+    "Anzahl",
+    "Nombre",
+    "Numero",
+    "Cantidad"
+  ],
+  "100 at most.": [
+    "Höchstens 100.",
+    "100 au maximum.",
+    "Al massimo 100.",
+    "100 como máximo."
+  ],
+  "Create object": [
+    "Objekt anlegen",
+    "Créer un objet",
+    "Crea oggetto",
+    "Crear objeto"
+  ],
+  "Creates an object (fields as JSON).": [
+    "Legt ein Objekt an (Felder als JSON).",
+    "Crée un objet (champs en JSON).",
+    "Crea un oggetto (campi in JSON).",
+    "Crea un objeto (campos en JSON)."
+  ],
+  "Key": [
+    "Schlüssel",
+    "Clé",
+    "Chiave",
+    "Clave"
+  ],
+  "or folder path": [
+    "oder Ordnerpfad",
+    "ou chemin du dossier",
+    "o percorso cartella",
+    "o ruta de carpeta"
+  ],
+  "Created if needed.": [
+    "Wird bei Bedarf angelegt.",
+    "Créé au besoin.",
+    "Viene creato se necessario.",
+    "Se crea si es necesario."
+  ],
+  "Fields (JSON)": [
+    "Felder (JSON)",
+    "Champs (JSON)",
+    "Campi (JSON)",
+    "Campos (JSON)"
+  ],
+  "Publish": [
+    "Veröffentlichen",
+    "Publier",
+    "Pubblica",
+    "Publicar"
+  ],
+  "Update object": [
+    "Objekt ändern",
+    "Modifier un objet",
+    "Modifica oggetto",
+    "Modificar objeto"
+  ],
+  "Writes fields of an object. “Merge” keeps all other fields.": [
+    "Schreibt Felder eines Objekts. „Zusammenführen“ behält alle anderen Felder.",
+    "Écrit des champs d’un objet. « Fusionner » conserve tous les autres champs.",
+    "Scrive campi di un oggetto. «Unisci» mantiene tutti gli altri campi.",
+    "Escribe campos de un objeto. «Combinar» conserva los demás campos."
+  ],
+  "Merge": [
+    "Zusammenführen",
+    "Fusionner",
+    "Unisci",
+    "Combinar"
+  ],
+  "Set object field": [
+    "Objektfeld setzen",
+    "Définir un champ d’objet",
+    "Imposta campo oggetto",
+    "Definir campo de objeto"
+  ],
+  "Sets exactly one field of an object (all others stay).": [
+    "Setzt genau ein Feld eines Objekts (alle anderen bleiben).",
+    "Définit un seul champ d’un objet (les autres restent).",
+    "Imposta un solo campo di un oggetto (gli altri restano).",
+    "Define un solo campo de un objeto (los demás se mantienen)."
+  ],
+  "Field": [
+    "Feld",
+    "Champ",
+    "Campo",
+    "Campo"
+  ],
+  "Publish object": [
+    "Objekt veröffentlichen",
+    "Publier un objet",
+    "Pubblica oggetto",
+    "Publicar objeto"
+  ],
+  "Publishes or unpublishes an object.": [
+    "Veröffentlicht ein Objekt oder zieht es zurück.",
+    "Publie ou dépublie un objet.",
+    "Pubblica o ritira un oggetto.",
+    "Publica o despublica un objeto."
+  ],
+  "Publish (off = unpublish)": [
+    "Veröffentlichen (aus = zurückziehen)",
+    "Publier (désactivé = dépublier)",
+    "Pubblica (disattivato = ritira)",
+    "Publicar (desactivado = despublicar)"
+  ],
+  "Delete object": [
+    "Objekt löschen",
+    "Supprimer un objet",
+    "Elimina oggetto",
+    "Eliminar objeto"
+  ],
+  "Moves an object to the trash.": [
+    "Verschiebt ein Objekt in den Papierkorb.",
+    "Déplace un objet dans la corbeille.",
+    "Sposta un oggetto nel cestino.",
+    "Mueve un objeto a la papelera."
+  ],
+  "Translate object": [
+    "Objekt übersetzen",
+    "Traduire un objet",
+    "Traduci oggetto",
+    "Traducir objeto"
+  ],
+  "Translates the text fields of an object with AI and saves them.": [
+    "Übersetzt die Textfelder eines Objekts mit KI und speichert sie.",
+    "Traduit les champs de texte d’un objet avec l’IA et les enregistre.",
+    "Traduce i campi di testo di un oggetto con l’IA e li salva.",
+    "Traduce con IA los campos de texto de un objeto y los guarda."
+  ],
+  "Load page": [
+    "Seite laden",
+    "Charger une page",
+    "Carica pagina",
+    "Cargar página"
+  ],
+  "Loads a page with settings and editables.": [
+    "Lädt eine Seite mit Einstellungen und Editables.",
+    "Charge une page avec ses réglages et ses zones éditables.",
+    "Carica una pagina con impostazioni e aree modificabili.",
+    "Carga una página con sus ajustes y zonas editables."
+  ],
+  "Page ID": [
+    "Seiten-ID",
+    "ID de la page",
+    "ID pagina",
+    "ID de la página"
+  ],
+  "Search pages": [
+    "Seiten suchen",
+    "Rechercher des pages",
+    "Cerca pagine",
+    "Buscar páginas"
+  ],
+  "Lists pages by type, path, language and status.": [
+    "Listet Seiten nach Typ, Pfad, Sprache und Status.",
+    "Liste les pages par type, chemin, langue et statut.",
+    "Elenca le pagine per tipo, percorso, lingua e stato.",
+    "Lista las páginas por tipo, ruta, idioma y estado."
+  ],
+  "Type": [
+    "Typ",
+    "Type",
+    "Tipo",
+    "Tipo"
+  ],
+  "all": [
+    "alle",
+    "tous",
+    "tutti",
+    "todos"
+  ],
+  "Snippet": [
+    "Snippet",
+    "Extrait",
+    "Snippet",
+    "Fragmento"
+  ],
+  "Link": [
+    "Link",
+    "Lien",
+    "Link",
+    "Enlace"
+  ],
+  "Folder": [
+    "Ordner",
+    "Dossier",
+    "Cartella",
+    "Carpeta"
+  ],
+  "Email": [
+    "E-Mail",
+    "E-mail",
+    "E-mail",
+    "Correo electrónico"
+  ],
+  "Changed in the last … minutes": [
+    "Geändert in den letzten … Minuten",
+    "Modifiées au cours des … dernières minutes",
+    "Modificate negli ultimi … minuti",
+    "Modificadas en los últimos … minutos"
+  ],
+  "Create page": [
+    "Seite anlegen",
+    "Créer une page",
+    "Crea pagina",
+    "Crear página"
+  ],
+  "Creates a page, optionally with content (editables JSON) and published.": [
+    "Legt eine Seite an, optional mit Inhalten (Editables-JSON) und veröffentlicht.",
+    "Crée une page, éventuellement avec du contenu (JSON des zones éditables) et publiée.",
+    "Crea una pagina, facoltativamente con contenuti (JSON delle aree modificabili) e pubblicata.",
+    "Crea una página, opcionalmente con contenido (JSON de zonas editables) y publicada."
+  ],
+  "Parent ID": [
+    "Eltern-ID",
+    "ID parent",
+    "ID principale",
+    "ID superior"
+  ],
+  "Template": [
+    "Template",
+    "Gabarit",
+    "Template",
+    "Plantilla"
+  ],
+  "SEO title": [
+    "SEO-Titel",
+    "Titre SEO",
+    "Titolo SEO",
+    "Título SEO"
+  ],
+  "Navigation name": [
+    "Navigationsname",
+    "Nom de navigation",
+    "Nome di navigazione",
+    "Nombre de navegación"
+  ],
+  "Content (JSON)": [
+    "Inhalte (JSON)",
+    "Contenu (JSON)",
+    "Contenuti (JSON)",
+    "Contenido (JSON)"
+  ],
+  "Update page": [
+    "Seite ändern",
+    "Modifier une page",
+    "Modifica pagina",
+    "Modificar página"
+  ],
+  "Saves content (draft or published) or SEO title/navigation name.": [
+    "Speichert Inhalte (Entwurf oder veröffentlicht) oder SEO-Titel/Navigationsname.",
+    "Enregistre le contenu (brouillon ou publié) ou le titre SEO/nom de navigation.",
+    "Salva i contenuti (bozza o pubblicati) o il titolo SEO/nome di navigazione.",
+    "Guarda el contenido (borrador o publicado) o el título SEO/nombre de navegación."
+  ],
+  "Publish content directly": [
+    "Inhalte direkt veröffentlichen",
+    "Publier directement le contenu",
+    "Pubblica subito i contenuti",
+    "Publicar el contenido directamente"
+  ],
+  "Publish page": [
+    "Seite veröffentlichen",
+    "Publier une page",
+    "Pubblica pagina",
+    "Publicar página"
+  ],
+  "Publishes the current draft or unpublishes the page.": [
+    "Veröffentlicht den aktuellen Entwurf oder zieht die Seite zurück.",
+    "Publie le brouillon actuel ou dépublie la page.",
+    "Pubblica la bozza attuale o ritira la pagina.",
+    "Publica el borrador actual o despublica la página."
+  ],
+  "Delete page": [
+    "Seite löschen",
+    "Supprimer une page",
+    "Elimina pagina",
+    "Eliminar página"
+  ],
+  "Moves a page to the trash.": [
+    "Verschiebt eine Seite in den Papierkorb.",
+    "Déplace une page dans la corbeille.",
+    "Sposta una pagina nel cestino.",
+    "Mueve una página a la papelera."
+  ],
+  "Translate page": [
+    "Seite übersetzen",
+    "Traduire une page",
+    "Traduci pagina",
+    "Traducir página"
+  ],
+  "Translates the text editables of a page with AI and saves them as a draft in the target page (e.g. the language version).": [
+    "Übersetzt die Text-Editables einer Seite mit KI und speichert sie als Entwurf in der Zielseite (z. B. der Sprachversion).",
+    "Traduit les zones de texte d’une page avec l’IA et les enregistre comme brouillon dans la page cible (p. ex. la version linguistique).",
+    "Traduce le aree di testo di una pagina con l’IA e le salva come bozza nella pagina di destinazione (ad es. la versione linguistica).",
+    "Traduce con IA las zonas de texto de una página y las guarda como borrador en la página de destino (p. ej. la versión en otro idioma)."
+  ],
+  "Source page ID": [
+    "Quellseite-ID",
+    "ID de la page source",
+    "ID pagina di origine",
+    "ID de la página de origen"
+  ],
+  "Empty = next installed language.": [
+    "Leer = nächste installierte Sprache.",
+    "Vide = langue installée suivante.",
+    "Vuoto = lingua installata successiva.",
+    "Vacío = siguiente idioma instalado."
+  ],
+  "Target page ID": [
+    "Zielseite-ID",
+    "ID de la page cible",
+    "ID pagina di destinazione",
+    "ID de la página de destino"
+  ],
+  "Page in which the draft is saved. Empty = only translate (output), save nothing.": [
+    "Seite, in die der Entwurf gespeichert wird. Leer = nur übersetzen (Ausgabe), nichts speichern.",
+    "Page dans laquelle le brouillon est enregistré. Vide = traduire uniquement (sortie), sans rien enregistrer.",
+    "Pagina in cui viene salvata la bozza. Vuoto = solo tradurre (output), senza salvare.",
+    "Página donde se guarda el borrador. Vacío = solo traducir (salida), sin guardar nada."
+  ],
+  "Ensure object folder": [
+    "Objektordner sicherstellen",
+    "Garantir un dossier d’objets",
+    "Assicura cartella oggetti",
+    "Asegurar carpeta de objetos"
+  ],
+  "Creates an object folder path if it is missing and returns its ID.": [
+    "Legt einen Objektordner-Pfad an, falls er fehlt, und liefert seine ID.",
+    "Crée un chemin de dossiers d’objets s’il manque et renvoie son ID.",
+    "Crea un percorso di cartelle oggetti se manca e ne restituisce l’ID.",
+    "Crea una ruta de carpetas de objetos si falta y devuelve su ID."
+  ],
+  "Path": [
+    "Pfad",
+    "Chemin",
+    "Percorso",
+    "Ruta"
+  ],
+  "AI: generate text": [
+    "KI: Text erzeugen",
+    "IA : générer du texte",
+    "IA: genera testo",
+    "IA: generar texto"
+  ],
+  "Generates text from a prompt. Result in {{nodes.<id>.text}}.": [
+    "Erzeugt Text aus einem Prompt. Ergebnis in {{nodes.<id>.text}}.",
+    "Génère du texte à partir d’un prompt. Résultat dans {{nodes.<id>.text}}.",
+    "Genera testo da un prompt. Risultato in {{nodes.<id>.text}}.",
+    "Genera texto a partir de un prompt. Resultado en {{nodes.<id>.text}}."
+  ],
+  "Prompt": [
+    "Prompt",
+    "Prompt",
+    "Prompt",
+    "Prompt"
+  ],
+  "Role / system instruction": [
+    "Rolle / Systemanweisung",
+    "Rôle / instruction système",
+    "Ruolo / istruzione di sistema",
+    "Rol / instrucción del sistema"
+  ],
+  "You are an editorial assistant.": [
+    "Du bist ein deutscher Redaktionsassistent.",
+    "Vous êtes un assistant de rédaction.",
+    "Sei un assistente di redazione.",
+    "Eres un asistente de redacción."
+  ],
+  "Provider task": [
+    "Anbieter-Aufgabe",
+    "Tâche du fournisseur",
+    "Attività del provider",
+    "Tarea del proveedor"
+  ],
+  "Generation": [
+    "Generierung",
+    "Génération",
+    "Generazione",
+    "Generación"
+  ],
+  "Rewriting": [
+    "Umschreiben",
+    "Reformulation",
+    "Riscrittura",
+    "Reescritura"
+  ],
+  "Default": [
+    "Standard",
+    "Par défaut",
+    "Predefinito",
+    "Predeterminado"
+  ],
+  "Max. length (tokens)": [
+    "Max. Länge (Tokens)",
+    "Longueur max. (tokens)",
+    "Lunghezza max. (token)",
+    "Longitud máx. (tokens)"
+  ],
+  "AI: summarize": [
+    "KI: Zusammenfassen",
+    "IA : résumer",
+    "IA: riassumi",
+    "IA: resumir"
+  ],
+  "Summarizes text (e.g. for a teaser or meta description).": [
+    "Fasst Text zusammen (z. B. für Teaser oder Meta-Beschreibung).",
+    "Résume un texte (p. ex. pour un teaser ou une méta-description).",
+    "Riassume un testo (ad es. per un teaser o una meta description).",
+    "Resume un texto (p. ej. para un teaser o una metadescripción)."
+  ],
+  "Text": [
+    "Text",
+    "Texte",
+    "Testo",
+    "Texto"
+  ],
+  "Length": [
+    "Länge",
+    "Longueur",
+    "Lunghezza",
+    "Longitud"
+  ],
+  "short (1–2 sentences)": [
+    "kurz (1–2 Sätze)",
+    "court (1–2 phrases)",
+    "breve (1–2 frasi)",
+    "corto (1–2 frases)"
+  ],
+  "medium (one paragraph)": [
+    "mittel (ein Absatz)",
+    "moyen (un paragraphe)",
+    "medio (un paragrafo)",
+    "medio (un párrafo)"
+  ],
+  "long": [
+    "lang",
+    "long",
+    "lungo",
+    "largo"
+  ],
+  "Meta description (≤155 characters)": [
+    "Meta-Beschreibung (≤155 Zeichen)",
+    "Méta-description (≤155 caractères)",
+    "Meta description (≤155 caratteri)",
+    "Metadescripción (≤155 caracteres)"
+  ],
+  "AI: classify": [
+    "KI: Klassifizieren",
+    "IA : classer",
+    "IA: classifica",
+    "IA: clasificar"
+  ],
+  "Assigns text to exactly one category, ideal before a switch.": [
+    "Ordnet Text genau einer Kategorie zu – ideal vor einer Weiche.",
+    "Attribue un texte à une seule catégorie, idéal avant un aiguillage.",
+    "Assegna un testo a una sola categoria, ideale prima di uno scambio.",
+    "Asigna un texto a una sola categoría, ideal antes de un selector."
+  ],
+  "Categories": [
+    "Kategorien",
+    "Catégories",
+    "Categorie",
+    "Categorías"
+  ],
+  "Instructions": [
+    "Hinweise",
+    "Consignes",
+    "Indicazioni",
+    "Indicaciones"
+  ],
+  "AI: extract data": [
+    "KI: Daten extrahieren",
+    "IA : extraire des données",
+    "IA: estrai dati",
+    "IA: extraer datos"
+  ],
+  "Reads structured fields (JSON) from free text, e.g. name, email, date.": [
+    "Liest strukturierte Felder (JSON) aus freiem Text, z. B. Name, E-Mail, Datum.",
+    "Extrait des champs structurés (JSON) d’un texte libre, p. ex. nom, e-mail, date.",
+    "Legge campi strutturati (JSON) da testo libero, ad es. nome, e-mail, data.",
+    "Lee campos estructurados (JSON) de texto libre, p. ej. nombre, correo, fecha."
+  ],
+  "Fields": [
+    "Felder",
+    "Champs",
+    "Campi",
+    "Campos"
+  ],
+  "AI: translate text": [
+    "KI: Text übersetzen",
+    "IA : traduire du texte",
+    "IA: traduci testo",
+    "IA: traducir texto"
+  ],
+  "Translates a text into a target language.": [
+    "Übersetzt einen Text in eine Zielsprache.",
+    "Traduit un texte dans une langue cible.",
+    "Traduce un testo in una lingua di destinazione.",
+    "Traduce un texto a un idioma de destino."
+  ],
+  "Website check": [
+    "Website-Prüfung",
+    "Vérification du site",
+    "Controllo del sito",
+    "Revisión del sitio"
+  ],
+  "Checks all visible pages (SEO, content) and returns the findings.": [
+    "Prüft alle sichtbaren Seiten (SEO, Inhalte) und liefert die Befunde.",
+    "Vérifie toutes les pages visibles (SEO, contenu) et renvoie les constats.",
+    "Controlla tutte le pagine visibili (SEO, contenuti) e restituisce i risultati.",
+    "Revisa todas las páginas visibles (SEO, contenido) y devuelve los hallazgos."
+  ],
+  "Send email": [
+    "E-Mail senden",
+    "Envoyer un e-mail",
+    "Invia e-mail",
+    "Enviar correo"
+  ],
+  "Sends an email document of the CMS to recipients. The data JSON is available in the template.": [
+    "Sendet ein E-Mail-Dokument des CMS an Empfänger. Daten-JSON steht im Template bereit.",
+    "Envoie un document e-mail du CMS aux destinataires. Le JSON de données est disponible dans le gabarit.",
+    "Invia un documento e-mail del CMS ai destinatari. Il JSON dei dati è disponibile nel template.",
+    "Envía un documento de correo del CMS a los destinatarios. El JSON de datos está disponible en la plantilla."
+  ],
+  "Email document ID": [
+    "E-Mail-Dokument-ID",
+    "ID du document e-mail",
+    "ID documento e-mail",
+    "ID del documento de correo"
+  ],
+  "Recipients": [
+    "Empfänger",
+    "Destinataires",
+    "Destinatari",
+    "Destinatarios"
+  ],
+  "Subject (optional)": [
+    "Betreff (optional)",
+    "Objet (facultatif)",
+    "Oggetto (facoltativo)",
+    "Asunto (opcional)"
+  ],
+  "Template data (JSON)": [
+    "Template-Daten (JSON)",
+    "Données du gabarit (JSON)",
+    "Dati del template (JSON)",
+    "Datos de la plantilla (JSON)"
+  ],
+  "HTTP request": [
+    "HTTP-Anfrage",
+    "Requête HTTP",
+    "Richiesta HTTP",
+    "Solicitud HTTP"
+  ],
+  "Calls an external API (e.g. Slack, Teams, CRM). Response in {{nodes.<id>.json}}.": [
+    "Ruft eine externe API auf (z. B. Slack, Teams, CRM). Antwort in {{nodes.<id>.json}}.",
+    "Appelle une API externe (p. ex. Slack, Teams, CRM). Réponse dans {{nodes.<id>.json}}.",
+    "Chiama un’API esterna (ad es. Slack, Teams, CRM). Risposta in {{nodes.<id>.json}}.",
+    "Llama a una API externa (p. ej. Slack, Teams, CRM). Respuesta en {{nodes.<id>.json}}."
+  ],
+  "Method": [
+    "Methode",
+    "Méthode",
+    "Metodo",
+    "Método"
+  ],
+  "URL": [
+    "URL",
+    "URL",
+    "URL",
+    "URL"
+  ],
+  "Headers": [
+    "Header",
+    "En-têtes",
+    "Intestazioni",
+    "Cabeceras"
+  ],
+  "Body": [
+    "Body",
+    "Corps",
+    "Corpo",
+    "Cuerpo"
+  ],
+  "Allow internal destinations (admins only)": [
+    "Interne Ziele erlauben (nur Admins)",
+    "Autoriser les destinations internes (admins uniquement)",
+    "Consenti destinazioni interne (solo admin)",
+    "Permitir destinos internos (solo administradores)"
+  ],
+  "Log": [
+    "Protokoll",
+    "Journal",
+    "Registro",
+    "Registro"
+  ],
+  "Writes a message to the run log.": [
+    "Schreibt eine Meldung ins Lauf-Protokoll.",
+    "Écrit un message dans le journal d’exécution.",
+    "Scrive un messaggio nel registro di esecuzione.",
+    "Escribe un mensaje en el registro de ejecución."
+  ],
+  "Run after AI steps without approval": [
+    "Nach KI-Schritten ohne Freigabe ausführen",
+    "Exécuter sans approbation après des étapes IA",
+    "Esegui senza approvazione dopo passaggi IA",
+    "Ejecutar sin aprobación tras pasos de IA"
+  ],
+  "Texts from pages, forms or webhooks can influence an AI. Without this switch the step stops once an AI has answered in the run.": [
+    "Texte aus Seiten, Formularen oder Webhooks können eine KI beeinflussen. Ohne Haken stoppt dieser Schritt, sobald im Lauf eine KI geantwortet hat.",
+    "Des textes de pages, de formulaires ou de webhooks peuvent influencer une IA. Sans cet interrupteur, l’étape s’arrête dès qu’une IA a répondu pendant l’exécution.",
+    "Testi di pagine, moduli o webhook possono influenzare un’IA. Senza questo interruttore il passaggio si ferma non appena un’IA ha risposto nell’esecuzione.",
+    "Los textos de páginas, formularios o webhooks pueden influir en una IA. Sin este interruptor, el paso se detiene en cuanto una IA ha respondido en la ejecución."
+  ],
+  "Comparison": [
+    "Vergleich",
+    "Comparaison",
+    "Confronto",
+    "Comparación"
+  ],
+  "Comparison value": [
+    "Vergleichswert",
+    "Valeur de comparaison",
+    "Valore di confronto",
+    "Valor de comparación"
+  ],
+  "Ignore case": [
+    "Groß/klein ignorieren",
+    "Ignorer la casse",
+    "Ignora maiuscole/minuscole",
+    "Ignorar mayúsculas/minúsculas"
+  ],
+  "Webhook": [
+    "Webhook",
+    "Webhook",
+    "Webhook",
+    "Webhook"
+  ],
+  "Filter": [
+    "Filter",
+    "Filtre",
+    "Filtro",
+    "Filtro"
+  ],
+  "Token": [
+    "Token",
+    "Jeton",
+    "Token",
+    "Token"
+  ],
+  "Empty flow": [
+    "Leerer Flow",
+    "Flow vide",
+    "Flow vuoto",
+    "Flow vacío"
+  ],
+  "Only a manual trigger; add the rest by drag and drop.": [
+    "Nur ein manueller Auslöser – alles Weitere per Drag & Drop.",
+    "Seulement un déclencheur manuel ; le reste s’ajoute par glisser-déposer.",
+    "Solo un trigger manuale; il resto si aggiunge con il trascinamento.",
+    "Solo un disparador manual; el resto se añade arrastrando y soltando."
+  ],
+  "SEO title on publish": [
+    "SEO-Titel bei Veröffentlichung",
+    "Titre SEO à la publication",
+    "Titolo SEO alla pubblicazione",
+    "Título SEO al publicar"
+  ],
+  "When a page is published without an SEO title, the AI writes a suitable one.": [
+    "Wird eine Seite ohne SEO-Titel veröffentlicht, schreibt die KI einen passenden Titel.",
+    "Lorsqu’une page est publiée sans titre SEO, l’IA en rédige un adapté.",
+    "Quando una pagina viene pubblicata senza titolo SEO, l’IA ne scrive uno adatto.",
+    "Cuando se publica una página sin título SEO, la IA escribe uno adecuado."
+  ],
+  "Write an SEO title (60 characters at most, without quotation marks) for this page:\n\n{{nodes.page.text | truncate:3000}}": [
+    "Schreibe einen SEO-Titel (höchstens 60 Zeichen, ohne Anführungszeichen) für diese Seite:\n\n{{nodes.page.text | truncate:3000}}",
+    "Rédige un titre SEO (60 caractères au maximum, sans guillemets) pour cette page :\n\n{{nodes.page.text | truncate:3000}}",
+    "Scrivi un titolo SEO (al massimo 60 caratteri, senza virgolette) per questa pagina:\n\n{{nodes.page.text | truncate:3000}}",
+    "Escribe un título SEO (60 caracteres como máximo, sin comillas) para esta página:\n\n{{nodes.page.text | truncate:3000}}"
+  ],
+  "New object: AI summary": [
+    "Neues Objekt: KI-Zusammenfassung",
+    "Nouvel objet : résumé par l’IA",
+    "Nuovo oggetto: riassunto IA",
+    "Objeto nuevo: resumen con IA"
+  ],
+  "When someone creates an object, the AI summarizes its fields and writes the result to a field (adjust the field name).": [
+    "Legt jemand ein Objekt an, fasst die KI seine Felder zusammen und schreibt das Ergebnis in ein Feld (Feldname anpassen).",
+    "Lorsqu’un objet est créé, l’IA résume ses champs et écrit le résultat dans un champ (adapter le nom du champ).",
+    "Quando qualcuno crea un oggetto, l’IA ne riassume i campi e scrive il risultato in un campo (adattare il nome del campo).",
+    "Cuando alguien crea un objeto, la IA resume sus campos y escribe el resultado en un campo (ajuste el nombre del campo)."
+  ],
+  "Weekly website check": [
+    "Wöchentliche Website-Prüfung",
+    "Vérification hebdomadaire du site",
+    "Controllo settimanale del sito",
+    "Revisión semanal del sitio"
+  ],
+  "Every Monday at 07:00: check the website and send an email if there are findings (choose an email document).": [
+    "Jeden Montag 07:00: Website prüfen und bei Befunden eine E-Mail senden (E-Mail-Dokument wählen).",
+    "Chaque lundi à 07:00 : vérifier le site et envoyer un e-mail en cas de constats (choisir un document e-mail).",
+    "Ogni lunedì alle 07:00: controllare il sito e inviare un’e-mail se ci sono risultati (scegliere un documento e-mail).",
+    "Cada lunes a las 07:00: revisar el sitio y enviar un correo si hay hallazgos (elija un documento de correo)."
+  ],
+  "{{nodes.check.count}} findings on the website": [
+    "{{nodes.check.count}} Hinweise auf der Website",
+    "{{nodes.check.count}} constats sur le site",
+    "{{nodes.check.count}} segnalazioni sul sito",
+    "{{nodes.check.count}} avisos en el sitio web"
+  ],
+  "Webhook → create object": [
+    "Webhook → Objekt anlegen",
+    "Webhook → créer un objet",
+    "Webhook → crea oggetto",
+    "Webhook → crear objeto"
+  ],
+  "An external system sends text by POST; the AI extracts the fields and creates an object (choose a class).": [
+    "Ein externes System schickt Text per POST; die KI liest die Felder aus und legt ein Objekt an (Klasse wählen).",
+    "Un système externe envoie du texte par POST ; l’IA en extrait les champs et crée un objet (choisir une classe).",
+    "Un sistema esterno invia testo tramite POST; l’IA ne estrae i campi e crea un oggetto (scegliere una classe).",
+    "Un sistema externo envía texto por POST; la IA extrae los campos y crea un objeto (elija una clase)."
+  ],
+  "Report a field change": [
+    "Feldänderung melden",
+    "Signaler la modification d’un champ",
+    "Segnala la modifica di un campo",
+    "Avisar de un cambio de campo"
+  ],
+  "When the price of an object changes, a message goes to a chat webhook (Slack/Teams).": [
+    "Ändert sich der Preis eines Objekts, geht eine Meldung an einen Chat-Webhook (Slack/Teams).",
+    "Lorsque le prix d’un objet change, un message est envoyé à un webhook de messagerie (Slack/Teams).",
+    "Quando cambia il prezzo di un oggetto, viene inviato un messaggio a un webhook di chat (Slack/Teams).",
+    "Cuando cambia el precio de un objeto, se envía un mensaje a un webhook de chat (Slack/Teams)."
+  ],
+  "Sort requests with AI": [
+    "Anfragen mit KI sortieren",
+    "Trier les demandes avec l’IA",
+    "Smista le richieste con l’IA",
+    "Clasificar solicitudes con IA"
+  ],
+  "New request objects are classified; complaints are sent by email, all others (including spam) get a status.": [
+    "Neue Anfrage-Objekte werden klassifiziert; Beschwerden gehen per Mail, alle anderen (auch Spam) bekommen einen Status.",
+    "Les nouveaux objets de demande sont classés ; les réclamations partent par e-mail, toutes les autres (spam compris) reçoivent un statut.",
+    "I nuovi oggetti richiesta vengono classificati; i reclami partono via e-mail, tutti gli altri (anche lo spam) ricevono uno stato.",
+    "Las nuevas solicitudes se clasifican; las quejas se envían por correo y todas las demás (incluido el spam) reciben un estado."
+  ],
+  "Complaint: {{trigger.object.key}}": [
+    "Beschwerde: {{trigger.object.key}}",
+    "Réclamation : {{trigger.object.key}}",
+    "Reclamo: {{trigger.object.key}}",
+    "Queja: {{trigger.object.key}}"
+  ],
+  "Daily overview of new objects": [
+    "Tägliche Übersicht neuer Objekte",
+    "Aperçu quotidien des nouveaux objets",
+    "Riepilogo giornaliero dei nuovi oggetti",
+    "Resumen diario de objetos nuevos"
+  ],
+  "Every evening: find new objects of the last 24 hours and send an AI summary by email.": [
+    "Jeden Abend: neue Objekte der letzten 24 Stunden suchen und eine KI-Zusammenfassung per Mail versenden.",
+    "Chaque soir : rechercher les nouveaux objets des dernières 24 heures et envoyer un résumé rédigé par l’IA par e-mail.",
+    "Ogni sera: cercare i nuovi oggetti delle ultime 24 ore e inviare via e-mail un riassunto IA.",
+    "Cada tarde: buscar los objetos nuevos de las últimas 24 horas y enviar por correo un resumen hecho con IA."
+  ],
+  "Summarize today's new entries as a short list:\n{{nodes.new_items.items | json | truncate:6000}}": [
+    "Fasse die neuen Einträge des Tages als kurze Liste zusammen:\n{{nodes.new_items.items | json | truncate:6000}}",
+    "Résume les nouvelles entrées du jour sous forme de courte liste :\n{{nodes.new_items.items | json | truncate:6000}}",
+    "Riassumi le nuove voci del giorno in un breve elenco:\n{{nodes.new_items.items | json | truncate:6000}}",
+    "Resume las entradas nuevas del día en una lista breve:\n{{nodes.new_items.items | json | truncate:6000}}"
+  ],
+  "{{nodes.new_items.total}} new entries": [
+    "{{nodes.new_items.total}} neue Einträge",
+    "{{nodes.new_items.total}} nouvelles entrées",
+    "{{nodes.new_items.total}} nuove voci",
+    "{{nodes.new_items.total}} entradas nuevas"
+  ],
+  "A flow needs exactly one trigger.": [
+    "Ein Flow braucht genau einen Auslöser.",
+    "Un flow a besoin d’exactement un déclencheur.",
+    "Un flow richiede esattamente un trigger.",
+    "Un flow necesita exactamente un disparador."
+  ],
+  "The flow has no graph.": [
+    "Der Flow hat keinen Graphen.",
+    "Le flow n’a pas de graphe.",
+    "Il flow non ha un grafo.",
+    "El flow no tiene grafo."
+  ],
+  "At most %d nodes per flow.": [
+    "Höchstens %d Knoten pro Flow.",
+    "%d nœuds au maximum par flow.",
+    "Al massimo %d nodi per flow.",
+    "%d nodos como máximo por flow."
+  ],
+  "At most %d connections per flow.": [
+    "Höchstens %d Verbindungen pro Flow.",
+    "%d connexions au maximum par flow.",
+    "Al massimo %d collegamenti per flow.",
+    "%d conexiones como máximo por flow."
+  ],
+  "Invalid node ID %q.": [
+    "Ungültige Knoten-ID %q.",
+    "ID de nœud %q non valide.",
+    "ID nodo %q non valido.",
+    "ID de nodo %q no válido."
+  ],
+  "Node ID %q is used twice.": [
+    "Knoten-ID %q ist doppelt.",
+    "L’ID de nœud %q est en double.",
+    "L’ID nodo %q è duplicato.",
+    "El ID de nodo %q está duplicado."
+  ],
+  "Node type touches protected areas (users, passwords and roles are forbidden in automations): %s": [
+    "Knotentyp berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): %s",
+    "Le type de nœud touche des zones protégées (utilisateurs, mots de passe et rôles sont interdits dans les automatisations) : %s",
+    "Il tipo di nodo tocca aree protette (utenti, password e ruoli sono vietati nelle automazioni): %s",
+    "El tipo de nodo afecta a zonas protegidas (usuarios, contraseñas y roles están prohibidos en las automatizaciones): %s"
+  ],
+  "Unknown node type: %s": [
+    "Unbekannter Knotentyp: %s",
+    "Type de nœud inconnu : %s",
+    "Tipo di nodo sconosciuto: %s",
+    "Tipo de nodo desconocido: %s"
+  ],
+  "Name or note of %q is too long.": [
+    "Name oder Notiz von %q ist zu lang.",
+    "Le nom ou la note de %q est trop long.",
+    "Il nome o la nota di %q è troppo lungo.",
+    "El nombre o la nota de %q es demasiado largo."
+  ],
+  "Parameter touches protected areas (users, passwords and roles are forbidden in automations): %s": [
+    "Parameter berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): %s",
+    "Le paramètre touche des zones protégées (utilisateurs, mots de passe et rôles sont interdits dans les automatisations) : %s",
+    "Il parametro tocca aree protette (utenti, password e ruoli sono vietati nelle automazioni): %s",
+    "El parámetro afecta a zonas protegidas (usuarios, contraseñas y roles están prohibidos en las automatizaciones): %s"
+  ],
+  "Parameter %q of %q is too long.": [
+    "Parameter %q von %q ist zu lang.",
+    "Le paramètre %q de %q est trop long.",
+    "Il parametro %q di %q è troppo lungo.",
+    "El parámetro %q de %q es demasiado largo."
+  ],
+  "Connection from unknown node %q.": [
+    "Verbindung von unbekanntem Knoten %q.",
+    "Connexion depuis le nœud inconnu %q.",
+    "Collegamento dal nodo sconosciuto %q.",
+    "Conexión desde el nodo desconocido %q."
+  ],
+  "Connection to unknown node %q.": [
+    "Verbindung zu unbekanntem Knoten %q.",
+    "Connexion vers le nœud inconnu %q.",
+    "Collegamento al nodo sconosciuto %q.",
+    "Conexión hacia el nodo desconocido %q."
+  ],
+  "A node cannot be connected to itself.": [
+    "Ein Knoten kann nicht mit sich selbst verbunden werden.",
+    "Un nœud ne peut pas être connecté à lui-même.",
+    "Un nodo non può essere collegato a sé stesso.",
+    "Un nodo no puede conectarse consigo mismo."
+  ],
+  "Node %q has no output %q.": [
+    "Knoten %q hat keinen Ausgang %q.",
+    "Le nœud %q n’a pas de sortie %q.",
+    "Il nodo %q non ha l’uscita %q.",
+    "El nodo %q no tiene la salida %q."
+  ],
+  "A trigger cannot have an input.": [
+    "Ein Auslöser kann keinen Eingang haben.",
+    "Un déclencheur ne peut pas avoir d’entrée.",
+    "Un trigger non può avere un ingresso.",
+    "Un disparador no puede tener entrada."
+  ],
+  "The flow contains a loop. Use the node “For each item” for repetitions.": [
+    "Der Flow enthält eine Schleife. Für Wiederholungen den Baustein „Für jedes Element“ verwenden.",
+    "Le flow contient une boucle. Pour les répétitions, utiliser le nœud « Pour chaque élément ».",
+    "Il flow contiene un ciclo. Per le ripetizioni usare il nodo «Per ogni elemento».",
+    "El flow contiene un bucle. Para repeticiones, use el nodo «Para cada elemento»."
+  ],
+  "%s: “%s” is missing.": [
+    "%s: „%s“ fehlt.",
+    "%s : « %s » manque.",
+    "%s: manca «%s».",
+    "%s: falta «%s»."
+  ],
+  "Webhook: the token needs at least 32 characters.": [
+    "Webhook: Token braucht mindestens 32 Zeichen.",
+    "Webhook : le jeton doit comporter au moins 32 caractères.",
+    "Webhook: il token richiede almeno 32 caratteri.",
+    "Webhook: el token necesita al menos 32 caracteres."
+  ],
+  "Webhook: the token may only contain letters, digits, '-' and '_'.": [
+    "Webhook: Token darf nur Buchstaben, Ziffern, '-' und '_' enthalten.",
+    "Webhook : le jeton ne peut contenir que des lettres, des chiffres, '-' et '_'.",
+    "Webhook: il token può contenere solo lettere, cifre, '-' e '_'.",
+    "Webhook: el token solo puede contener letras, cifras, '-' y '_'."
+  ],
+  "Schedule: enter an interval in minutes (1 to 44640).": [
+    "Zeitplan: Intervall in Minuten (1 bis 44640) angeben.",
+    "Planification : indiquer un intervalle en minutes (1 à 44640).",
+    "Pianificazione: indicare un intervallo in minuti (da 1 a 44640).",
+    "Programación: indique un intervalo en minutos (de 1 a 44640)."
+  ],
+  "Schedule: enter a time in the format HH:MM.": [
+    "Zeitplan: Uhrzeit im Format HH:MM angeben.",
+    "Planification : indiquer une heure au format HH:MM.",
+    "Pianificazione: indicare un’ora nel formato HH:MM.",
+    "Programación: indique una hora en formato HH:MM."
+  ],
+  "Schedule: enter at least one weekday (1–7).": [
+    "Zeitplan: mindestens einen Wochentag (1–7) angeben.",
+    "Planification : indiquer au moins un jour de la semaine (1–7).",
+    "Pianificazione: indicare almeno un giorno della settimana (1–7).",
+    "Programación: indique al menos un día de la semana (1–7)."
+  ],
+  "Schedule: unknown frequency %s": [
+    "Zeitplan: unbekannter Rhythmus %s",
+    "Planification : fréquence inconnue %s",
+    "Pianificazione: frequenza sconosciuta %s",
+    "Programación: frecuencia desconocida %s"
+  ],
+  "Schedule: unknown time zone %s": [
+    "Zeitplan: unbekannte Zeitzone %s",
+    "Planification : fuseau horaire inconnu %s",
+    "Pianificazione: fuso orario sconosciuto %s",
+    "Programación: zona horaria desconocida %s"
+  ],
+  "Event: enter at least one event (e.g. form.submitted).": [
+    "Ereignis: mindestens ein Ereignis angeben (z. B. form.submitted).",
+    "Événement : indiquer au moins un événement (p. ex. form.submitted).",
+    "Evento: indicare almeno un evento (ad es. form.submitted).",
+    "Evento: indique al menos un evento (p. ej. form.submitted)."
+  ],
+  "Event: invalid pattern %s": [
+    "Ereignis: ungültiges Muster %s",
+    "Événement : motif non valide %s",
+    "Evento: schema non valido %s",
+    "Evento: patrón no válido %s"
+  ],
+  "Element event: choose the element type object, document or asset.": [
+    "Element-Ereignis: Elementtyp object, document oder asset wählen.",
+    "Événement d’élément : choisir le type d’élément object, document ou asset.",
+    "Evento elemento: scegliere il tipo di elemento object, document o asset.",
+    "Evento de elemento: elija el tipo de elemento object, document o asset."
+  ],
+  "Element event: enter at least one event.": [
+    "Element-Ereignis: mindestens ein Ereignis angeben.",
+    "Événement d’élément : indiquer au moins un événement.",
+    "Evento elemento: indicare almeno un evento.",
+    "Evento de elemento: indique al menos un evento."
+  ],
+  "Element event: unknown event %s": [
+    "Element-Ereignis: unbekanntes Ereignis %s",
+    "Événement d’élément : événement inconnu %s",
+    "Evento elemento: evento sconosciuto %s",
+    "Evento de elemento: evento desconocido %s"
+  ],
+  "more than %d steps in one run, flow stopped": [
+    "mehr als %d Schritte in einem Lauf – Ablauf abgebrochen",
+    "plus de %d étapes dans une exécution, flow interrompu",
+    "più di %d passaggi in un’esecuzione, flow interrotto",
+    "más de %d pasos en una ejecución, flow interrumpido"
+  ],
+  "%d steps run": [
+    "%d Schritte ausgeführt",
+    "%d étapes exécutées",
+    "%d passaggi eseguiti",
+    "%d pasos ejecutados"
+  ],
+  "Condition not met, branch ends": [
+    "Bedingung nicht erfüllt – Zweig endet",
+    "Condition non remplie, la branche se termine",
+    "Condizione non soddisfatta, il ramo termina",
+    "Condición no cumplida, la rama termina"
+  ],
+  "Waited %d s": [
+    "%d s gewartet",
+    "%d s d’attente",
+    "Attesi %d s",
+    "Espera de %d s"
+  ],
+  "Run ended": [
+    "Lauf beendet",
+    "Exécution terminée",
+    "Esecuzione terminata",
+    "Ejecución finalizada"
+  ],
+  "%d items": [
+    "%d Elemente",
+    "%d éléments",
+    "%d elementi",
+    "%d elementos"
+  ],
+  "%d objects found": [
+    "%d Objekte gefunden",
+    "%d objets trouvés",
+    "%d oggetti trovati",
+    "%d objetos encontrados"
+  ],
+  "Object %s created (ID %d)": [
+    "Objekt %s angelegt (ID %d)",
+    "Objet %s créé (ID %d)",
+    "Oggetto %s creato (ID %d)",
+    "Objeto %s creado (ID %d)"
+  ],
+  "Object %d saved": [
+    "Objekt %d gespeichert",
+    "Objet %d enregistré",
+    "Oggetto %d salvato",
+    "Objeto %d guardado"
+  ],
+  "Object %d unpublished": [
+    "Objekt %d zurückgezogen",
+    "Objet %d dépublié",
+    "Oggetto %d ritirato",
+    "Objeto %d despublicado"
+  ],
+  "Object %d published": [
+    "Objekt %d veröffentlicht",
+    "Objet %d publié",
+    "Oggetto %d pubblicato",
+    "Objeto %d publicado"
+  ],
+  "Object %d moved to the trash": [
+    "Objekt %d im Papierkorb",
+    "Objet %d déplacé dans la corbeille",
+    "Oggetto %d spostato nel cestino",
+    "Objeto %d movido a la papelera"
+  ],
+  "%d fields translated": [
+    "%d Felder übersetzt",
+    "%d champs traduits",
+    "%d campi tradotti",
+    "%d campos traducidos"
+  ],
+  "%d pages found": [
+    "%d Seiten gefunden",
+    "%d pages trouvées",
+    "%d pagine trovate",
+    "%d páginas encontradas"
+  ],
+  "Page %s created (ID %d)": [
+    "Seite %s angelegt (ID %d)",
+    "Page %s créée (ID %d)",
+    "Pagina %s creata (ID %d)",
+    "Página %s creada (ID %d)"
+  ],
+  "Page %s created and published": [
+    "Seite %s angelegt und veröffentlicht",
+    "Page %s créée et publiée",
+    "Pagina %s creata e pubblicata",
+    "Página %s creada y publicada"
+  ],
+  "Content published": [
+    "Inhalte veröffentlicht",
+    "Contenu publié",
+    "Contenuti pubblicati",
+    "Contenido publicado"
+  ],
+  "Content saved as draft": [
+    "Inhalte als Entwurf gespeichert",
+    "Contenu enregistré comme brouillon",
+    "Contenuti salvati come bozza",
+    "Contenido guardado como borrador"
+  ],
+  "Settings saved": [
+    "Einstellungen gespeichert",
+    "Réglages enregistrés",
+    "Impostazioni salvate",
+    "Ajustes guardados"
+  ],
+  "Page %d: %s": [
+    "Seite %d: %s",
+    "Page %d : %s",
+    "Pagina %d: %s",
+    "Página %d: %s"
+  ],
+  "Page %d unpublished": [
+    "Seite %d zurückgezogen",
+    "Page %d dépubliée",
+    "Pagina %d ritirata",
+    "Página %d despublicada"
+  ],
+  "Page %d published": [
+    "Seite %d veröffentlicht",
+    "Page %d publiée",
+    "Pagina %d pubblicata",
+    "Página %d publicada"
+  ],
+  "Page %d moved to the trash": [
+    "Seite %d im Papierkorb",
+    "Page %d déplacée dans la corbeille",
+    "Pagina %d spostata nel cestino",
+    "Página %d movida a la papelera"
+  ],
+  "%d texts translated to %s and saved as draft in page %d": [
+    "%d Texte nach %s übersetzt und in Seite %d als Entwurf gespeichert",
+    "%d textes traduits en %s et enregistrés comme brouillon dans la page %d",
+    "%d testi tradotti in %s e salvati come bozza nella pagina %d",
+    "%d textos traducidos a %s y guardados como borrador en la página %d"
+  ],
+  "%d texts translated to %s (not saved, set a target page)": [
+    "%d Texte nach %s übersetzt (nicht gespeichert – Zielseite angeben)",
+    "%d textes traduits en %s (non enregistrés, indiquer une page cible)",
+    "%d testi tradotti in %s (non salvati, indicare una pagina di destinazione)",
+    "%d textos traducidos a %s (sin guardar, indique una página de destino)"
+  ],
+  "Category: %s": [
+    "Kategorie: %s",
+    "Catégorie : %s",
+    "Categoria: %s",
+    "Categoría: %s"
+  ],
+  "(none)": [
+    "(keine)",
+    "(aucune)",
+    "(nessuna)",
+    "(ninguna)"
+  ],
+  "%d fields read": [
+    "%d Felder gelesen",
+    "%d champs lus",
+    "%d campi letti",
+    "%d campos leídos"
+  ],
+  "%d pages checked, %d findings": [
+    "%d Seiten geprüft, %d Hinweise",
+    "%d pages vérifiées, %d constats",
+    "%d pagine controllate, %d segnalazioni",
+    "%d páginas revisadas, %d avisos"
+  ],
+  "Mail sent to %d recipients": [
+    "Mail an %d Empfänger gesendet",
+    "E-mail envoyé à %d destinataires",
+    "E-mail inviata a %d destinatari",
+    "Correo enviado a %d destinatarios"
+  ],
+  "true": [
+    "wahr",
+    "vrai",
+    "vero",
+    "verdadero"
+  ],
+  "false": [
+    "falsch",
+    "faux",
+    "falso",
+    "falso"
+  ],
+  "per item": [
+    "je Element",
+    "par élément",
+    "per elemento",
+    "por elemento"
+  ],
+  "done": [
+    "fertig",
+    "terminé",
+    "fatto",
+    "hecho"
+  ],
+  "else": [
+    "sonst",
+    "sinon",
+    "altrimenti",
+    "si no"
+  ],
+  "Still open: {reason}": [
+    "Noch offen: {reason}",
+    "Reste à faire : {reason}",
+    "Ancora da fare: {reason}",
+    "Pendiente: {reason}"
+  ],
+  "No flow found.": [
+    "Kein Flow gefunden.",
+    "Aucun flow trouvé.",
+    "Nessun flow trovato.",
+    "No se encontró ningún flow."
+  ],
+  "No flows yet. Start with “New”.": [
+    "Noch keine Flows. Mit „Neu“ starten.",
+    "Aucun flow pour l’instant. Commencez avec « Nouveau ».",
+    "Ancora nessun flow. Iniziare con «Nuovo».",
+    "Todavía no hay flows. Empiece con «Nuevo»."
+  ],
+  "No trigger": [
+    "Ohne Auslöser",
+    "Sans déclencheur",
+    "Senza trigger",
+    "Sin disparador"
+  ],
+  "Active, click to pause": [
+    "Aktiv – klicken zum Pausieren",
+    "Actif, cliquer pour mettre en pause",
+    "Attivo, clic per mettere in pausa",
+    "Activo, clic para pausar"
+  ],
+  "Paused, click to activate": [
+    "Pausiert – klicken zum Aktivieren",
+    "En pause, cliquer pour activer",
+    "In pausa, clic per attivare",
+    "En pausa, clic para activar"
+  ],
+  "Draft, still open: {reason}": [
+    "Entwurf – noch offen: {reason}",
+    "Brouillon, reste à faire : {reason}",
+    "Bozza, ancora da fare: {reason}",
+    "Borrador, pendiente: {reason}"
+  ],
+  "Flow activated": [
+    "Flow aktiviert",
+    "Flow activé",
+    "Flow attivato",
+    "Flow activado"
+  ],
+  "Flow paused": [
+    "Flow pausiert",
+    "Flow mis en pause",
+    "Flow in pausa",
+    "Flow en pausa"
+  ],
+  "Discard unsaved changes?": [
+    "Ungespeicherte Änderungen verwerfen?",
+    "Abandonner les modifications non enregistrées ?",
+    "Annullare le modifiche non salvate?",
+    "¿Descartar los cambios sin guardar?"
+  ],
+  "Switch flow": [
+    "Flow wechseln",
+    "Changer de flow",
+    "Cambia flow",
+    "Cambiar de flow"
+  ],
+  "Discard": [
+    "Verwerfen",
+    "Abandonner",
+    "Annulla modifiche",
+    "Descartar"
+  ],
+  "Please enter a name.": [
+    "Bitte einen Namen eingeben.",
+    "Veuillez saisir un nom.",
+    "Inserire un nome.",
+    "Introduzca un nombre."
+  ],
+  "The flow cannot be active yet. Still open: {reason}\n\nSave it as a paused draft?": [
+    "Der Flow kann noch nicht aktiv sein. Noch offen: {reason}\n\nAls pausierten Entwurf speichern?",
+    "Le flow ne peut pas encore être actif. Reste à faire : {reason}\n\nL’enregistrer comme brouillon en pause ?",
+    "Il flow non può ancora essere attivo. Ancora da fare: {reason}\n\nSalvarlo come bozza in pausa?",
+    "El flow aún no puede estar activo. Pendiente: {reason}\n\n¿Guardarlo como borrador en pausa?"
+  ],
+  "Flow incomplete": [
+    "Flow unvollständig",
+    "Flow incomplet",
+    "Flow incompleto",
+    "Flow incompleto"
+  ],
+  "Save as draft": [
+    "Als Entwurf speichern",
+    "Enregistrer comme brouillon",
+    "Salva come bozza",
+    "Guardar como borrador"
+  ],
+  "Saved as draft, still open: {reason}": [
+    "Als Entwurf gespeichert – noch offen: {reason}",
+    "Enregistré comme brouillon, reste à faire : {reason}",
+    "Salvato come bozza, ancora da fare: {reason}",
+    "Guardado como borrador, pendiente: {reason}"
+  ],
+  "Saved": [
+    "Gespeichert",
+    "Enregistré",
+    "Salvato",
+    "Guardado"
+  ],
+  "Delete the flow “{name}” permanently? Its run history is deleted too.": [
+    "Flow „{name}“ endgültig löschen? Das Ausführungsprotokoll wird ebenfalls gelöscht.",
+    "Supprimer définitivement le flow « {name} » ? Son historique d’exécution est aussi supprimé.",
+    "Eliminare definitivamente il flow «{name}»? Viene eliminata anche la cronologia delle esecuzioni.",
+    "¿Eliminar definitivamente el flow «{name}»? También se elimina su historial de ejecuciones."
+  ],
+  "Delete flow": [
+    "Flow löschen",
+    "Supprimer le flow",
+    "Elimina flow",
+    "Eliminar flow"
+  ],
+  "Delete": [
+    "Löschen",
+    "Supprimer",
+    "Elimina",
+    "Eliminar"
+  ],
+  "Flow deleted": [
+    "Flow gelöscht",
+    "Flow supprimé",
+    "Flow eliminato",
+    "Flow eliminado"
+  ],
+  "Copy": [
+    "Kopie",
+    "Copie",
+    "Copia",
+    "Copia"
+  ],
+  "Copy created (paused)": [
+    "Kopie angelegt (pausiert)",
+    "Copie créée (en pause)",
+    "Copia creata (in pausa)",
+    "Copia creada (en pausa)"
+  ],
+  "Not a flow file.": [
+    "Keine Flow-Datei.",
+    "Ce n’est pas un fichier de flow.",
+    "Non è un file di flow.",
+    "No es un archivo de flow."
+  ],
+  "Import": [
+    "Import",
+    "Import",
+    "Importazione",
+    "Importación"
+  ],
+  "Imported, check and save": [
+    "Importiert – prüfen und speichern",
+    "Importé, vérifiez et enregistrez",
+    "Importato, controllare e salvare",
+    "Importado, revise y guarde"
+  ],
+  "Import failed: {reason}": [
+    "Import fehlgeschlagen: {reason}",
+    "Échec de l’import : {reason}",
+    "Importazione non riuscita: {reason}",
+    "Error al importar: {reason}"
+  ],
+  "Token set": [
+    "Token gesetzt",
+    "Jeton défini",
+    "Token impostato",
+    "Token definido"
+  ],
+  "Case {number}": [
+    "Fall {number}",
+    "Cas {number}",
+    "Caso {number}",
+    "Caso {number}"
+  ],
+  "Input": [
+    "Eingang",
+    "Entrée",
+    "Ingresso",
+    "Entrada"
+  ],
+  "Output “{name}”, drag to connect": [
+    "Ausgang „{name}“ – ziehen zum Verbinden",
+    "Sortie « {name} », faire glisser pour connecter",
+    "Uscita «{name}», trascinare per collegare",
+    "Salida «{name}», arrastre para conectar"
+  ],
+  "Output, drag to connect": [
+    "Ausgang – ziehen zum Verbinden",
+    "Sortie, faire glisser pour connecter",
+    "Uscita, trascinare per collegare",
+    "Salida, arrastre para conectar"
+  ],
+  "Delete connection (Del)": [
+    "Verbindung löschen (Entf)",
+    "Supprimer la connexion (Suppr)",
+    "Elimina collegamento (Canc)",
+    "Eliminar conexión (Supr)"
+  ],
+  "A flow has exactly one trigger. Replace the current trigger?": [
+    "Ein Flow hat genau einen Auslöser. Den bisherigen Auslöser ersetzen?",
+    "Un flow a exactement un déclencheur. Remplacer le déclencheur actuel ?",
+    "Un flow ha esattamente un trigger. Sostituire il trigger attuale?",
+    "Un flow tiene exactamente un disparador. ¿Sustituir el disparador actual?"
+  ],
+  "Replace trigger": [
+    "Auslöser ersetzen",
+    "Remplacer le déclencheur",
+    "Sostituisci trigger",
+    "Sustituir disparador"
+  ],
+  "Replace": [
+    "Ersetzen",
+    "Remplacer",
+    "Sostituisci",
+    "Sustituir"
+  ],
+  "This connection is not possible (loop, trigger or duplicate).": [
+    "Diese Verbindung ist nicht möglich (Schleife, Auslöser oder doppelt).",
+    "Cette connexion n’est pas possible (boucle, déclencheur ou doublon).",
+    "Questo collegamento non è possibile (ciclo, trigger o duplicato).",
+    "Esta conexión no es posible (bucle, disparador o duplicada)."
+  ],
+  "No flow open.": [
+    "Kein Flow geöffnet.",
+    "Aucun flow ouvert.",
+    "Nessun flow aperto.",
+    "No hay ningún flow abierto."
+  ],
+  "Connection": [
+    "Verbindung",
+    "Connexion",
+    "Collegamento",
+    "Conexión"
+  ],
+  "Delete connection": [
+    "Verbindung löschen",
+    "Supprimer la connexion",
+    "Elimina collegamento",
+    "Eliminar conexión"
+  ],
+  "Flow": [
+    "Flow",
+    "Flow",
+    "Flow",
+    "Flow"
+  ],
+  "Draft, cannot be activated yet. Still open: {reason}": [
+    "Entwurf – kann noch nicht aktiviert werden. Noch offen: {reason}",
+    "Brouillon, pas encore activable. Reste à faire : {reason}",
+    "Bozza, non ancora attivabile. Ancora da fare: {reason}",
+    "Borrador, todavía no se puede activar. Pendiente: {reason}"
+  ],
+  "What is this flow for?": [
+    "Wofür ist dieser Flow da?",
+    "À quoi sert ce flow ?",
+    "A cosa serve questo flow?",
+    "¿Para qué sirve este flow?"
+  ],
+  "ID": [
+    "ID",
+    "ID",
+    "ID",
+    "ID"
+  ],
+  "not saved yet": [
+    "noch nicht gespeichert",
+    "pas encore enregistré",
+    "non ancora salvato",
+    "todavía sin guardar"
+  ],
+  "Last run": [
+    "Letzter Lauf",
+    "Dernière exécution",
+    "Ultima esecuzione",
+    "Última ejecución"
+  ],
+  "Next run": [
+    "Nächster Lauf",
+    "Prochaine exécution",
+    "Prossima esecuzione",
+    "Próxima ejecución"
+  ],
+  "How to use": [
+    "Bedienung",
+    "Utilisation",
+    "Uso",
+    "Uso"
+  ],
+  "Drag nodes from the sidebar onto the canvas or click them.": [
+    "Bausteine aus der Leiste auf die Fläche ziehen oder anklicken.",
+    "Faites glisser les nœuds de la barre vers la surface ou cliquez dessus.",
+    "Trascinare i nodi dalla barra sulla superficie o fare clic.",
+    "Arrastre los nodos de la barra al lienzo o haga clic en ellos."
+  ],
+  "Drag from the dot on the right of a node to the next node to connect them. Releasing on empty space opens the quick selection.": [
+    "Vom Punkt rechts an einem Knoten zum nächsten Knoten ziehen, um zu verbinden. Auf leere Fläche loslassen öffnet die Schnellauswahl.",
+    "Faites glisser le point à droite d’un nœud vers le nœud suivant pour les connecter. Relâcher sur une zone vide ouvre la sélection rapide.",
+    "Trascinare dal punto a destra di un nodo al nodo successivo per collegarli. Rilasciando su un’area vuota si apre la selezione rapida.",
+    "Arrastre desde el punto a la derecha de un nodo hasta el siguiente para conectarlos. Al soltar en una zona vacía se abre la selección rápida."
+  ],
+  "Double-click the canvas: add a node. Mouse wheel: move, Ctrl + mouse wheel: zoom.": [
+    "Doppelklick auf die Fläche: Baustein hinzufügen. Mausrad: verschieben, Strg + Mausrad: zoomen.",
+    "Double-clic sur la surface : ajouter un nœud. Molette : déplacer, Ctrl + molette : zoomer.",
+    "Doppio clic sulla superficie: aggiungere un nodo. Rotellina: spostare, Ctrl + rotellina: zoom.",
+    "Doble clic en el lienzo: añadir un nodo. Rueda: desplazar, Ctrl + rueda: zoom."
+  ],
+  "Del deletes, Ctrl+D duplicates, Ctrl+Z/Y undo/redo, F shows everything, Ctrl+S saves, Ctrl+Enter tests.": [
+    "Entf löscht, Strg+D dupliziert, Strg+Z/Y rückgängig/wiederholen, F zeigt alles, Strg+S speichert, Strg+Enter testet.",
+    "Suppr supprime, Ctrl+D duplique, Ctrl+Z/Y annule/rétablit, F affiche tout, Ctrl+S enregistre, Ctrl+Entrée teste.",
+    "Canc elimina, Ctrl+D duplica, Ctrl+Z/Y annulla/ripristina, F mostra tutto, Ctrl+S salva, Ctrl+Invio esegue il test.",
+    "Supr elimina, Ctrl+D duplica, Ctrl+Z/Y deshace/rehace, F muestra todo, Ctrl+S guarda, Ctrl+Intro prueba."
+  ],
+  "Expressions such as {{trigger.object.data.title}} or {{nodes.ID.text}} connect the data of the steps.": [
+    "Ausdrücke wie {{trigger.object.data.title}} oder {{nodes.ID.text}} verbinden die Daten der Schritte.",
+    "Des expressions comme {{trigger.object.data.title}} ou {{nodes.ID.text}} relient les données des étapes.",
+    "Espressioni come {{trigger.object.data.title}} o {{nodes.ID.text}} collegano i dati dei passaggi.",
+    "Expresiones como {{trigger.object.data.title}} o {{nodes.ID.text}} conectan los datos de los pasos."
+  ],
+  "Triggered runs use the rights of the person who last saved the flow; test and manual runs use yours. User accounts, passwords and roles are blocked for automations.": [
+    "Getriggerte Läufe arbeiten mit den Rechten der Person, die den Flow zuletzt gespeichert hat; Test- und Handläufe mit deinen. Benutzerkonten, Passwörter und Rollen sind für Automatisierungen gesperrt.",
+    "Les exécutions déclenchées utilisent les droits de la personne qui a enregistré le flow en dernier ; les tests et exécutions manuelles utilisent les vôtres. Les comptes utilisateur, mots de passe et rôles sont bloqués pour les automatisations.",
+    "Le esecuzioni attivate usano i diritti di chi ha salvato il flow per ultimo; i test e le esecuzioni manuali usano i tuoi. Account utente, password e ruoli sono bloccati per le automazioni.",
+    "Las ejecuciones activadas usan los permisos de quien guardó el flow por última vez; las pruebas y ejecuciones manuales usan los suyos. Las cuentas de usuario, contraseñas y roles están bloqueados para las automatizaciones."
+  ],
+  "Trigger → object field (replace FIELD)": [
+    "Auslöser → Feld des Objekts (FELD ersetzen)",
+    "Déclencheur → champ de l’objet (remplacer FIELD)",
+    "Trigger → campo dell’oggetto (sostituire FIELD)",
+    "Disparador → campo del objeto (sustituya FIELD)"
+  ],
+  "Variable {name}": [
+    "Variable {name}",
+    "Variable {name}",
+    "Variabile {name}",
+    "Variable {name}"
+  ],
+  "Current item of the loop": [
+    "Aktuelles Element der Schleife",
+    "Élément actuel de la boucle",
+    "Elemento attuale del ciclo",
+    "Elemento actual del bucle"
+  ],
+  "Position in the loop (from 0)": [
+    "Position in der Schleife (ab 0)",
+    "Position dans la boucle (à partir de 0)",
+    "Posizione nel ciclo (da 0)",
+    "Posición en el bucle (desde 0)"
+  ],
+  "Today ({date})": [
+    "Heute ({date})",
+    "Aujourd’hui ({date})",
+    "Oggi ({date})",
+    "Hoy ({date})"
+  ],
+  "ISO timestamp": [
+    "Zeitstempel ISO",
+    "Horodatage ISO",
+    "Timestamp ISO",
+    "Marca de tiempo ISO"
+  ],
+  "Unix time": [
+    "Unix-Zeit",
+    "Heure Unix",
+    "Ora Unix",
+    "Hora Unix"
+  ],
+  "Insert data from previous steps": [
+    "Daten aus vorherigen Schritten einfügen",
+    "Insérer des données des étapes précédentes",
+    "Inserisci dati dai passaggi precedenti",
+    "Insertar datos de pasos anteriores"
+  ],
+  "Variable": [
+    "Variable",
+    "Variable",
+    "Variabile",
+    "Variable"
+  ],
+  "filter…": [
+    "filtern…",
+    "filtrer…",
+    "filtra…",
+    "filtrar…"
+  ],
+  "No data from previous steps, connect them first.": [
+    "Keine Daten aus vorherigen Schritten – zuerst verbinden.",
+    "Aucune donnée des étapes précédentes, connectez-les d’abord.",
+    "Nessun dato dai passaggi precedenti, collegarli prima.",
+    "No hay datos de pasos anteriores; conéctelos primero."
+  ],
+  "Check JSON: {reason}": [
+    "JSON prüfen: {reason}",
+    "Vérifier le JSON : {reason}",
+    "Controllare il JSON: {reason}",
+    "Revise el JSON: {reason}"
+  ],
+  "Choose class": [
+    "Klasse wählen",
+    "Choisir une classe",
+    "Scegli classe",
+    "Elegir clase"
+  ],
+  "Choose language": [
+    "Sprache wählen",
+    "Choisir une langue",
+    "Scegli lingua",
+    "Elegir idioma"
+  ],
+  "Note (shown on the node)": [
+    "Notiz (wird am Knoten angezeigt)",
+    "Note (affichée sur le nœud)",
+    "Nota (mostrata sul nodo)",
+    "Nota (se muestra en el nodo)"
+  ],
+  "Note": [
+    "Notiz",
+    "Note",
+    "Nota",
+    "Nota"
+  ],
+  "Continue on error": [
+    "Bei Fehler weitermachen",
+    "Continuer en cas d’erreur",
+    "Continua in caso di errore",
+    "Continuar si hay error"
+  ],
+  "Without a connected error output the flow still continues through the normal output.": [
+    "Ohne verbundenen Fehler-Ausgang läuft der Flow trotzdem über den normalen Ausgang weiter.",
+    "Sans sortie d’erreur connectée, le flow continue malgré tout par la sortie normale.",
+    "Senza uscita di errore collegata, il flow prosegue comunque dall’uscita normale.",
+    "Sin una salida de error conectada, el flow continúa igualmente por la salida normal."
+  ],
+  "Disabled (skip)": [
+    "Deaktiviert (überspringen)",
+    "Désactivé (ignorer)",
+    "Disattivato (salta)",
+    "Desactivado (omitir)"
+  ],
+  "The node is skipped; the run continues through the first output.": [
+    "Der Knoten wird übersprungen; der Lauf geht über den ersten Ausgang weiter.",
+    "Le nœud est ignoré ; l’exécution continue par la première sortie.",
+    "Il nodo viene saltato; l’esecuzione prosegue dalla prima uscita.",
+    "El nodo se omite; la ejecución continúa por la primera salida."
+  ],
+  "Duplicate": [
+    "Duplizieren",
+    "Dupliquer",
+    "Duplica",
+    "Duplicar"
+  ],
+  "Result of the displayed run": [
+    "Ergebnis des angezeigten Laufs",
+    "Résultat de l’exécution affichée",
+    "Risultato dell’esecuzione mostrata",
+    "Resultado de la ejecución mostrada"
+  ],
+  "Item {index}": [
+    "Element {index}",
+    "Élément {index}",
+    "Elemento {index}",
+    "Elemento {index}"
+  ],
+  "Request (POST, JSON body):": [
+    "Aufruf (POST, JSON-Body):",
+    "Appel (POST, corps JSON) :",
+    "Chiamata (POST, corpo JSON):",
+    "Llamada (POST, cuerpo JSON):"
+  ],
+  "Copy URL": [
+    "URL kopieren",
+    "Copier l’URL",
+    "Copia URL",
+    "Copiar URL"
+  ],
+  "URL copied": [
+    "URL kopiert",
+    "URL copiée",
+    "URL copiata",
+    "URL copiada"
+  ],
+  "Copying is not possible": [
+    "Kopieren nicht möglich",
+    "Copie impossible",
+    "Impossibile copiare",
+    "No se puede copiar"
+  ],
+  "New token": [
+    "Neues Token",
+    "Nouveau jeton",
+    "Nuovo token",
+    "Nuevo token"
+  ],
+  "Generate a new token? The old URL stops working after saving.": [
+    "Neues Token erzeugen? Die alte URL funktioniert nach dem Speichern nicht mehr.",
+    "Générer un nouveau jeton ? L’ancienne URL ne fonctionnera plus après l’enregistrement.",
+    "Generare un nuovo token? Il vecchio URL non funziona più dopo il salvataggio.",
+    "¿Generar un token nuevo? La URL anterior dejará de funcionar al guardar."
+  ],
+  "Webhook token": [
+    "Webhook-Token",
+    "Jeton webhook",
+    "Token webhook",
+    "Token del webhook"
+  ],
+  "Generate new": [
+    "Neu erzeugen",
+    "Régénérer",
+    "Rigenera",
+    "Generar nuevo"
+  ],
+  "with warnings": [
+    "mit Warnungen",
+    "avec avertissements",
+    "con avvisi",
+    "con avisos"
+  ],
+  "running": [
+    "läuft",
+    "en cours",
+    "in corso",
+    "en curso"
+  ],
+  "skipped": [
+    "übersprungen",
+    "ignoré",
+    "saltato",
+    "omitido"
+  ],
+  "Test/manual": [
+    "Test/Hand",
+    "Test/manuel",
+    "Test/manuale",
+    "Prueba/manual"
+  ],
+  "No runs yet (save the flow or start a test run).": [
+    "Noch keine Ausführungen (Flow speichern oder Testlauf starten).",
+    "Aucune exécution pour l’instant (enregistrez le flow ou lancez un test).",
+    "Ancora nessuna esecuzione (salvare il flow o avviare un’esecuzione di prova).",
+    "Todavía no hay ejecuciones (guarde el flow o inicie una prueba)."
+  ],
+  "Runs: {count}": [
+    "Ausführungen: {count}",
+    "Exécutions : {count}",
+    "Esecuzioni: {count}",
+    "Ejecuciones: {count}"
+  ],
+  "with errors: {count}": [
+    "mit Fehler: {count}",
+    "avec erreurs : {count}",
+    "con errori: {count}",
+    "con errores: {count}"
+  ],
+  "No runs yet.": [
+    "Noch keine Ausführungen.",
+    "Aucune exécution pour l’instant.",
+    "Ancora nessuna esecuzione.",
+    "Todavía no hay ejecuciones."
+  ],
+  "Trigger data": [
+    "Auslöser-Daten",
+    "Données du déclencheur",
+    "Dati del trigger",
+    "Datos del disparador"
+  ],
+  "The test run simulates the event with an existing element ({kind}) and runs the current state with your rights. Actions are real.": [
+    "Der Testlauf simuliert das Ereignis mit einem vorhandenen Element ({kind}) und führt den aktuellen Stand mit deinen Rechten aus. Aktionen wirken echt.",
+    "Le test simule l’événement avec un élément existant ({kind}) et exécute l’état actuel avec vos droits. Les actions sont réelles.",
+    "L’esecuzione di prova simula l’evento con un elemento esistente ({kind}) ed esegue lo stato attuale con i tuoi diritti. Le azioni sono reali.",
+    "La prueba simula el evento con un elemento existente ({kind}) y ejecuta el estado actual con sus permisos. Las acciones son reales."
+  ],
+  "The test run uses the current state with your rights, including unsaved changes. Actions are real (content is saved, mails are sent).": [
+    "Der Testlauf führt den aktuellen Stand mit deinen Rechten aus – auch ungespeicherte Änderungen. Aktionen wirken echt (Inhalte werden gespeichert, Mails versendet).",
+    "Le test exécute l’état actuel avec vos droits, y compris les modifications non enregistrées. Les actions sont réelles (contenus enregistrés, e-mails envoyés).",
+    "L’esecuzione di prova usa lo stato attuale con i tuoi diritti, incluse le modifiche non salvate. Le azioni sono reali (i contenuti vengono salvati, le e-mail inviate).",
+    "La prueba ejecuta el estado actual con sus permisos, incluidos los cambios sin guardar. Las acciones son reales (se guarda contenido y se envían correos)."
+  ],
+  "Please enter an element ID.": [
+    "Bitte eine Element-ID angeben.",
+    "Veuillez indiquer un ID d’élément.",
+    "Indicare un ID elemento.",
+    "Indique un ID de elemento."
+  ],
+  "The test data is not valid JSON.": [
+    "Test-Daten sind kein gültiges JSON.",
+    "Les données de test ne sont pas un JSON valide.",
+    "I dati di prova non sono un JSON valido.",
+    "Los datos de prueba no son un JSON válido."
+  ],
+  "Test run: {status}": [
+    "Testlauf: {status}",
+    "Test : {status}",
+    "Esecuzione di prova: {status}",
+    "Prueba: {status}"
+  ],
+  "Design with AI": [
+    "Mit KI entwerfen",
+    "Concevoir avec l’IA",
+    "Progetta con l’IA",
+    "Diseñar con IA"
+  ],
+  "Describe the process in your own words.": [
+    "Beschreibe den Ablauf in eigenen Worten.",
+    "Décrivez le déroulement avec vos propres mots.",
+    "Descrivi il processo con parole tue.",
+    "Describa el proceso con sus propias palabras."
+  ],
+  "Template loaded: fill in the required fields marked in red and save.": [
+    "Vorlage geladen – rot markierte Pflichtfelder ergänzen und speichern.",
+    "Modèle chargé : complétez les champs obligatoires marqués en rouge et enregistrez.",
+    "Modello caricato: completare i campi obbligatori evidenziati in rosso e salvare.",
+    "Plantilla cargada: complete los campos obligatorios marcados en rojo y guarde."
+  ],
+  "The AI is designing the flow …": [
+    "Die KI entwirft den Flow …",
+    "L’IA conçoit le flow …",
+    "L’IA sta progettando il flow …",
+    "La IA está diseñando el flow …"
+  ],
+  "Draft loaded, please check: {warning}": [
+    "Entwurf geladen – bitte prüfen: {warning}",
+    "Brouillon chargé, à vérifier : {warning}",
+    "Bozza caricata, da controllare: {warning}",
+    "Borrador cargado, revise: {warning}"
+  ],
+  "Draft loaded: check, test and save.": [
+    "Entwurf geladen – prüfen, testen, speichern.",
+    "Brouillon chargé : vérifiez, testez, enregistrez.",
+    "Bozza caricata: controllare, testare e salvare.",
+    "Borrador cargado: revise, pruebe y guarde."
+  ],
+  "Loading failed: {reason}": [
+    "Laden fehlgeschlagen: {reason}",
+    "Échec du chargement : {reason}",
+    "Caricamento non riuscito: {reason}",
+    "Error al cargar: {reason}"
+  ],
+  "Drag nodes onto the canvas or click them. A click attaches the node to the selected one.": [
+    "Auf die Fläche ziehen oder anklicken. Mit Klick wird der Baustein an den gewählten Knoten angehängt.",
+    "Glissez sur la surface ou cliquez. Un clic rattache le nœud au nœud sélectionné.",
+    "Trascinare sulla superficie o fare clic. Con il clic il nodo viene collegato a quello selezionato.",
+    "Arrastre al lienzo o haga clic. Con un clic el nodo se une al nodo seleccionado."
+  ],
+  "Run the current state (Ctrl+Enter)": [
+    "Aktuellen Stand ausführen (Strg+Enter)",
+    "Exécuter l’état actuel (Ctrl+Entrée)",
+    "Esegui lo stato attuale (Ctrl+Invio)",
+    "Ejecutar el estado actual (Ctrl+Intro)"
+  ],
+  "Save (Ctrl+S)": [
+    "Speichern (Strg+S)",
+    "Enregistrer (Ctrl+S)",
+    "Salva (Ctrl+S)",
+    "Guardar (Ctrl+S)"
+  ],
+  "Properties on/off": [
+    "Eigenschaften ein/aus",
+    "Afficher/masquer les propriétés",
+    "Mostra/nascondi proprietà",
+    "Mostrar/ocultar propiedades"
+  ],
+  "Create a new flow": [
+    "Neuen Flow anlegen",
+    "Créer un nouveau flow",
+    "Crea un nuovo flow",
+    "Crear un flow nuevo"
+  ],
+  "Clear highlighting": [
+    "Markierung entfernen",
+    "Retirer la mise en évidence",
+    "Rimuovi evidenziazione",
+    "Quitar resaltado"
+  ],
+  "Choose a run to see its steps.": [
+    "Eine Ausführung wählen, um die Schritte zu sehen.",
+    "Choisissez une exécution pour voir ses étapes.",
+    "Scegliere un’esecuzione per vederne i passaggi.",
+    "Elija una ejecución para ver sus pasos."
+  ],
+  "Create draft": [
+    "Entwurf erstellen",
+    "Créer un brouillon",
+    "Crea bozza",
+    "Crear borrador"
+  ],
+  "unsaved": [
+    "ungespeichert",
+    "non enregistré",
+    "non salvato",
+    "sin guardar"
+  ],
+  "Test data (JSON), available as": [
+    "Testdaten (JSON), verfügbar als",
+    "Données de test (JSON), disponibles sous",
+    "Dati di prova (JSON), disponibili come",
+    "Datos de prueba (JSON), disponibles como"
+  ],
+  "No findings": [
+    "Keine Befunde",
+    "Aucun constat",
+    "Nessuna segnalazione",
+    "Sin avisos"
+  ]
+}

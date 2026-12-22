@@ -123,7 +123,7 @@ func (c *HTTPClient) Complete(ctx context.Context, config Config, request Comple
 		booking.Release(ctx)
 	}
 	if err != nil && callCtx.Err() == context.DeadlineExceeded {
-		return "", fmt.Errorf("provider %q: keine Antwort innerhalb von %s (Modell zu langsam, überlastet oder ausgefallen). Das Zeitlimit lässt sich beim Anbieter unter „Erweitert“ erhöhen", config.Name, limit)
+		return "", fmt.Errorf("provider %q: no answer within %s (model too slow, overloaded or down). The time limit can be raised in the provider under “Advanced”", config.Name, limit)
 	}
 	return text, err
 }
@@ -285,7 +285,7 @@ func (c *HTTPClient) completeOpenAI(ctx context.Context, config Config, request 
 	}
 	text := stripThinking(result.Choices[0].Message.Content)
 	if text == "" && result.Choices[0].FinishReason == "length" {
-		return "", usage, fmt.Errorf("provider %q: Das Modell hat das Token-Limit erreicht, bevor es geantwortet hat. Beim Anbieter unter „Erweitert“ das Nachdenken ausschalten oder ein anderes Modell wählen", config.Name)
+		return "", usage, fmt.Errorf("provider %q: the model reached the token limit before answering. Turn off thinking in the provider under “Advanced” or choose another model", config.Name)
 	}
 	return text, usage, nil
 }

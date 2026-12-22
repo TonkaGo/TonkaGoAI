@@ -109,7 +109,7 @@ func (g *Graph) Outgoing(id, port string) []string {
 // editor: everything the engine relies on is enforced here.
 func ValidateGraph(g *Graph) string {
 	if g == nil || len(g.Nodes) == 0 {
-		return "Der Flow hat keine Knoten."
+		return "The flow has no nodes."
 	}
 	if msg := ValidateStructure(g); msg != "" {
 		return msg
@@ -126,7 +126,7 @@ func ValidateGraph(g *Graph) string {
 		}
 	}
 	if triggers != 1 {
-		return "Ein Flow braucht genau einen Auslöser."
+		return "A flow needs exactly one trigger."
 	}
 	return ""
 }
@@ -136,67 +136,67 @@ func ValidateGraph(g *Graph) string {
 // acyclic connections. Missing settings or a missing trigger are fine.
 func ValidateStructure(g *Graph) string {
 	if g == nil {
-		return "Der Flow hat keinen Graphen."
+		return "The flow has no graph."
 	}
 	if len(g.Nodes) > maxFlowNodes {
-		return fmt.Sprintf("Höchstens %d Knoten pro Flow.", maxFlowNodes)
+		return fmt.Sprintf("At most %d nodes per flow.", maxFlowNodes)
 	}
 	if len(g.Connections) > maxFlowConnections {
-		return fmt.Sprintf("Höchstens %d Verbindungen pro Flow.", maxFlowConnections)
+		return fmt.Sprintf("At most %d connections per flow.", maxFlowConnections)
 	}
 	ids := map[string]string{}
 	for i := range g.Nodes {
 		n := &g.Nodes[i]
 		if !ValidNodeID(n.ID) {
-			return fmt.Sprintf("Ungültige Knoten-ID %q.", n.ID)
+			return fmt.Sprintf("Invalid node ID %q.", n.ID)
 		}
 		if _, dup := ids[n.ID]; dup {
-			return fmt.Sprintf("Knoten-ID %q ist doppelt.", n.ID)
+			return fmt.Sprintf("Node ID %q is used twice.", n.ID)
 		}
 		if automationForbidden(n.Type) {
-			return "Knotentyp berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): " + n.Type
+			return fmt.Sprintf("Node type touches protected areas (users, passwords and roles are forbidden in automations): %s", n.Type)
 		}
 		if _, ok := LookupNodeType(n.Type); !ok {
-			return "Unbekannter Knotentyp: " + n.Type
+			return fmt.Sprintf("Unknown node type: %s", n.Type)
 		}
 		ids[n.ID] = n.Type
 		if len(n.Name) > 120 || len(n.Notes) > 2000 {
-			return fmt.Sprintf("Name oder Notiz von %q ist zu lang.", n.ID)
+			return fmt.Sprintf("Name or note of %q is too long.", n.ID)
 		}
 		for key, value := range n.Params {
 			if automationForbidden(key) {
-				return "Parameter berührt geschützte Bereiche (Benutzer/Passwörter/Rollen sind in Automatisierungen verboten): " + key
+				return fmt.Sprintf("Parameter touches protected areas (users, passwords and roles are forbidden in automations): %s", key)
 			}
 			if len(value) > maxParamLength {
-				return fmt.Sprintf("Parameter %q von %q ist zu lang.", key, n.ID)
+				return fmt.Sprintf("Parameter %q of %q is too long.", key, n.ID)
 			}
 		}
 	}
 	for _, c := range g.Connections {
 		fromType, ok := ids[c.From]
 		if !ok {
-			return fmt.Sprintf("Verbindung von unbekanntem Knoten %q.", c.From)
+			return fmt.Sprintf("Connection from unknown node %q.", c.From)
 		}
 		toType, ok := ids[c.To]
 		if !ok {
-			return fmt.Sprintf("Verbindung zu unbekanntem Knoten %q.", c.To)
+			return fmt.Sprintf("Connection to unknown node %q.", c.To)
 		}
 		if c.From == c.To {
-			return "Ein Knoten kann nicht mit sich selbst verbunden werden."
+			return "A node cannot be connected to itself."
 		}
 		port := c.Port
 		if port == "" {
 			port = PortMain
 		}
 		if !nodeHasPort(fromType, port) {
-			return fmt.Sprintf("Knoten %q hat keinen Ausgang %q.", c.From, port)
+			return fmt.Sprintf("Node %q has no output %q.", c.From, port)
 		}
 		if isTriggerType(toType) {
-			return "Ein Auslöser kann keinen Eingang haben."
+			return "A trigger cannot have an input."
 		}
 	}
 	if cyclic(g) {
-		return "Der Flow enthält eine Schleife. Für Wiederholungen den Baustein „Für jedes Element“ verwenden."
+		return "The flow contains a loop. Use the node “For each item” for repetitions."
 	}
 	return ""
 }
@@ -205,19 +205,19 @@ func validateNodeParams(n *Node, nt *NodeType) string {
 	param := func(key string) string { return strings.TrimSpace(n.Params[key]) }
 	for _, p := range nt.Params {
 		if p.Required && !n.Disabled && param(p.Key) == "" && p.Default == "" {
-			return fmt.Sprintf("%s: „%s“ fehlt.", NodeTitle(n, nt), p.Label)
+			return fmt.Sprintf("%s: “%s” is missing.", NodeTitle(n, nt), p.Label)
 		}
 	}
 	switch n.Type {
 	case "trigger.webhook":
 		token := param("webhook_token")
 		if len(token) < MinWebhookTokenLength || len(token) > 128 {
-			return "Webhook: Token braucht mindestens 32 Zeichen."
+			return "Webhook: the token needs at least 32 characters."
 		}
 		for _, r := range token {
 			valid := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_'
 			if !valid {
-				return "Webhook: Token darf nur Buchstaben, Ziffern, '-' und '_' enthalten."
+				return "Webhook: the token may only contain letters, digits, '-' and '_'."
 			}
 		}
 	case "trigger.schedule":
@@ -226,46 +226,46 @@ func validateNodeParams(n *Node, nt *NodeType) string {
 		case "", "interval":
 			minutes, err := strconv.Atoi(textutil.FirstNonEmpty(param("every_minutes"), "60"))
 			if err != nil || minutes < 1 || minutes > 60*24*31 {
-				return "Zeitplan: Intervall in Minuten (1 bis 44640) angeben."
+				return "Schedule: enter an interval in minutes (1 to 44640)."
 			}
 		case "daily", "weekly":
 			if _, _, ok := parseClock(param("time")); !ok {
-				return "Zeitplan: Uhrzeit im Format HH:MM angeben."
+				return "Schedule: enter a time in the format HH:MM."
 			}
 			if mode == "weekly" && len(parseWeekdays(param("weekdays"))) == 0 {
-				return "Zeitplan: mindestens einen Wochentag (1–7) angeben."
+				return "Schedule: enter at least one weekday (1–7)."
 			}
 		default:
-			return "Zeitplan: unbekannter Rhythmus " + mode
+			return fmt.Sprintf("Schedule: unknown frequency %s", mode)
 		}
 		if tz := param("timezone"); tz != "" {
 			if _, err := loadLocation(tz); err != nil {
-				return "Zeitplan: unbekannte Zeitzone " + tz
+				return fmt.Sprintf("Schedule: unknown time zone %s", tz)
 			}
 		}
 	case "trigger.event":
 		patterns := SplitList(param("events"))
 		if len(patterns) == 0 {
-			return "Ereignis: mindestens ein Ereignis angeben (z. B. form.submitted)."
+			return "Event: enter at least one event (e.g. form.submitted)."
 		}
 		for _, pattern := range patterns {
 			if !ValidEventPattern(pattern) {
-				return "Ereignis: ungültiges Muster " + pattern
+				return fmt.Sprintf("Event: invalid pattern %s", pattern)
 			}
 		}
 	case "trigger.element":
 		switch param("kind") {
 		case "object", "document", "asset":
 		default:
-			return "Element-Ereignis: Elementtyp object, document oder asset wählen."
+			return "Element event: choose the element type object, document or asset."
 		}
 		actions := SplitList(param("actions"))
 		if len(actions) == 0 {
-			return "Element-Ereignis: mindestens ein Ereignis angeben."
+			return "Element event: enter at least one event."
 		}
 		for _, a := range actions {
 			if !validElementAction(a) {
-				return "Element-Ereignis: unbekanntes Ereignis " + a
+				return fmt.Sprintf("Element event: unknown event %s", a)
 			}
 		}
 	}

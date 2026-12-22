@@ -7,6 +7,8 @@
   const mine = document.getElementById("usage-mine");
   if (!mine) return;
 
+  const tx = window.aiText;
+
   const BASE = "/admin/plugins/ai/usage";
   const $ = (id) => document.getElementById(id);
   const el = (tag, className, text) => {
@@ -15,10 +17,10 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
-  const fmt = (n) => Number(n || 0).toLocaleString("de-CH");
+  const fmt = (n) => Number(n || 0).toLocaleString(window.aiLocale);
   const when = (iso) => {
     const d = new Date(iso);
-    return isNaN(d) ? "" : d.toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" });
+    return isNaN(d) ? "" : d.toLocaleString(window.aiLocale, { dateStyle: "short", timeStyle: "short" });
   };
 
   let csrf = null;
@@ -61,29 +63,29 @@
 
   function renderMine() {
     mine.replaceChildren();
-    const titles = { hour: "Diese Stunde", day: "Heute", week: "Diese Woche", month: "Dieser Monat" };
+    const titles = { hour: tx("This hour"), day: tx("Today"), week: tx("This week"), month: tx("This month") };
     for (const p of state.mine || []) {
       const card = el("div", "usage-period");
       card.appendChild(el("small", "", titles[p.period] || p.label));
-      card.appendChild(el("strong", "", fmt(p.tokens) + " Tokens"));
-      card.appendChild(el("small", "", fmt(p.requests) + " Anfragen · " + fmt(p.images) + " Bilder"));
+      card.appendChild(el("strong", "", tx("{count} tokens", { count: fmt(p.tokens) })));
+      card.appendChild(el("small", "", tx("{requests} requests · {images} images", { requests: fmt(p.requests), images: fmt(p.images) })));
       mine.appendChild(card);
     }
 
     const box = $("usage-my-limits");
     box.replaceChildren();
     if (state.admin) {
-      box.appendChild(el("p", "hint", "Als Admin gelten für dich keine Limits."));
+      box.appendChild(el("p", "hint", tx("As an admin you have no limits.")));
       return;
     }
     const limits = state.my_limits || [];
     if (!limits.length) {
-      box.appendChild(el("p", "hint", "Für dich gelten keine Limits."));
+      box.appendChild(el("p", "hint", tx("No limits apply to you.")));
       return;
     }
     const table = el("table", "provider-table");
     const head = el("tr");
-    ["Limit", "Anfragen", "Tokens", "Bilder", "Zurückgesetzt"].forEach((t) => head.appendChild(el("th", "", t)));
+    [tx("Limit"), tx("Requests"), tx("Tokens"), tx("Images"), tx("Resets")].forEach((t) => head.appendChild(el("th", "", t)));
     table.appendChild(el("thead")).appendChild(head);
     const body = el("tbody");
     for (const l of limits) {
@@ -112,7 +114,7 @@
     const rows = state.month || [];
     if (!rows.length) {
       const tr = el("tr");
-      const td = el("td", "hint", "Diesen Monat noch kein Verbrauch.");
+      const td = el("td", "hint", tx("No usage this month yet."));
       td.colSpan = 5;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -145,7 +147,7 @@
 
   function limitRow(limit) {
     const tr = el("tr");
-    const scope = select([["all", "Alle"], ["role", "Rolle"], ["user", "Person"]], limit.scope || "all");
+    const scope = select([["all", tx("All")], ["role", tx("Role")], ["user", tx("Person")]], limit.scope || "all");
     const subjectCell = el("td");
     const fillSubject = () => {
       subjectCell.replaceChildren();
@@ -154,7 +156,7 @@
         return;
       }
       const list = scope.value === "role" ? state.roles || [] : state.users || [];
-      const s = select([["", "— wählen —"]].concat(list.map((e) => [e.id, e.name])), limit.subject_id || "");
+      const s = select([["", tx("— choose —")]].concat(list.map((e) => [e.id, e.name])), limit.subject_id || "");
       s.dataset.role = "subject";
       subjectCell.appendChild(s);
     };
@@ -162,8 +164,8 @@
       limit.subject_id = 0;
       fillSubject();
     });
-    const feature = select([["", "Alle Funktionen"]].concat(state.features.map((f) => [f, state.feature_labels[f] || f])), limit.feature || "");
-    const period = select(state.periods.map((p) => [p, "pro " + state.period_labels[p]]), limit.period || "day");
+    const feature = select([["", tx("All functions")]].concat(state.features.map((f) => [f, state.feature_labels[f] || f])), limit.feature || "");
+    const period = select(state.periods.map((p) => [p, tx("per {period}", { period: state.period_labels[p] })]), limit.period || "day");
     const number = (value) => {
       const input = el("input");
       input.type = "number";
@@ -175,7 +177,7 @@
     const requests = number(limit.max_requests);
     const tokens = number(limit.max_tokens);
     const images = number(limit.max_images);
-    const remove = el("button", "", "Entfernen");
+    const remove = el("button", "", tx("Remove"));
     remove.type = "button";
     remove.addEventListener("click", () => tr.remove());
     [scope, null, feature, period, requests, tokens, images, remove].forEach((node) => {
@@ -213,7 +215,7 @@
     try {
       state = await request("/api");
     } catch (e) {
-      mine.replaceChildren(el("p", "hint", "Verbrauch nicht verfügbar: " + e.message));
+      mine.replaceChildren(el("p", "hint", tx("Usage not available: {reason}", { reason: e.message })));
       return;
     }
     renderMine();
@@ -290,7 +292,7 @@
     const limits = Array.from($("usage-limits").children).map((tr) => tr._read());
     try {
       const res = await request("/limits", "PUT", { limits });
-      notify(res.message || "Gespeichert.");
+      notify(res.message || tx("Saved."));
       await load();
     } catch (e) {
       notify(e.message);
@@ -299,7 +301,7 @@
   $("usage-code-lock").addEventListener("change", async (event) => {
     try {
       const res = await request("/settings", "PUT", { code_admin_only: event.target.checked });
-      notify(res.message || "Gespeichert.");
+      notify(res.message || tx("Saved."));
     } catch (e) {
       event.target.checked = !event.target.checked;
       notify(e.message);

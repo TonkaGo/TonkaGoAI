@@ -19,6 +19,7 @@ type QueuedEvent struct {
 	ActorID    int64
 	OriginFlow int64
 	Depth      int
+	AfterAI    bool // changed by a flow after an AI step
 }
 
 // EventMatches applies the static trigger filters (kind, action, path,

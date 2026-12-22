@@ -56,8 +56,8 @@ func TestMediaSourcesFile(t *testing.T) {
 		t.Errorf("sources = %+v", sources[:2])
 	}
 	for i, want := range map[int]string{
-		2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "nur verlinkte", 5: "unbekannt", 6: "video", 7: "doppelt", 8: "name fehlt",
-		9: "url fehlt", 10: "https://", 11: "{query}", 12: "ungültig", 13: "fields.url", 14: "license fehlt", 15: "zwei Einträge",
+		2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "only allows linked", 5: "unknown", 6: "video", 7: "twice", 8: "name is missing",
+		9: "url is missing", 10: "https://", 11: "{query}", 12: "invalid", 13: "fields.url", 14: "license is missing", 15: "two entries",
 	} {
 		if !strings.Contains(sources[i].Problem, want) || sources[i].offers(mediaImage) {
 			t.Errorf("entry %d: problem = %q, want %q", i, sources[i].Problem, want)
@@ -73,7 +73,7 @@ func TestMediaSourcesFile(t *testing.T) {
 	if len(mediaSources()) != 0 {
 		t.Error("sources without a file")
 	}
-	if _, err := (&imageImporter{search: &mediaSearch{}}).find(t.Context(), mediaImage, imageWish{Search: "x"}); err == nil || !strings.Contains(err.Error(), "keine Quelle für Bilder eingerichtet") {
+	if _, err := (&imageImporter{search: &mediaSearch{}}).find(t.Context(), mediaImage, imageWish{Search: "x"}); err == nil || !strings.Contains(err.Error(), "no source for images configured") {
 		t.Errorf("without sources: %v", err)
 	}
 	// The shipped example must stay valid.
@@ -82,7 +82,7 @@ func TestMediaSourcesFile(t *testing.T) {
 		t.Fatalf("example = %v, %v", sources, err)
 	}
 	for _, source := range sources {
-		if source.Problem != "" && !strings.HasPrefix(source.Problem, "Umgebungsvariable") {
+		if source.Problem != "" && !strings.HasPrefix(source.Problem, "environment variable") {
 			t.Errorf("example %s: %s", source.Name, source.Problem)
 		}
 	}
@@ -204,7 +204,7 @@ func TestMediaSearchLimitAndCache(t *testing.T) {
 		t.Errorf("import = %+v", got)
 	}
 	useSources(t, server, pexelsSource+","+strings.Replace(pixabaySource, "PIXABAY", "MISSING", 1))
-	if _, err := load("tea"); err == nil || !strings.Contains(err.Error(), "Suchlimit von Pexels erreicht, wieder möglich in etwa 2 Stunden") || !strings.Contains(err.Error(), "TEST_MISSING_KEY") {
+	if _, err := load("tea"); err == nil || !strings.Contains(err.Error(), "search limit of Pexels reached, available again in about 2 hours") || !strings.Contains(err.Error(), "TEST_MISSING_KEY") {
 		t.Errorf("limit: %v", err)
 	}
 	// After the pause the library is asked again.
@@ -216,7 +216,7 @@ func TestMediaSearchLimitAndCache(t *testing.T) {
 		t.Errorf("after the pause: %+v, %v", image, err)
 	}
 	t.Setenv("TEST_PEXELS_KEY", "wrong")
-	if _, err := load("milk"); err == nil || !strings.Contains(err.Error(), "Pexels lehnt den API-Key ab") || strings.Contains(err.Error(), "wrong") {
+	if _, err := load("milk"); err == nil || !strings.Contains(err.Error(), "Pexels rejects the API key") || strings.Contains(err.Error(), "wrong") {
 		t.Errorf("wrong key: %v", err)
 	}
 }
@@ -270,8 +270,8 @@ func TestVideoSearchCreatesAsset(t *testing.T) {
 	if len(catalog["video"].Fields) != 2 || len(catalog["hero"].Fields) != 1 {
 		t.Fatalf("catalog = %+v", catalog)
 	}
-	if prompt := pageBuilderPrompt(pageBuilderRequest{Prompt: "x"}, &aiDocument{}, catalog, nil, nil, 0); !strings.Contains(prompt, "Feld asset_id [video]") ||
-		!strings.Contains(prompt, "VIDEOS: Felder") || strings.Contains(prompt, "BILDER:") {
+	if prompt := pageBuilderPrompt(pageBuilderRequest{Prompt: "x"}, &aiDocument{}, catalog, nil, nil, 0); !strings.Contains(prompt, "Field asset_id [video]") ||
+		!strings.Contains(prompt, "VIDEOS: fields") || strings.Contains(prompt, "IMAGES:") {
 		t.Errorf("prompt = %s", prompt)
 	}
 	answer, err := parsePageBuilderAnswer(`{"bricks":[
@@ -297,7 +297,7 @@ func TestVideoSearchCreatesAsset(t *testing.T) {
 		second.SourceURL != "https://pixabay.example/v" {
 		t.Errorf("videos = %+v", host.videos)
 	}
-	if !strings.Contains(notes, "höchstens 2 Videos") {
+	if !strings.Contains(notes, "at most 2 videos") {
 		t.Errorf("notes = %s", notes)
 	}
 }
@@ -341,7 +341,7 @@ func TestMediaSourceJSON(t *testing.T) {
 		t.Errorf("key in the address: %v, %s", err, request.URL)
 	}
 	useSources(t, server, `{"name": "J", "url": "$/find?q={query}", `+strings.Replace(rest, "data.items", "data", 1))
-	if _, _, err := load("coffee"); err == nil || !strings.Contains(err.Error(), "keine Liste") {
+	if _, _, err := load("coffee"); err == nil || !strings.Contains(err.Error(), "there is no list") {
 		t.Errorf("wrong path: %v", err)
 	}
 }

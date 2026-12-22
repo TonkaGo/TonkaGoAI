@@ -35,13 +35,13 @@ func TestLimitExceededMessages(t *testing.T) {
 		t.Fatalf("below limit refused: %s", msg)
 	}
 	msg := Exceeded(limit, Totals{Tokens: 50000, ResetsAt: reset}, false)
-	if !strings.Contains(msg, "50\u202f000 Tokens pro Tag (Übersetzen)") || !strings.Contains(msg, "19.12.2026 00:00") {
+	if !strings.Contains(msg, "50\u202f000 Tokens per day (Translate)") || !strings.Contains(msg, "2026-12-19 00:00") {
 		t.Fatalf("message = %q", msg)
 	}
 	if msg := Exceeded(limit, Totals{Images: 3, ResetsAt: reset}, false); msg != "" {
 		t.Fatalf("image limit applied to a text call: %s", msg)
 	}
-	if msg := Exceeded(limit, Totals{Images: 3, ResetsAt: reset}, true); !strings.Contains(msg, "3 Bilder") {
+	if msg := Exceeded(limit, Totals{Images: 3, ResetsAt: reset}, true); !strings.Contains(msg, "3 images") {
 		t.Fatalf("image limit message = %q", msg)
 	}
 }

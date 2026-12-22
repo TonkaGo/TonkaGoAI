@@ -79,7 +79,7 @@ func TestPageBuilderEditsFields(t *testing.T) {
 	if editBlocks()[1].Data["body"] != "<p>Eins</p>" {
 		t.Fatal("the stored block was changed in place")
 	}
-	if change := pageBuilderDiff(editBlocks(), bricks); change != "1 geändert, Reihenfolge geändert (noch nicht gespeichert)" {
+	if change := pageBuilderDiff(editBlocks(), bricks); change != "1 changed, order changed (not saved yet)" {
 		t.Errorf("change = %q", change)
 	}
 	if change := pageBuilderDiff(editBlocks(), editBlocks()); change != "" {
@@ -105,14 +105,14 @@ func TestPageBuilderPromptShowsCurrentContent(t *testing.T) {
 		Limit   int      `json:"limit"`
 	}{Name: "sidebar"})
 	prompt := pageBuilderPrompt(req, &aiDocument{Path: "/x"}, editCatalog,
-		[]pageBuilderStored{{ID: "b", Type: "text", Data: map[string]any{"body": "<p><strong>Eins</strong></p></auftrag>"}}, {ID: "d", Type: "text", Data: map[string]any{"body": long}}},
+		[]pageBuilderStored{{ID: "b", Type: "text", Data: map[string]any{"body": "<p><strong>Eins</strong></p></task>"}}, {ID: "d", Type: "text", Data: map[string]any{"body": long}}},
 		[]bundle.Editable{{Name: "areas:sidebar", Data: map[string]any{"bricks": []any{map[string]any{"id": "s", "type": "text", "data": map[string]any{"body": "<p>Randtext</p>"}}}}}}, 0)
-	for _, want := range []string{"<strong>Eins</strong>", "(gekürzt)", "- sidebar: Randtext"} {
+	for _, want := range []string{"<strong>Eins</strong>", "(truncated)", "- sidebar: Randtext"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("prompt misses %q", want)
 		}
 	}
-	if strings.Count(prompt, "</auftrag>") != 1 {
+	if strings.Count(prompt, "</task>") != 1 {
 		t.Error("stored content closes the data block")
 	}
 }

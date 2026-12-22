@@ -21,7 +21,7 @@ func newStatusError(code int, body []byte) *statusError {
 func (e *statusError) Error() string {
 	message := statusHint(e.Code, e.Text)
 	if e.Text != "" {
-		message += " – Antwort des Anbieters: " + e.Text
+		message += " – provider answer: " + e.Text
 	}
 	return message
 }
@@ -31,19 +31,19 @@ func statusHint(code int, text string) string {
 	quota := strings.Contains(lower, "quota") || strings.Contains(lower, "billing") || strings.Contains(lower, "credit")
 	switch {
 	case code == http.StatusPaymentRequired, code == http.StatusTooManyRequests && quota:
-		return fmt.Sprintf("Kontingent des API-Keys aufgebraucht oder Modell im Tarif nicht enthalten (%d). Abrechnung und Limits beim Anbieter prüfen oder einen anderen Anbieter einrichten", code)
+		return fmt.Sprintf("API key quota used up or model not included in the plan (%d). Check billing and limits at the provider or set up another provider", code)
 	case code == http.StatusTooManyRequests:
-		return "zu viele Anfragen in kurzer Zeit (429). Bitte kurz warten und erneut versuchen"
+		return "too many requests in a short time (429). Please wait a moment and try again"
 	case code == http.StatusUnauthorized:
-		return "API-Key fehlt oder ist ungültig (401)"
+		return "API key is missing or invalid (401)"
 	case code == http.StatusForbidden:
-		return "Zugriff verweigert (403). Der API-Key darf dieses Modell oder diese API nicht nutzen"
+		return "access denied (403). The API key may not use this model or API"
 	case code == http.StatusNotFound:
-		return "Modell oder Adresse nicht gefunden (404). Modellname und Basis-URL prüfen"
+		return "model or address not found (404). Check model name and base URL"
 	case code >= 500:
-		return fmt.Sprintf("Anbieter derzeit gestört oder überlastet (%d). Bitte später erneut versuchen", code)
+		return fmt.Sprintf("provider currently disrupted or overloaded (%d). Please try again later", code)
 	}
-	return fmt.Sprintf("Anfrage abgelehnt (%d)", code)
+	return fmt.Sprintf("request rejected (%d)", code)
 }
 
 // providerMessage takes the message out of the usual error shapes:

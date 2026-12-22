@@ -73,13 +73,47 @@ func (i externalImage) credit() string {
 	return strings.Join(parts, ", ")
 }
 
+// unchecked marks a source without known rights in copyright texts.
+const unchecked = " (rights not checked)"
+
+// creditLabel is a label of a text written into page content, in the
+// language of that content.
+func creditLabel(language, text string) string {
+	base, _, _ := strings.Cut(strings.ToLower(language), "-")
+	index, known := map[string]int{"de": 0, "fr": 1, "it": 2, "es": 3}[base]
+	if known {
+		for _, catalog := range []map[string][4]string{messageLabels, adminLabels, aiLabels} {
+			if row, ok := catalog[text]; ok {
+				return row[index]
+			}
+		}
+	}
+	return text
+}
+
+// localCopyright is copyright in the language of the content.
+func (i *imageImporter) localCopyright(image externalImage) string {
+	if image.credit() != "" {
+		return image.copyright()
+	}
+	return fmt.Sprintf(creditLabel(i.language, "Source: %s (rights not checked)"), orDefault(image.Page, image.URL))
+}
+
+// text translates a note for the editor.
+func (i *imageImporter) text(value string) string {
+	if i.translate == nil {
+		return value
+	}
+	return localize(i.translate, value)
+}
+
 // copyright is the text stored with the asset: credit and source.
 func (i externalImage) copyright() string {
 	source := orDefault(i.Page, i.URL)
 	if credit := i.credit(); credit != "" {
 		return credit + " – " + source
 	}
-	return "Quelle: " + source + " (Rechte ungeprüft)"
+	return "Source: " + source + unchecked
 }
 
 func licenseName(key, version string) string {
@@ -125,14 +159,14 @@ func imageFromURL(ctx context.Context, sources []mediaSource, address string) (e
 	}
 	name, err := url.PathUnescape(commonsFileName(sources[index], address))
 	if err != nil {
-		return externalImage{}, fmt.Errorf("ungültige Adresse")
+		return externalImage{}, errors.New("invalid address")
 	}
 	images, err := commonsImages(ctx, sources[index], url.Values{"titles": {"File:" + name}})
 	if err != nil {
 		return externalImage{}, fmt.Errorf("%s: %w", sources[index].Name, err)
 	}
 	if len(images) == 0 {
-		return externalImage{}, fmt.Errorf("%s kennt das Bild nicht", sources[index].Name)
+		return externalImage{}, fmt.Errorf("%s does not know the image", sources[index].Name)
 	}
 	return images[0], nil
 }
@@ -199,11 +233,11 @@ func webURL(value string) string {
 func getExternal(ctx context.Context, client *http.Client, address, accept string, header http.Header) (*http.Response, error) {
 	parsed := webURL(address)
 	if parsed == "" {
-		return nil, fmt.Errorf("nur http- und https-Adressen sind erlaubt")
+		return nil, errors.New("only http and https addresses are allowed")
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed, nil)
 	if err != nil {
-		return nil, fmt.Errorf("ungültige Adresse")
+		return nil, errors.New("invalid address")
 	}
 	maps.Copy(request.Header, header)
 	request.Header.Set("User-Agent", imageImportAgent)
@@ -249,11 +283,11 @@ func downloadImage(ctx context.Context, address string) ([]byte, error) {
 		return nil, err
 	}
 	if len(data) > imageImportMaxBytes {
-		return nil, fmt.Errorf("das Bild ist größer als %d MB", imageImportMaxBytes>>20)
+		return nil, fmt.Errorf("the image is larger than %d MB", imageImportMaxBytes>>20)
 	}
 	// The bytes decide, not the header; the core decodes them afterwards.
 	if !strings.HasPrefix(http.DetectContentType(data), "image/") {
-		return nil, fmt.Errorf("die Adresse liefert kein Bild (nötig ist die direkte Bildadresse)")
+		return nil, errors.New("the address returns no image (the direct image address is needed)")
 	}
 	return data, nil
 }
@@ -269,16 +303,16 @@ func (i *imageImporter) importVideo(ctx context.Context, video externalImage, wi
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.ContentLength > videoImportMaxBytes {
-		return nil, fmt.Errorf("das Video ist größer als %d MB", videoImportMaxBytes>>20)
+		return nil, fmt.Errorf("the video is larger than %d MB", videoImportMaxBytes>>20)
 	}
 	content := bufio.NewReader(response.Body)
 	head, _ := content.Peek(512)
 	if !strings.HasPrefix(http.DetectContentType(head), "video/") {
-		return nil, fmt.Errorf("die Adresse liefert kein Video")
+		return nil, errors.New("the address returns no video")
 	}
 	asset, err := i.videoHost.ImportVideo(ctx, i.access, bundle.VideoImport{
 		Folder: videoImportFolder, Filename: imageFilename(video, wish), Content: content,
-		Language: i.language, Title: orDefault(wish.Alt, video.Title), Copyright: video.copyright(), SourceURL: orDefault(video.Page, video.URL),
+		Language: i.language, Title: orDefault(wish.Alt, video.Title), Copyright: i.localCopyright(video), SourceURL: orDefault(video.Page, video.URL),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errImageStore, err)
@@ -294,7 +328,7 @@ func (i *imageImporter) importImage(ctx context.Context, image externalImage, wi
 	asset, err := i.host.ImportImage(ctx, i.access, bundle.ImageImport{
 		Folder: imageImportFolder, Filename: imageFilename(image, wish), Data: data,
 		Language: i.language, Alt: orDefault(wish.Alt, image.Title), Title: image.Title,
-		Copyright: image.copyright(), SourceURL: orDefault(image.Page, image.URL),
+		Copyright: i.localCopyright(image), SourceURL: orDefault(image.Page, image.URL),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errImageStore, err)
@@ -351,6 +385,8 @@ type imageImporter struct {
 	// picture" must not find the same one again.
 	present map[int64]bool
 	notes   []string
+	// translate is the translator of the editor; nil keeps English.
+	translate func(string) string
 }
 
 func (b *aiBundle) newImageImporter(access bundle.Access, req pageBuilderRequest, language string) *imageImporter {
@@ -446,7 +482,7 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 			if field.Type == "asset" && len(wishes) > 1 {
 				wishes = wishes[:1]
 			}
-			media, label := mediaImage, "Bild"
+			media, label := mediaImage, "Image"
 			if isVideoField(catalog[brickType], field) {
 				media, label = mediaVideo, "Video"
 			}
@@ -464,7 +500,7 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 					} else {
 						reason = failureLabel(ctx, err, providerFailed)
 					}
-					i.notes = append(i.notes, label+": "+reason)
+					i.notes = append(i.notes, i.text(label)+": "+i.text(reason))
 					continue
 				}
 				images = append(images, image)
@@ -500,7 +536,7 @@ func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick,
 	if len(credits) == 0 {
 		return
 	}
-	credit := map[string]string{mediaImage: "Foto: ", mediaVideo: "Video: "}[media] + strings.Join(credits, "; ")
+	credit := creditLabel(i.language, map[string]string{mediaImage: "Photo", mediaVideo: "Video"}[media]) + ": " + strings.Join(credits, "; ")
 	for _, name := range creditFields {
 		index := slices.IndexFunc(brick.Fields, func(field pageBuilderField) bool { return field.Name == name })
 		if index < 0 || pageBuilderTextTypes[brick.Fields[index].Type] == 0 {
@@ -513,14 +549,14 @@ func (i *imageImporter) addCredit(fields map[string]any, brick pageBuilderBrick,
 		fields[name] = credit
 		return
 	}
-	i.notes = append(i.notes, "Dieser Block zeigt keinen Urhebernachweis. Bitte auf der Seite nennen: "+credit+".")
+	i.notes = append(i.notes, fmt.Sprintf(i.text("This block shows no credit. Please name it on the page: %s."), credit))
 }
 
 var (
-	errUnrequestedURL = errors.New("die Adresse steht nicht im Auftrag")
-	errVideoLimit     = fmt.Errorf("höchstens %d Videos pro Auftrag", videoImportMax)
-	errImageLimit     = fmt.Errorf("höchstens %d Bilder pro Auftrag", imageImportMax)
-	errVideoSearch    = errors.New("Videos gibt es nur über die Suche")
+	errUnrequestedURL = errors.New("the address is not part of the task")
+	errVideoLimit     = fmt.Errorf("at most %d videos per task", videoImportMax)
+	errImageLimit     = fmt.Errorf("at most %d images per task", imageImportMax)
+	errVideoSearch    = errors.New("videos are only available through the search")
 )
 
 func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) (importedImage, error) {
@@ -558,9 +594,9 @@ func (i *imageImporter) load(ctx context.Context, media string, wish imageWish) 
 
 // find asks the sources in their order until one has a usable hit.
 func (i *imageImporter) find(ctx context.Context, media string, wish imageWish) (importedImage, error) {
-	label, maxTries := "Bild", 8
+	label, maxTries := "image", 8
 	if media == mediaVideo {
-		label, maxTries = "Video", 3
+		label, maxTries = "video", 3
 	}
 	var problems []string
 	present, asked := false, false
@@ -600,15 +636,12 @@ func (i *imageImporter) find(ctx context.Context, media string, wish imageWish) 
 			problems = append(problems, source.Name+": "+failure.Error())
 		}
 	}
-	text := "kein passendes " + label + " mit freier Lizenz gefunden"
+	text := "no matching " + label + " with a free license found"
 	if present {
-		text = "kein weiteres passendes " + label + " gefunden"
+		text = "no other matching " + label + " found"
 	}
 	if !asked {
-		text = "keine Quelle für " + label + "er eingerichtet (" + mediaFilePath() + ")"
-		if media == mediaVideo {
-			text = "keine Quelle für Videos eingerichtet (" + mediaFilePath() + ")"
-		}
+		text = "no source for " + label + "s configured (" + mediaFilePath() + ")"
 	}
 	if problems = append(problems, i.sourceProblems()...); len(problems) > 0 {
 		text += " (" + strings.Join(problems, "; ") + ")"
@@ -627,14 +660,14 @@ func containsAddress(prompt, address string) bool {
 	return false
 }
 
-var errImagePresent = errors.New("das Bild ist schon auf der Seite")
+var errImagePresent = errors.New("the image is already on the page")
 
-var errImageStore = errors.New("Asset anlegen")
+var errImageStore = errors.New("create asset")
 
 func (i *imageImporter) store(ctx context.Context, media string, image externalImage, wish imageWish) (importedImage, error) {
-	load, label := i.importImage, "Bild"
+	load, label := i.importImage, "Image created as asset %s"
 	if media == mediaVideo {
-		load, label = i.importVideo, "Video"
+		load, label = i.importVideo, "Video created as asset %s"
 	}
 	asset, err := load(ctx, image, wish)
 	if err != nil {
@@ -644,12 +677,12 @@ func (i *imageImporter) store(ctx context.Context, media string, image externalI
 		return importedImage{}, errImagePresent
 	}
 	i.used[image.URL] = true
-	note := label + " als Asset " + asset.Path + " angelegt"
+	note := fmt.Sprintf(i.text(label), asset.Path)
 	if credit := image.credit(); credit != "" {
 		note += " (" + credit + ")"
 	}
 	if image.License == "" {
-		note += ". Lizenz unbekannt, bitte die Nutzungsrechte prüfen"
+		note += ". " + i.text("License unknown, please check the usage rights")
 	}
 	i.notes = append(i.notes, note+".")
 	imported := importedImage{AssetID: asset.ID}

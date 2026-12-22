@@ -140,7 +140,7 @@ func (b *aiBundle) serveImageEdit(w http.ResponseWriter, r *http.Request) {
 		if req.Token != "" {
 			_, _ = b.db.Exec(r.Context(), `DELETE FROM ai_image_previews WHERE token=$1 AND user_id=$2`, req.Token, access.UserID())
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"message": "Vorschau verworfen."})
+		writeJSON(w, http.StatusOK, map[string]any{"message": bundle.Translator(r)("Preview discarded.")})
 	default:
 		imageError(w, http.StatusBadRequest, bundle.Translator(r)("Unknown action."))
 	}
@@ -295,7 +295,7 @@ func (b *aiBundle) generateImage(w http.ResponseWriter, r *http.Request, access 
 		imageError(w, http.StatusInternalServerError, bundle.Translator(r)("Could not save preview."))
 		return
 	}
-	message := fmt.Sprintf("Vorschau von %s (%d × %d px). Übernehmen speichert sie als neue Version.", used, final.Rect.Dx(), final.Rect.Dy())
+	message := fmt.Sprintf(bundle.Translator(r)("Preview from %s (%d × %d px). Apply saves it as a new version."), used, final.Rect.Dx(), final.Rect.Dy())
 	if text := strings.TrimSpace(answer.Text); text != "" && len(text) < 200 {
 		message += " " + text
 	}
@@ -365,7 +365,7 @@ func (b *aiBundle) applyImage(w http.ResponseWriter, r *http.Request, access bun
 	}
 	_, _ = b.db.Exec(ctx, `DELETE FROM ai_image_previews WHERE token=$1`, req.Token)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"message": fmt.Sprintf("KI-Bearbeitung als neue Version von %s gespeichert.", asset.Filename),
+		"message": fmt.Sprintf(bundle.Translator(r)("AI edit saved as a new version of %s."), asset.Filename),
 	})
 }
 

@@ -8,6 +8,8 @@
   const runButton = document.getElementById("btn-run-checks");
   if (!runButton) return;
 
+  const tx = window.aiText;
+
   const BASE = "/admin/plugins/ai/checks";
   const $ = (id) => document.getElementById(id);
   const el = (tag, className, text) => {
@@ -16,12 +18,12 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
-  const severityLabels = { error: "Fehler", warning: "Warnung", hint: "Hinweis" };
+  const severityLabels = { error: tx("Error"), warning: tx("Warning"), hint: tx("Hint") };
   const fixLabels = {
-    seo_title: "SEO-Titel",
-    seo_description: "SEO-Beschreibung",
-    image_alt: "Alt-Text",
-    text: "Text",
+    seo_title: tx("SEO title"),
+    seo_description: tx("SEO description"),
+    image_alt: tx("Alt text"),
+    text: tx("Text"),
   };
 
   let csrf = null;
@@ -98,7 +100,7 @@
     const rows = findings.filter(visible);
     if (!rows.length) {
       const tr = el("tr");
-      const td = el("td", "hint", "Keine Befunde in dieser Ansicht.");
+      const td = el("td", "hint", tx("No findings in this view."));
       td.colSpan = 5;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -110,7 +112,7 @@
       if (f.document_id) {
         const link = el("button", "link-button", f.path);
         link.type = "button";
-        link.title = "Seite im Studio öffnen";
+        link.title = tx("Open the page in the studio");
         link.addEventListener("click", () => openDocument(f.document_id));
         page.appendChild(link);
       } else {
@@ -122,15 +124,15 @@
       tr.appendChild(el("td", "", f.message));
       const action = el("td", "checks-action");
       if (f.document_id) {
-        const open = el("button", "is-small", "Öffnen");
+        const open = el("button", "is-small", tx("Open"));
         open.type = "button";
         open.addEventListener("click", () => openDocument(f.document_id));
         action.appendChild(open);
       }
       if (f.fix) {
-        const fix = el("button", "is-small primary", "Ergänzen");
+        const fix = el("button", "is-small primary", tx("Fill in"));
         fix.type = "button";
-        fix.title = fixLabels[f.fix] + " in allen Sprachen ergänzen";
+        fix.title = tx("Fill in {field} in all languages", { field: fixLabels[f.fix] });
         fix.addEventListener("click", () => openFix(f));
         action.appendChild(fix);
       }
@@ -151,18 +153,18 @@
     const status = $("checks-status");
     site.disabled = runButton.disabled = true;
     status.hidden = false;
-    status.textContent = "Prüfung läuft…";
+    status.textContent = tx("Checking…");
     try {
       const report = await post("/run?site=" + encodeURIComponent(site.value), {});
       findings = report.findings || [];
       const fixable = findings.filter((f) => f.fix).length;
-      $("checks-summary").textContent = report.scanned + " Seiten geprüft, " + findings.length + " Befunde, davon " +
-        fixable + " direkt ergänzbar.";
+      $("checks-summary").textContent = tx("{pages} pages checked, {findings} findings, {fixable} of them can be filled in directly.",
+        { pages: report.scanned, findings: findings.length, fixable: fixable });
       $("checks-result").hidden = false;
       render();
-      status.textContent = "Fertig.";
+      status.textContent = tx("Done.");
     } catch (e) {
-      status.textContent = "Fehler: " + e.message;
+      status.textContent = tx("Error: {reason}", { reason: e.message });
     } finally {
       site.disabled = runButton.disabled = false;
     }
@@ -175,12 +177,12 @@
 
   async function openFix(f) {
     current = { finding: f, versions: [] };
-    $("fix-title").textContent = fixLabels[f.fix] + (f.field ? " „" + f.field + "“" : "") + " ergänzen";
-    $("fix-hint").textContent = "Für alle Sprachversionen von " + f.path + ". " +
+    $("fix-title").textContent = tx("Fill in {field}", { field: fixLabels[f.fix] + (f.field ? " “" + f.field + "”" : "") });
+    $("fix-hint").textContent = tx("For all language versions of {path}.", { path: f.path }) + " " +
       (f.fix === "seo_title" || f.fix === "seo_description"
-        ? "SEO-Felder gelten sofort, auch auf veröffentlichten Seiten."
-        : "Wird als Entwurf gespeichert; veröffentlichen im Seiteneditor.");
-    $("fix-message").textContent = "Lade Sprachversionen…";
+        ? tx("SEO fields apply immediately, also on published pages.")
+        : tx("Saved as a draft – publish it in the page editor."));
+    $("fix-message").textContent = tx("Loading language versions…");
     $("fix-versions").replaceChildren();
     $("fix-suggest").disabled = true;
     $("fix-save").disabled = true;
@@ -190,7 +192,7 @@
       $("fix-message").textContent = "";
       renderVersions(data);
     } catch (e) {
-      $("fix-message").textContent = "Fehler: " + e.message;
+      $("fix-message").textContent = tx("Error: {reason}", { reason: e.message });
     }
   }
 
@@ -201,7 +203,7 @@
     current.versions = (data.versions || []).map((v) => {
       const field = el("div", "studio-field");
       const id = "fix-value-" + v.document_id;
-      const label = el("label", "", v.language.toUpperCase() + " · " + v.path + (v.published ? "" : " (Entwurf)"));
+      const label = el("label", "", v.language.toUpperCase() + " · " + v.path + (v.published ? "" : " (" + tx("Draft") + ")"));
       label.htmlFor = id;
       const input = el(long ? "textarea" : "input");
       input.id = id;
@@ -211,20 +213,20 @@
       input.value = v.value || "";
       input.disabled = !v.exists;
       const counter = el("small", "hint");
-      const count = () => { counter.textContent = input.value.length + " / " + input.maxLength + " Zeichen"; };
+      const count = () => { counter.textContent = tx("{count} / {max} characters", { count: input.value.length, max: input.maxLength }); };
       input.addEventListener("input", count);
       count();
       field.appendChild(label);
       field.appendChild(input);
-      field.appendChild(v.exists ? counter : el("small", "hint", "Diese Sprachversion hat dieses Feld nicht."));
+      field.appendChild(v.exists ? counter : el("small", "hint", tx("This language version does not have this field.")));
       box.appendChild(field);
       return { ...v, input: input };
     });
     if (current.versions.length === 1) {
-      box.appendChild(el("p", "hint", "Keine weiteren Sprachversionen verknüpft. Weitere Sprachen erscheinen hier, sobald die Seiten als Übersetzungen verknüpft sind."));
+      box.appendChild(el("p", "hint", tx("No other language versions are linked. More languages appear here once the pages are linked as translations.")));
     }
     $("fix-suggest").disabled = !data.can_suggest;
-    $("fix-suggest").title = data.can_suggest ? "" : "Dafür fehlt das Recht „Inhalte mit KI schreiben“.";
+    $("fix-suggest").title = data.can_suggest ? "" : tx("This needs the permission “Write content with AI”.");
     $("fix-save").disabled = false;
   }
 
@@ -232,7 +234,7 @@
     if (!current) return;
     const f = current.finding;
     $("fix-suggest").disabled = true;
-    $("fix-message").textContent = "KI schreibt Vorschläge…";
+    $("fix-message").textContent = tx("The AI is writing suggestions…");
     try {
       const data = await post("/suggest", { document_id: f.document_id, fix: f.fix, field: f.field || "" });
       let count = 0;
@@ -244,10 +246,10 @@
           count++;
         }
       }
-      $("fix-message").textContent = count + " Vorschläge eingesetzt – prüfen und speichern." +
-        (data.failures && data.failures.length ? " Nicht möglich: " + data.failures.join(" | ") : "");
+      $("fix-message").textContent = tx("{count} suggestions inserted – check and save.", { count: count }) +
+        (data.failures && data.failures.length ? " " + tx("Not possible: {reason}", { reason: data.failures.join(" | ") }) : "");
     } catch (e) {
-      $("fix-message").textContent = "Fehler: " + e.message;
+      $("fix-message").textContent = tx("Error: {reason}", { reason: e.message });
     } finally {
       $("fix-suggest").disabled = false;
     }
@@ -260,7 +262,7 @@
       .filter((v) => !v.input.disabled && v.input.value.trim() !== "" && v.input.value.trim() !== (v.value || "").trim())
       .map((v) => ({ document_id: v.document_id, value: v.input.value.trim() }));
     if (!values.length) {
-      $("fix-message").textContent = "Keine Änderungen.";
+      $("fix-message").textContent = tx("No changes.");
       return;
     }
     $("fix-save").disabled = true;
@@ -273,7 +275,7 @@
       render();
       dialog.close();
     } catch (e) {
-      $("fix-message").textContent = "Fehler: " + e.message;
+      $("fix-message").textContent = tx("Error: {reason}", { reason: e.message });
     } finally {
       $("fix-save").disabled = false;
     }

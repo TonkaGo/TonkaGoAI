@@ -8,6 +8,7 @@
 
   const app = document.getElementById("flow-app");
   if (!app) return;
+  const tr = window.aiText;
 
   const API = "/admin/plugins/ai/automations";
   const GRID = 20;
@@ -90,7 +91,7 @@
   const inspector = $("flow-inspector");
   const SVG = "http://www.w3.org/2000/svg";
 
-  const portLabels = { main: "", error: "Fehler", true: "wahr", false: "falsch", each: "je Element", done: "fertig", default: "sonst" };
+  const portLabels = { main: "", error: tr("Error"), true: tr("true"), false: tr("false"), each: tr("per item"), done: tr("done"), default: tr("else") };
   const categoryColors = { trigger: "trigger", logic: "logic", data: "data", ai: "ai", output: "output" };
 
   function toast(message, kind) {
@@ -115,7 +116,7 @@
   function renderDraftBadge() {
     const badge = $("flow-draft");
     badge.hidden = !isDraft(S.flow);
-    badge.title = badge.hidden ? "" : "Noch offen: " + S.flow.issue;
+    badge.title = badge.hidden ? "" : tr("Still open: {reason}", { reason: S.flow.issue });
   }
 
   function graph() {
@@ -251,7 +252,7 @@
     list.textContent = "";
     const flows = S.flows.filter((f) => !query || f.name.toLowerCase().includes(query) || (f.description || "").toLowerCase().includes(query));
     if (!flows.length) {
-      list.appendChild(el("li", "flow-list-empty hint", S.flows.length ? "Kein Flow gefunden." : "Noch keine Flows. Mit „Neu“ starten."));
+      list.appendChild(el("li", "flow-list-empty hint", S.flows.length ? tr("No flow found.") : tr("No flows yet. Start with “New”.")));
     }
     flows.forEach((flow) => {
       const li = el("li", "flow-list-item" + (S.flow && S.flow.id === flow.id ? " is-active" : ""));
@@ -263,7 +264,7 @@
       const text = el("span", "flow-list-text");
       text.appendChild(el("strong", "", flow.name));
       const meta = el("small", "");
-      meta.textContent = (isDraft(flow) ? "Entwurf · " : "") + (t ? t.label : "Ohne Auslöser") + (flow.last_status ? " · " + statusLabel(flow.last_status) : "") +
+      meta.textContent = (isDraft(flow) ? tr("Draft") + " · " : "") + (t ? t.label : tr("No trigger")) + (flow.last_status ? " · " + statusLabel(flow.last_status) : "") +
         (flow.last_run_at ? " · " + formatTime(flow.last_run_at) : "");
       text.appendChild(meta);
       main.appendChild(text);
@@ -273,13 +274,13 @@
       dot.title = flow.last_message || "";
       li.appendChild(dot);
       const sw = el("label", "flow-switch is-small");
-      sw.title = flow.enabled ? "Aktiv – klicken zum Pausieren" : "Pausiert – klicken zum Aktivieren";
+      sw.title = flow.enabled ? tr("Active, click to pause") : tr("Paused, click to activate");
       const box = el("input");
       box.type = "checkbox";
       box.checked = flow.enabled;
       if (isDraft(flow)) {
         box.disabled = true;
-        sw.title = "Entwurf – noch offen: " + flow.issue;
+        sw.title = tr("Draft, still open: {reason}", { reason: flow.issue });
       }
       box.addEventListener("change", async () => {
         try {
@@ -289,7 +290,7 @@
             S.flow.enabled = box.checked;
             $("flow-enabled").checked = box.checked;
           }
-          toast(box.checked ? "Flow aktiviert" : "Flow pausiert");
+          toast(box.checked ? tr("Flow activated") : tr("Flow paused"));
         } catch (e) {
           box.checked = !box.checked;
           toast(e.message, "error");
@@ -305,7 +306,7 @@
   const ask = window.tonkagoAI.confirm;
 
   async function confirmDiscard() {
-    return !S.dirty || ask("Ungespeicherte Änderungen verwerfen?", { title: "Flow wechseln", confirm_label: "Verwerfen", danger: true });
+    return !S.dirty || ask(tr("Discard unsaved changes?"), { title: tr("Switch flow"), confirm_label: tr("Discard"), danger: true });
   }
 
   async function switchFlow(flow) {
@@ -338,7 +339,7 @@
     (graph.nodes || []).forEach((n) => {
       if (n.type === "trigger.webhook") n.params = Object.assign({}, n.params, { webhook_token: randomToken() });
     });
-    openFlow({ id: 0, name: name || "Neuer Flow", description: description || "", enabled: false, graph });
+    openFlow({ id: 0, name: name || tr("New Flow"), description: description || "", enabled: false, graph });
     setDirty(true);
   }
 
@@ -355,7 +356,7 @@
     S.flow.name = $("flow-name").value.trim();
     S.flow.enabled = $("flow-enabled").checked;
     if (!S.flow.name) {
-      toast("Bitte einen Namen eingeben.", "error");
+      toast(tr("Please enter a name."), "error");
       $("flow-name").focus();
       return;
     }
@@ -371,8 +372,8 @@
         // 422: active, but not complete. Nothing is lost: it can be kept
         // as a paused draft.
         if (e.status !== 422) throw e;
-        const ok = await ask("Der Flow kann noch nicht aktiv sein. Noch offen: " + e.message + "\n\nAls pausierten Entwurf speichern?",
-          { title: "Flow unvollständig", confirm_label: "Als Entwurf speichern" });
+        const ok = await ask(tr("The flow cannot be active yet. Still open: {reason}\n\nSave it as a paused draft?", { reason: e.message }),
+          { title: tr("Flow incomplete"), confirm_label: tr("Save as draft") });
         if (!ok) return;
         S.flow.enabled = false;
         $("flow-enabled").checked = false;
@@ -383,7 +384,7 @@
       S.flow.owner_id = saved.owner_id;
       S.flow.next_run_at = saved.next_run_at;
       setDirty(false);
-      toast(isDraft(S.flow) ? "Als Entwurf gespeichert – noch offen: " + S.flow.issue : "Gespeichert");
+      toast(isDraft(S.flow) ? tr("Saved as draft, still open: {reason}", { reason: S.flow.issue }) : tr("Saved"));
       await loadFlows();
       renderFlowList();
       history.replaceState(null, "", "#flow-" + saved.id);
@@ -403,14 +404,14 @@
       return;
     }
     const id = S.flow.id;
-    const ok = await ask("Flow „" + S.flow.name + "“ endgültig löschen? Das Ausführungsprotokoll wird ebenfalls gelöscht.",
-      { title: "Flow löschen", confirm_label: "Löschen", danger: true });
+    const ok = await ask(tr("Delete the flow “{name}” permanently? Its run history is deleted too.", { name: S.flow.name }),
+      { title: tr("Delete flow"), confirm_label: tr("Delete"), danger: true });
     if (!ok) return;
     try {
       await request("/" + id + "/delete", { method: "POST", body: {} });
       S.flow = null;
       setDirty(false);
-      toast("Flow gelöscht");
+      toast(tr("Flow deleted"));
       await loadFlows();
       render();
     } catch (e) {
@@ -421,13 +422,13 @@
   async function duplicateFlow() {
     if (!S.flow) return;
     if (!S.flow.id || S.dirty) {
-      newFlow(S.flow.name + " (Kopie)", S.flow.graph, S.flow.description);
+      newFlow(S.flow.name + " (" + tr("Copy") + ")", S.flow.graph, S.flow.description);
       return;
     }
     try {
       const copy = await request("/" + S.flow.id + "/duplicate", { method: "POST", body: {} });
       await loadFlows(copy.id);
-      toast("Kopie angelegt (pausiert)");
+      toast(tr("Copy created (paused)"));
     } catch (e) {
       toast(e.message, "error");
     }
@@ -449,10 +450,10 @@
     reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result);
-        if (!data.graph || !Array.isArray(data.graph.nodes)) throw new Error("Keine Flow-Datei.");
-        if (await newFlow((data.name || "Import") + " (Import)", data.graph, data.description)) toast("Importiert – prüfen und speichern");
+        if (!data.graph || !Array.isArray(data.graph.nodes)) throw new Error(tr("Not a flow file."));
+        if (await newFlow((data.name || tr("Import")) + " (" + tr("Import") + ")", data.graph, data.description)) toast(tr("Imported, check and save"));
       } catch (e) {
-        toast("Import fehlgeschlagen: " + e.message, "error");
+        toast(tr("Import failed: {reason}", { reason: e.message }), "error");
       }
     };
     reader.readAsText(file);
@@ -494,7 +495,7 @@
         const idx = p.options.indexOf(value);
         if (idx >= 0 && p.option_names) shown = p.option_names[idx];
       }
-      if (p.key === "webhook_token") shown = "Token gesetzt";
+      if (p.key === "webhook_token") shown = tr("Token set");
       parts.push(p.label + ": " + shown);
       if (parts.length >= 2) break;
     }
@@ -544,18 +545,18 @@
       if (!isTrigger) {
         const input = el("span", "flow-port flow-port-in");
         input.dataset.port = "in";
-        input.title = "Eingang";
+        input.title = tr("Input");
         box.appendChild(input);
       }
       const outs = el("div", "flow-node-outs");
       t.outputs.forEach((port) => {
         const row = el("div", "flow-out-row" + (port === "error" ? " is-error" : ""));
         let label = portLabels[port] !== undefined ? portLabels[port] : port;
-        if (/^case\d$/.test(port)) label = (node.params && node.params[port]) || "Fall " + port.slice(4);
+        if (/^case\d$/.test(port)) label = (node.params && node.params[port]) || tr("Case {number}", { number: port.slice(4) });
         if (label) row.appendChild(el("span", "flow-out-label", label));
         const handle = el("span", "flow-port flow-port-out" + (port === "error" ? " is-error" : ""));
         handle.dataset.port = port;
-        handle.title = label ? "Ausgang „" + label + "“ – ziehen zum Verbinden" : "Ausgang – ziehen zum Verbinden";
+        handle.title = label ? tr("Output “{name}”, drag to connect", { name: label }) : tr("Output, drag to connect");
         row.appendChild(handle);
         outs.appendChild(row);
       });
@@ -608,7 +609,7 @@
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         const del = el("button", "flow-edge-delete");
         del.type = "button";
-        del.title = "Verbindung löschen (Entf)";
+        del.title = tr("Delete connection (Del)");
         del.appendChild(icon("close"));
         del.style.left = mid.x - 12 + "px";
         del.style.top = mid.y - 12 + "px";
@@ -635,7 +636,7 @@
     if (!g) return;
     const t = nodeType(type);
     if (t.category === "trigger" && g.nodes.some((n) => nodeType(n.type).category === "trigger")) {
-      const ok = await ask("Ein Flow hat genau einen Auslöser. Den bisherigen Auslöser ersetzen?", { title: "Auslöser ersetzen", confirm_label: "Ersetzen" });
+      const ok = await ask(tr("A flow has exactly one trigger. Replace the current trigger?"), { title: tr("Replace trigger"), confirm_label: tr("Replace") });
       const old = g.nodes.find((n) => nodeType(n.type).category === "trigger");
       if (!ok || graph() !== g || !old) return;
       pushUndo();
@@ -658,7 +659,7 @@
   // ensureFlow opens a new, unsaved flow when none is open, so a
   // building block can be placed right away.
   function ensureFlow() {
-    if (!S.flow) startFlow("Neuer Flow", { nodes: [], connections: [] }, "");
+    if (!S.flow) startFlow(tr("New Flow"), { nodes: [], connections: [] }, "");
   }
 
   function addNodeFromPalette(type) {
@@ -711,7 +712,7 @@
 
   function connect(from, port, to) {
     if (!canConnect(from, port, to)) {
-      toast("Diese Verbindung ist nicht möglich (Schleife, Auslöser oder doppelt).", "error");
+      toast(tr("This connection is not possible (loop, trigger or duplicate)."), "error");
       return;
     }
     pushUndo();
@@ -1084,7 +1085,7 @@
   function renderInspector() {
     inspector.textContent = "";
     if (!S.flow) {
-      inspector.appendChild(el("p", "hint", "Kein Flow geöffnet."));
+      inspector.appendChild(el("p", "hint", tr("No flow open.")));
       return;
     }
     if (S.selected && S.selected.kind === "node") {
@@ -1097,12 +1098,12 @@
     if (S.selected && S.selected.kind === "edge") {
       const c = graph().connections[S.selected.index];
       if (c) {
-        inspector.appendChild(el("h3", "", "Verbindung"));
+        inspector.appendChild(el("h3", "", tr("Connection")));
         const from = findNode(c.from);
         const to = findNode(c.to);
         inspector.appendChild(el("p", "", (from ? from.name || nodeType(from.type).label : c.from) +
           (c.port ? " (" + (portLabels[c.port] || c.port) + ")" : "") + " → " + (to ? to.name || nodeType(to.type).label : c.to)));
-        const del = el("button", "danger is-small", "Verbindung löschen");
+        const del = el("button", "danger is-small", tr("Delete connection"));
         del.type = "button";
         del.addEventListener("click", () => removeEdge(S.selected.index));
         inspector.appendChild(del);
@@ -1113,15 +1114,15 @@
   }
 
   function renderFlowInspector() {
-    inspector.appendChild(el("h3", "", "Flow"));
-    if (isDraft(S.flow)) inspector.appendChild(el("p", "hint flow-issue", "Entwurf – kann noch nicht aktiviert werden. Noch offen: " + S.flow.issue));
+    inspector.appendChild(el("h3", "", tr("Flow")));
+    if (isDraft(S.flow)) inspector.appendChild(el("p", "hint flow-issue", tr("Draft, cannot be activated yet. Still open: {reason}", { reason: S.flow.issue })));
     const desc = el("textarea");
     desc.id = uid();
     desc.rows = 3;
     desc.value = S.flow.description || "";
-    desc.placeholder = "Wofür ist dieser Flow da?";
+    desc.placeholder = tr("What is this flow for?");
     desc.addEventListener("input", () => { S.flow.description = desc.value; setDirty(true); });
-    inspector.appendChild(field("Beschreibung", desc));
+    inspector.appendChild(field(tr("Description"), desc));
 
     const facts = el("dl", "flow-facts");
     const add = (k, v) => {
@@ -1129,25 +1130,25 @@
       facts.appendChild(el("dt", "", k));
       facts.appendChild(el("dd", "", v));
     };
-    add("ID", S.flow.id ? String(S.flow.id) : "noch nicht gespeichert");
-    add("Letzter Lauf", S.flow.last_run_at ? formatTime(S.flow.last_run_at) + " – " + statusLabel(S.flow.last_status) : "");
-    add("Meldung", S.flow.last_message || "");
-    add("Nächster Lauf", S.flow.next_run_at ? formatTime(S.flow.next_run_at) : "");
-    add("Knoten", String(graph().nodes.length));
+    add(tr("ID"), S.flow.id ? String(S.flow.id) : tr("not saved yet"));
+    add(tr("Last run"), S.flow.last_run_at ? formatTime(S.flow.last_run_at) + " – " + statusLabel(S.flow.last_status) : "");
+    add(tr("Message"), S.flow.last_message || "");
+    add(tr("Next run"), S.flow.next_run_at ? formatTime(S.flow.next_run_at) : "");
+    add(tr("Nodes"), String(graph().nodes.length));
     inspector.appendChild(facts);
 
     const help = el("div", "flow-help");
-    help.appendChild(el("h4", "", "Bedienung"));
+    help.appendChild(el("h4", "", tr("How to use")));
     [
-      "Bausteine aus der Leiste auf die Fläche ziehen oder anklicken.",
-      "Vom Punkt rechts an einem Knoten zum nächsten Knoten ziehen, um zu verbinden. Auf leere Fläche loslassen öffnet die Schnellauswahl.",
-      "Doppelklick auf die Fläche: Baustein hinzufügen. Mausrad: verschieben, Strg + Mausrad: zoomen.",
-      "Entf löscht, Strg+D dupliziert, Strg+Z/Y rückgängig/wiederholen, F zeigt alles, Strg+S speichert, Strg+Enter testet.",
-      "Ausdrücke wie {{trigger.object.data.title}} oder {{nodes.ID.text}} verbinden die Daten der Schritte.",
+      tr("Drag nodes from the sidebar onto the canvas or click them."),
+      tr("Drag from the dot on the right of a node to the next node to connect them. Releasing on empty space opens the quick selection."),
+      tr("Double-click the canvas: add a node. Mouse wheel: move, Ctrl + mouse wheel: zoom."),
+      tr("Del deletes, Ctrl+D duplicates, Ctrl+Z/Y undo/redo, F shows everything, Ctrl+S saves, Ctrl+Enter tests."),
+      tr("Expressions such as {{trigger.object.data.title}} or {{nodes.ID.text}} connect the data of the steps."),
     ].forEach((line) => help.appendChild(el("p", "hint", line)));
     inspector.appendChild(help);
     const security = el("p", "hint flow-security");
-    security.textContent = "Getriggerte Läufe arbeiten mit den Rechten der Person, die den Flow zuletzt gespeichert hat; Test- und Handläufe mit deinen. Benutzerkonten, Passwörter und Rollen sind für Automatisierungen gesperrt.";
+    security.textContent = tr("Triggered runs use the rights of the person who last saved the flow; test and manual runs use yours. User accounts, passwords and roles are blocked for automations.");
     inspector.appendChild(security);
   }
 
@@ -1179,20 +1180,20 @@
       const prefix = t.category === "trigger" ? "trigger." : "nodes." + n.id + ".";
       (t.produces || []).forEach((key) => vars.push({ expr: prefix + key, label: (n.name || t.label) + " → " + key }));
       if (t.category === "trigger" && n.type === "trigger.element") {
-        vars.push({ expr: "trigger.object.data.FELD", label: "Auslöser → Feld des Objekts (FELD ersetzen)" });
+        vars.push({ expr: "trigger.object.data.FIELD", label: tr("Trigger → object field (replace FIELD)") });
       }
     });
     graph().nodes.filter((n) => n.type === "logic.set").forEach((n) => {
       (n.params.assignments || "").split("\n").forEach((line) => {
         const name = line.split("=")[0].trim();
-        if (name) vars.push({ expr: "vars." + name, label: "Variable " + name });
+        if (name) vars.push({ expr: "vars." + name, label: tr("Variable {name}", { name: name }) });
       });
     });
     if (up.loop) {
-      vars.push({ expr: "item", label: "Aktuelles Element der Schleife" });
-      vars.push({ expr: "index", label: "Position in der Schleife (ab 0)" });
+      vars.push({ expr: "item", label: tr("Current item of the loop") });
+      vars.push({ expr: "index", label: tr("Position in the loop (from 0)") });
     }
-    [["now.date", "Heute (2026-12-18)"], ["now.de", "Heute (18.12.2026)"], ["now.time", "Uhrzeit"], ["now.iso", "Zeitstempel ISO"], ["now.unix", "Unix-Zeit"], ["flow.name", "Name des Flows"]]
+    [["now.date", tr("Today ({date})", { date: "2026-12-18" })], ["now.de", tr("Today ({date})", { date: "18.12.2026" })], ["now.time", tr("Time")], ["now.iso", tr("ISO timestamp")], ["now.unix", tr("Unix time")], ["flow.name", tr("Name of the flow")]]
       .forEach((v) => vars.push({ expr: v[0], label: v[1] }));
     return vars;
   }
@@ -1210,16 +1211,16 @@
     const wrap = el("div", "flow-var-picker");
     const btn = el("button", "flow-var-btn is-small");
     btn.type = "button";
-    btn.title = "Daten aus vorherigen Schritten einfügen";
+    btn.title = tr("Insert data from previous steps");
     btn.appendChild(icon("data_object"));
-    btn.appendChild(el("span", "", "Variable"));
+    btn.appendChild(el("span", "", tr("Variable")));
     const menu = el("div", "flow-var-menu");
     menu.hidden = true;
     btn.addEventListener("click", () => {
       menu.textContent = "";
       const search = el("input");
       search.type = "search";
-      search.placeholder = "filtern…";
+      search.placeholder = tr("filter…");
       menu.appendChild(search);
       const list = el("div", "flow-var-list");
       menu.appendChild(list);
@@ -1238,7 +1239,7 @@
           });
           list.appendChild(item);
         });
-        if (!list.children.length) list.appendChild(el("p", "hint", "Keine Daten aus vorherigen Schritten – zuerst verbinden."));
+        if (!list.children.length) list.appendChild(el("p", "hint", tr("No data from previous steps, connect them first.")));
       };
       search.addEventListener("input", draw);
       draw();
@@ -1257,7 +1258,7 @@
       JSON.parse(probe);
       return "";
     } catch (e) {
-      return "JSON prüfen: " + e.message;
+      return tr("Check JSON: {reason}", { reason: e.message });
     }
   }
 
@@ -1313,7 +1314,7 @@
           datalist.appendChild(opt);
         });
         control.value = value || "";
-        control.placeholder = p.placeholder || (p.type === "class" ? "Klasse wählen" : "Sprache wählen");
+        control.placeholder = p.placeholder || (p.type === "class" ? tr("Choose class") : tr("Choose language"));
         control.addEventListener("input", () => set(control.value));
         control.addEventListener("focus", () => pushUndoOnce(node));
         control.id = id;
@@ -1399,7 +1400,7 @@
     name.maxLength = 120;
     name.addEventListener("focus", () => pushUndoOnce(node));
     name.addEventListener("input", () => { node.name = name.value; setDirty(true); refreshNode(node); });
-    inspector.appendChild(field("Bezeichnung", name));
+    inspector.appendChild(field(tr("Name"), name));
 
     if (node.type === "trigger.webhook") inspector.appendChild(webhookBox(node));
 
@@ -1409,15 +1410,15 @@
     notes.id = uid();
     notes.rows = 2;
     notes.value = node.notes || "";
-    notes.placeholder = "Notiz (wird am Knoten angezeigt)";
+    notes.placeholder = tr("Note (shown on the node)");
     notes.addEventListener("focus", () => pushUndoOnce(node));
     notes.addEventListener("input", () => { node.notes = notes.value; setDirty(true); refreshNode(node); });
-    inspector.appendChild(field("Notiz", notes));
+    inspector.appendChild(field(tr("Note"), notes));
 
     if (t.category !== "trigger") {
       const opts = el("div", "flow-node-options");
-      [["continue_on_error", "Bei Fehler weitermachen", "Ohne verbundenen Fehler-Ausgang läuft der Flow trotzdem über den normalen Ausgang weiter."],
-        ["disabled", "Deaktiviert (überspringen)", "Der Knoten wird übersprungen; der Lauf geht über den ersten Ausgang weiter."]].forEach((o) => {
+      [["continue_on_error", tr("Continue on error"), tr("Without a connected error output the flow still continues through the normal output.")],
+        ["disabled", tr("Disabled (skip)"), tr("The node is skipped; the run continues through the first output.")]].forEach((o) => {
         const label = el("label", "checkbox");
         label.title = o[2];
         const box = el("input");
@@ -1437,12 +1438,12 @@
 
     const actions = el("div", "plugin-actions");
     if (t.category !== "trigger") {
-      const dup = el("button", "is-small", "Duplizieren");
+      const dup = el("button", "is-small", tr("Duplicate"));
       dup.type = "button";
       dup.addEventListener("click", () => duplicateNode(node.id));
       actions.appendChild(dup);
     }
-    const del = el("button", "danger is-small", "Löschen");
+    const del = el("button", "danger is-small", tr("Delete"));
     del.type = "button";
     del.addEventListener("click", () => removeNode(node.id));
     actions.appendChild(del);
@@ -1451,10 +1452,10 @@
     const steps = runStepsFor(node.id);
     if (steps.length) {
       const box = el("div", "flow-output");
-      box.appendChild(el("h4", "", "Ergebnis des angezeigten Laufs"));
+      box.appendChild(el("h4", "", tr("Result of the displayed run")));
       steps.slice(-5).forEach((s) => {
         const row = el("div", "flow-output-step is-" + s.status);
-        row.appendChild(el("strong", "", statusLabel(s.status) + (s.index !== undefined && s.index !== null ? " · Element " + s.index : "") + (s.ms ? " · " + s.ms + " ms" : "")));
+        row.appendChild(el("strong", "", statusLabel(s.status) + (s.index !== undefined && s.index !== null ? " · " + tr("Item {index}", { index: s.index }) : "") + (s.ms ? " · " + s.ms + " ms" : "")));
         if (s.message) row.appendChild(el("p", "", s.message));
         if (s.output !== undefined && s.output !== null) row.appendChild(el("pre", "flow-code", JSON.stringify(s.output, null, 2)));
         box.appendChild(row);
@@ -1466,24 +1467,24 @@
   function webhookBox(node) {
     const box = el("div", "flow-webhook");
     const url = location.origin + (app.dataset.webhookBase || "/b/ai/webhook/") + (node.params.webhook_token || "");
-    box.appendChild(el("small", "hint", "Aufruf (POST, JSON-Body):"));
+    box.appendChild(el("small", "hint", tr("Request (POST, JSON body):")));
     const code = el("code", "flow-webhook-url", url);
     box.appendChild(code);
     const actions = el("div", "plugin-actions");
-    const copy = el("button", "is-small", "URL kopieren");
+    const copy = el("button", "is-small", tr("Copy URL"));
     copy.type = "button";
     copy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(url);
-        toast("URL kopiert");
+        toast(tr("URL copied"));
       } catch (e) {
-        toast("Kopieren nicht möglich", "error");
+        toast(tr("Copying is not possible"), "error");
       }
     });
-    const renew = el("button", "is-small", "Neues Token");
+    const renew = el("button", "is-small", tr("New token"));
     renew.type = "button";
     renew.addEventListener("click", async () => {
-      const ok = await ask("Neues Token erzeugen? Die alte URL funktioniert nach dem Speichern nicht mehr.", { title: "Webhook-Token", confirm_label: "Neu erzeugen" });
+      const ok = await ask(tr("Generate a new token? The old URL stops working after saving."), { title: tr("Webhook token"), confirm_label: tr("Generate new") });
       if (!ok || findNode(node.id) !== node) return;
       pushUndo();
       node.params.webhook_token = randomToken();
@@ -1498,16 +1499,16 @@
   // --------------------------------------------------------------- runs
 
   function statusLabel(status) {
-    return { ok: "Erfolg", error: "Fehler", warning: "mit Warnungen", running: "läuft", skipped: "übersprungen" }[status] || status || "–";
+    return { ok: tr("Success"), error: tr("Error"), warning: tr("with warnings"), running: tr("running"), skipped: tr("skipped") }[status] || status || "–";
   }
 
   function formatTime(value) {
     const d = new Date(value);
     if (isNaN(d)) return value;
-    return d.toLocaleString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return d.toLocaleString(window.aiLocale, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
-  const modeLabels = { manual: "Test/Hand", event: "Ereignis", schedule: "Zeitplan", webhook: "Webhook" };
+  const modeLabels = { manual: tr("Test/manual"), event: tr("Event"), schedule: tr("Schedule"), webhook: tr("Webhook") };
 
   async function loadRuns() {
     const list = $("runs-list");
@@ -1515,7 +1516,7 @@
     $("runs-summary").textContent = "";
     if (!S.flow || !S.flow.id) {
       S.runs = [];
-      list.appendChild(el("li", "hint", "Noch keine Ausführungen (Flow speichern oder Testlauf starten)."));
+      list.appendChild(el("li", "hint", tr("No runs yet (save the flow or start a test run).")));
       return;
     }
     try {
@@ -1525,8 +1526,8 @@
       return;
     }
     const errors = S.runs.filter((r) => r.status === "error").length;
-    $("runs-summary").textContent = S.runs.length ? S.runs.length + " Läufe" + (errors ? ", " + errors + " mit Fehler" : "") : "";
-    if (!S.runs.length) list.appendChild(el("li", "hint", "Noch keine Ausführungen."));
+    $("runs-summary").textContent = S.runs.length ? tr("Runs: {count}", { count: S.runs.length }) + (errors ? ", " + tr("with errors: {count}", { count: errors }) : "") : "";
+    if (!S.runs.length) list.appendChild(el("li", "hint", tr("No runs yet.")));
     S.runs.forEach((run) => {
       const li = el("li", "flow-run-item is-" + run.status + (S.run && S.run.id === run.id ? " is-active" : ""));
       const btn = el("button", "");
@@ -1555,26 +1556,26 @@
     const table = el("table", "flow-run-steps");
     const tbody = el("tbody");
     (run.steps || []).forEach((s) => {
-      const tr = el("tr", "is-" + s.status);
+      const row = el("tr", "is-" + s.status);
       const node = findNode(s.node);
-      tr.appendChild(el("td", "", statusLabel(s.status)));
-      tr.appendChild(el("td", "", (node && node.name) || nodeType(s.type).label));
-      tr.appendChild(el("td", "", s.index !== undefined && s.index !== null ? "#" + s.index : ""));
-      tr.appendChild(el("td", "", s.ms ? s.ms + " ms" : ""));
-      tr.appendChild(el("td", "", s.message || ""));
-      tr.addEventListener("click", () => {
+      row.appendChild(el("td", "", statusLabel(s.status)));
+      row.appendChild(el("td", "", (node && node.name) || nodeType(s.type).label));
+      row.appendChild(el("td", "", s.index !== undefined && s.index !== null ? "#" + s.index : ""));
+      row.appendChild(el("td", "", s.ms ? s.ms + " ms" : ""));
+      row.appendChild(el("td", "", s.message || ""));
+      row.addEventListener("click", () => {
         if (findNode(s.node)) {
           S.selected = { kind: "node", id: s.node };
           render();
         }
       });
-      tbody.appendChild(tr);
+      tbody.appendChild(row);
     });
     table.appendChild(tbody);
     detail.appendChild(table);
     if (run.trigger && Object.keys(run.trigger).length) {
       const details = el("details", "");
-      details.appendChild(el("summary", "", "Auslöser-Daten"));
+      details.appendChild(el("summary", "", tr("Trigger data")));
       details.appendChild(el("pre", "flow-code", JSON.stringify(run.trigger, null, 2)));
       detail.appendChild(details);
     }
@@ -1597,11 +1598,10 @@
     $("test-element-field").hidden = !isElement;
     $("test-payload-field").hidden = isElement;
     if (isElement) {
-      $("test-hint").textContent = "Der Testlauf simuliert das Ereignis mit einem vorhandenen Element (" +
-        ({ object: "Objekt", document: "Seite", asset: "Asset" }[trigger.params.kind] || trigger.params.kind) +
-        ") und führt den aktuellen Stand mit deinen Rechten aus. Aktionen wirken echt.";
+      const kind = { object: tr("Object"), document: tr("Page"), asset: tr("Asset") }[trigger.params.kind] || trigger.params.kind;
+      $("test-hint").textContent = tr("The test run simulates the event with an existing element ({kind}) and runs the current state with your rights. Actions are real.", { kind: kind });
     } else {
-      $("test-hint").textContent = "Der Testlauf führt den aktuellen Stand mit deinen Rechten aus – auch ungespeicherte Änderungen. Aktionen wirken echt (Inhalte werden gespeichert, Mails versendet).";
+      $("test-hint").textContent = tr("The test run uses the current state with your rights, including unsaved changes. Actions are real (content is saved, mails are sent).");
     }
     $("dlg-test").showModal();
   }
@@ -1614,7 +1614,7 @@
     if (trigger && trigger.type === "trigger.element") {
       const id = parseInt($("test-element-id").value, 10);
       if (!id) {
-        toast("Bitte eine Element-ID angeben.", "error");
+        toast(tr("Please enter an element ID."), "error");
         return;
       }
       body.element = { kind: trigger.params.kind, id: id };
@@ -1623,7 +1623,7 @@
       try {
         body.payload = raw ? JSON.parse(raw) : null;
       } catch (err) {
-        toast("Test-Daten sind kein gültiges JSON.", "error");
+        toast(tr("The test data is not valid JSON."), "error");
         return;
       }
     }
@@ -1633,7 +1633,7 @@
     btn.classList.add("is-busy");
     try {
       const result = await request(S.flow.id ? "/" + S.flow.id + "/run" : "/run", { method: "POST", body: body });
-      toast("Testlauf: " + statusLabel(result.status) + (result.message ? " – " + result.message : ""), result.status === "error" ? "error" : "info");
+      toast(tr("Test run: {status}", { status: statusLabel(result.status) }) + (result.message ? " – " + result.message : ""), result.status === "error" ? "error" : "info");
       await loadRuns();
       showRun({ id: result.run_id, status: result.status, message: result.message, steps: result.steps, started_at: new Date().toISOString(), mode: "manual" });
     } catch (err) {
@@ -1652,8 +1652,8 @@
     const ai = el("button", "flow-template is-ai");
     ai.type = "button";
     ai.appendChild(icon("auto_awesome"));
-    ai.appendChild(el("strong", "", "Mit KI entwerfen"));
-    ai.appendChild(el("small", "", "Beschreibe den Ablauf in eigenen Worten."));
+    ai.appendChild(el("strong", "", tr("Design with AI")));
+    ai.appendChild(el("small", "", tr("Describe the process in your own words.")));
     ai.addEventListener("click", () => {
       $("dlg-new").close();
       openAIDialog();
@@ -1670,9 +1670,9 @@
         const g = clone(tpl.graph);
         g.connections = g.connections || [];
         g.nodes.forEach((n) => { n.params = n.params || {}; });
-        const opened = await newFlow(tpl.key === "blank" ? "Neuer Flow" : tpl.name, g, tpl.key === "blank" ? "" : tpl.description);
+        const opened = await newFlow(tpl.key === "blank" ? tr("New Flow") : tpl.name, g, tpl.key === "blank" ? "" : tpl.description);
         if (!opened) return;
-        if (tpl.key !== "blank") toast("Vorlage geladen – rot markierte Pflichtfelder ergänzen und speichern.");
+        if (tpl.key !== "blank") toast(tr("Template loaded: fill in the required fields marked in red and save."));
         setSideTab("palette");
       });
       grid.appendChild(card);
@@ -1693,13 +1693,13 @@
     if (!prompt) return;
     const status = $("ai-status");
     status.hidden = false;
-    status.textContent = "Die KI entwirft den Flow …";
+    status.textContent = tr("The AI is designing the flow …");
     $("btn-ai-go").disabled = true;
     try {
       const draft = await request("/ai-draft", { method: "POST", body: { prompt: prompt } });
       $("dlg-ai").close();
       if (!(await newFlow(draft.name, draft.graph, draft.description))) return;
-      toast(draft.warning ? "Entwurf geladen – bitte prüfen: " + draft.warning : "Entwurf geladen – prüfen, testen, speichern.", draft.warning ? "error" : "info");
+      toast(draft.warning ? tr("Draft loaded, please check: {warning}", { warning: draft.warning }) : tr("Draft loaded: check, test and save."), draft.warning ? "error" : "info");
     } catch (err) {
       status.textContent = err.message;
     } finally {
@@ -1800,7 +1800,7 @@
       await loadFlows(match ? Number(match[1]) : 0);
       if (!S.flow && S.flows.length && !match) openFlow(S.flows[0]);
     } catch (e) {
-      toast("Laden fehlgeschlagen: " + e.message, "error");
+      toast(tr("Loading failed: {reason}", { reason: e.message }), "error");
     }
   })();
 })();

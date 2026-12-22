@@ -9,8 +9,8 @@ import (
 
 func TestFixPromptAndCleanSuggestion(t *testing.T) {
 	prompt, tokens := fixPrompt(fixSeoTitle, "en", "Inhalt: Über uns", "", "kurz")
-	if !strings.Contains(prompt, "höchstens 70 Zeichen") || !strings.Contains(prompt, "Sprache der Antwort: en") ||
-		!strings.Contains(prompt, "Hinweis der Redaktion: kurz") || tokens != 200 {
+	if !strings.Contains(prompt, "at most 70 characters") || !strings.Contains(prompt, "Answer language: en") ||
+		!strings.Contains(prompt, "Note from the editors: kurz") || tokens != 200 {
 		t.Fatalf("prompt = %q (%d)", prompt, tokens)
 	}
 	if _, tokens := fixPrompt(fixText, "de", "", "", ""); tokens != 600 {

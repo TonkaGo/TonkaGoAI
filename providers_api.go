@@ -45,7 +45,7 @@ func (a *providersAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/providers/api"):
 		a.replace(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/providers/presets"):
-		writeJSON(w, http.StatusOK, map[string]any{"presets": providerPresets, "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks(), "file": fileState(r)})
+		writeJSON(w, http.StatusOK, map[string]any{"presets": localPresets(bundle.Translator(r)), "extra_keys": provider.ExtraKeys(), "tasks": provider.Tasks(), "file": fileState(r)})
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/test"):
 		a.test(w, r)
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/providers/models"):
@@ -94,10 +94,10 @@ func providerList(stored []provider.Config, fromFile []fileProvider) []providerR
 	for _, item := range stored {
 		entry := toResponse(item)
 		if provider.AwaitingOpenAIKey(item) {
-			entry.Problem = "OpenAI API-Key fehlt"
+			entry.Problem = "OpenAI API key is missing"
 		}
 		if names[item.Name] {
-			entry.Problem = "wird durch den gleichnamigen Anbieter der Projektdatei ersetzt"
+			entry.Problem = "replaced by the provider of the same name in the project file"
 		}
 		list = append(list, entry)
 	}
@@ -107,6 +107,32 @@ func providerList(stored []provider.Config, fromFile []fileProvider) []providerR
 		list = append(list, entry)
 	}
 	return list
+}
+
+// localizeProblems translates why providers are not used. Problems of
+// the project file may quote its content, so they stay general.
+func localizeProblems(translate func(string) string, entries []providerResponse) {
+	for i := range entries {
+		switch {
+		case entries[i].Problem == "":
+		case entries[i].Source == "file":
+			entries[i].Problem = translate(providerFailed)
+		default:
+			entries[i].Problem = translate(entries[i].Problem)
+		}
+	}
+}
+
+// localPresets returns the presets in the language of the reader.
+func localPresets(translate func(string) string) []providerPreset {
+	out := slices.Clone(providerPresets)
+	for i := range out {
+		out[i].Label = translate(out[i].Label)
+		if out[i].Note != "" {
+			out[i].Note = translate(out[i].Note)
+		}
+	}
+	return out
 }
 
 func toResponse(c provider.Config) providerResponse {
@@ -148,11 +174,7 @@ func (a *providersAPI) list(w http.ResponseWriter, r *http.Request) {
 	}
 	fromFile, _ := loadProvidersFile(providersFilePath()) // error: fileState
 	entries := providerList(cfg.Providers, fromFile)
-	for i := range entries {
-		if entries[i].Source == "file" && entries[i].Problem != "" {
-			entries[i].Problem = bundle.Translator(r)(providerFailed)
-		}
-	}
+	localizeProblems(bundle.Translator(r), entries)
 	writeJSON(w, http.StatusOK, entries)
 }
 
@@ -165,7 +187,7 @@ type providerInput struct {
 	ClearAPIKey  bool   `json:"clear_api_key,omitempty"`
 }
 
-var errKeyForNewEndpoint = errors.New("Adresse oder Anmeldung wurde geändert. Bitte den API-Key neu eingeben")
+var errKeyForNewEndpoint = errors.New("address or login changed; please enter the API key again")
 
 // sameEndpoint reports whether two configurations send the key to the
 // same place in the same way. Other settings (model, limits) may differ.
@@ -258,11 +280,7 @@ func (a *providersAPI) replace(w http.ResponseWriter, r *http.Request) {
 	// The next AI call reads the new configuration.
 	a.bundle.resetRegistry()
 	entries := providerList(cfg.Providers, fromFile)
-	for i := range entries {
-		if entries[i].Source == "file" && entries[i].Problem != "" {
-			entries[i].Problem = bundle.Translator(r)(providerFailed)
-		}
-	}
+	localizeProblems(bundle.Translator(r), entries)
 	writeJSON(w, http.StatusOK, entries)
 }
 
@@ -316,7 +334,7 @@ func (a *providersAPI) targetConfig(w http.ResponseWriter, r *http.Request) (pro
 			return p, true
 		}
 	}
-	writeJSON(w, http.StatusNotFound, testResponse{OK: false, Message: "Anbieter nicht gefunden"})
+	writeJSON(w, http.StatusNotFound, testResponse{OK: false, Message: bundle.Translator(r)("Provider not found.")})
 	return provider.Config{}, false
 }
 
@@ -361,7 +379,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 // providerPreset fills the provider dialog for a known vendor. Every
 // OpenAI-compatible service works with kind "openai" and the right
-// base URL; the model is only an example (use "Modelle laden").
+// base URL; the model is only an example (use "Load models").
 type providerPreset struct {
 	Key     string            `json:"key"`
 	Label   string            `json:"label"`
@@ -379,11 +397,11 @@ var providerPresets = []providerPreset{
 	{Key: "openai", Label: "OpenAI", Kind: "openai", Model: "gpt-4o-mini", KeyHint: "sk-…"},
 	{Key: "anthropic", Label: "Anthropic (Claude)", Kind: "anthropic", Model: "claude-sonnet-4-5", KeyHint: "sk-ant-…"},
 	{Key: "gemini", Label: "Google Gemini", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-2.5-flash", KeyHint: "AIza…"},
-	{Key: "azure", Label: "Azure OpenAI", Kind: "openai", BaseURL: "https://RESSOURCE.openai.azure.com/openai/v1", Model: "Deployment-Name",
-		Extra: map[string]string{provider.ExtraAuthHeader: "api-key"}, Note: "RESSOURCE durch den Namen der Azure-Ressource ersetzen; als Modell den Deployment-Namen eintragen."},
+	{Key: "azure", Label: "Azure OpenAI", Kind: "openai", BaseURL: "https://RESOURCE.openai.azure.com/openai/v1", Model: "deployment-name",
+		Extra: map[string]string{provider.ExtraAuthHeader: "api-key"}, Note: "Replace RESOURCE with the name of the Azure resource; enter the deployment name as the model."},
 	{Key: "mistral", Label: "Mistral AI", Kind: "openai", BaseURL: "https://api.mistral.ai/v1", Model: "mistral-large-latest"},
 	{Key: "groq", Label: "Groq", Kind: "openai", BaseURL: "https://api.groq.com/openai/v1", Model: "llama-3.3-70b-versatile", KeyHint: "gsk_…"},
-	{Key: "openrouter", Label: "OpenRouter (viele Modelle)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1", Model: "openai/gpt-4o-mini", KeyHint: "sk-or-…"},
+	{Key: "openrouter", Label: "OpenRouter (many models)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1", Model: "openai/gpt-4o-mini", KeyHint: "sk-or-…"},
 	{Key: "deepseek", Label: "DeepSeek", Kind: "openai", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"},
 	{Key: "xai", Label: "xAI (Grok)", Kind: "openai", BaseURL: "https://api.x.ai/v1", Model: "grok-3-mini"},
 	{Key: "together", Label: "Together AI", Kind: "openai", BaseURL: "https://api.together.xyz/v1", Model: "meta-llama/Llama-3.3-70B-Instruct-Turbo"},
@@ -392,24 +410,24 @@ var providerPresets = []providerPreset{
 		Extra: map[string]string{provider.ExtraChatPath: "/chat/completions", provider.ExtraModelsPath: "/models"}},
 	{Key: "cohere", Label: "Cohere", Kind: "openai", BaseURL: "https://api.cohere.ai/compatibility/v1", Model: "command-r-plus"},
 	{Key: "huggingface", Label: "Hugging Face Inference", Kind: "openai", BaseURL: "https://router.huggingface.co/v1", Model: "meta-llama/Llama-3.3-70B-Instruct", KeyHint: "hf_…"},
-	{Key: "ollama", Label: "Ollama (lokal)", Kind: "ollama", BaseURL: "http://127.0.0.1:11434", Model: "llama3.2", Local: true,
-		Note: "Läuft TonkaGo in Docker, ist der Host meist unter http://host.docker.internal:11434 erreichbar."},
-	{Key: "lmstudio", Label: "LM Studio (lokal)", Kind: "openai", BaseURL: "http://127.0.0.1:1234/v1", Model: "local-model", Local: true},
-	{Key: "vllm", Label: "vLLM / LocalAI / colibri (lokal)", Kind: "openai", BaseURL: "http://127.0.0.1:8000/v1", Model: "", Local: true},
-	{Key: "custom", Label: "Eigener OpenAI-kompatibler Server", Kind: "openai", BaseURL: "https://", Model: "",
-		Note: "Pfad, Auth-Header, Query und Zusatz-Header unter „Erweitert“ anpassen."},
+	{Key: "ollama", Label: "Ollama (local)", Kind: "ollama", BaseURL: "http://127.0.0.1:11434", Model: "llama3.2", Local: true,
+		Note: "If TonkaGo runs in Docker, the host is usually reachable at http://host.docker.internal:11434."},
+	{Key: "lmstudio", Label: "LM Studio (local)", Kind: "openai", BaseURL: "http://127.0.0.1:1234/v1", Model: "local-model", Local: true},
+	{Key: "vllm", Label: "vLLM / LocalAI / colibri (local)", Kind: "openai", BaseURL: "http://127.0.0.1:8000/v1", Model: "", Local: true},
+	{Key: "custom", Label: "Own OpenAI-compatible server", Kind: "openai", BaseURL: "https://", Model: "",
+		Note: "Adjust path, auth header, query and additional headers under “Advanced”."},
 	// Image editing (task "image", used by the studio image editor).
-	{Key: "openai-image", Label: "Bilder: OpenAI (gpt-image-1)", Kind: "openai", Model: "gpt-image-1", KeyHint: "sk-…",
+	{Key: "openai-image", Label: "Images: OpenAI (gpt-image-1)", Kind: "openai", Model: "gpt-image-1", KeyHint: "sk-…",
 		Tasks: []string{provider.TaskImage}, Extra: map[string]string{provider.ExtraImageAPI: "openai"},
-		Note: "Bearbeitet Bilder per Text, mit Maske für markierte Bereiche."},
-	{Key: "gemini-image", Label: "Bilder: Google Gemini Image", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta",
+		Note: "Edits images from text, with a mask for marked areas."},
+	{Key: "gemini-image", Label: "Images: Google Gemini Image", Kind: "openai", BaseURL: "https://generativelanguage.googleapis.com/v1beta",
 		Model: "gemini-2.5-flash-image", KeyHint: "AIza…", Tasks: []string{provider.TaskImage},
 		Extra: map[string]string{provider.ExtraImageAPI: "gemini"},
-		Note:  "Native Gemini-API; der markierte Bereich wird dem Modell farbig gezeigt. Google bietet Bildmodelle nur mit aktivierter Abrechnung an (kein Gratis-Kontingent)."},
-	{Key: "openrouter-image", Label: "Bilder: OpenRouter (Bildmodelle)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1",
+		Note:  "Native Gemini API; the marked area is shown to the model in color. Google offers image models only with billing enabled (no free quota)."},
+	{Key: "openrouter-image", Label: "Images: OpenRouter (image models)", Kind: "openai", BaseURL: "https://openrouter.ai/api/v1",
 		Model: "google/gemini-2.5-flash-image", KeyHint: "sk-or-…", Tasks: []string{provider.TaskImage},
 		Extra: map[string]string{provider.ExtraImageAPI: "chat"}},
-	{Key: "local-image", Label: "Bilder: eigener Server (LocalAI u. a.)", Kind: "openai", BaseURL: "http://127.0.0.1:8080/v1",
+	{Key: "local-image", Label: "Images: own server (LocalAI and others)", Kind: "openai", BaseURL: "http://127.0.0.1:8080/v1",
 		Tasks: []string{provider.TaskImage}, Extra: map[string]string{provider.ExtraImageAPI: "openai"}, Local: true,
-		Note: "Server mit OpenAI-kompatiblem /images/edits."},
+		Note: "Server with OpenAI-compatible /images/edits."},
 }

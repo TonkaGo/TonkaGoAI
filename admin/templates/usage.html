@@ -37,13 +37,13 @@
 
 <section class="studio-card" id="usage-limits-card" hidden>
   <header><span class="material-symbol" aria-hidden="true">speed</span><h2>{{ t "Limits" }}</h2></header>
-  <p class="hint">{{ t "Limited requests, tokens and images per hour, day, week or month, for all, one role or person, for all AI functions or only one. Per function and time period applies: Person before roll before “All”. Multiple roles: the most generous value. 0 means unlimited; a line with no more than 0 cancels the limit for that person or role. Admins are excluded." }}</p>
+  <p class="hint">{{ t "Limits requests, tokens and images per hour, day, week or month, for everyone, one role or one person, for all AI functions or only one. Per function and period: person before role before “All”. With several roles the most generous value counts. 0 means unlimited; a row with only zeros removes the limit for that person or role. Admins are exempt." }}</p>
   <table class="provider-table usage-limits">
-    <thead><tr><th>{{ t "Applies to" }}</th><th>{{ t "Person / Role" }}</th><th>{{ t "Function" }}</th><th>{{ t "Period" }}</th><th>{{ t "Max. Questions" }}</th><th>{{ t "Max. Tokens" }}</th><th>{{ t "Max. Images" }}</th><th></th></tr></thead>
+    <thead><tr><th>{{ t "Applies to" }}</th><th>{{ t "Person / Role" }}</th><th>{{ t "Function" }}</th><th>{{ t "Period" }}</th><th>{{ t "Max. requests" }}</th><th>{{ t "Max. Tokens" }}</th><th>{{ t "Max. Images" }}</th><th></th></tr></thead>
     <tbody id="usage-limits"></tbody>
   </table>
   <div class="plugin-actions is-end">
-    <button type="button" id="usage-limit-add">{{ t "Adding limit" }}</button>
+    <button type="button" id="usage-limit-add">{{ t "Add limit" }}</button>
     <button type="button" id="usage-limits-save" class="primary">{{ t "Save Limits" }}</button>
   </div>
 </section>
@@ -51,6 +51,6 @@
 <section class="studio-card" id="usage-code-card" hidden>
   <header><span class="material-symbol" aria-hidden="true">lock</span><h2>{{ t "Code lock" }}</h2></header>
   <label class="checkbox"><input type="checkbox" id="usage-code-lock"> {{ t "Restrict AI code editing (layout, templates, CSS, JavaScript and bricks) to administrators" }}</label>
-  <p class="hint">{{ t "Active (Standard): The right to \"Write code with AI\" only works together with admin rights. From: everyone with this right (and the right to \"edit theme files\") may write content." }}</p>
+  <p class="hint">{{ t "On (default): the permission “Write code with AI” only works together with admin rights. Off: everyone with this permission (and “Edit theme files”) may use it. Writing content is not affected." }}</p>
 </section>
 {{ end }}

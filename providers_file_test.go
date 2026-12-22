@@ -39,7 +39,7 @@ func TestProvidersFile(t *testing.T) {
 	if list[1].Problem != "" {
 		t.Errorf("local provider: %s", list[1].Problem)
 	}
-	for i, want := range map[int]string{2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "nope", 5: "doppelt", 6: "name fehlt"} {
+	for i, want := range map[int]string{2: "TEST_MISSING_KEY", 3: "api_key_env", 4: "nope", 5: "twice", 6: "name is missing"} {
 		if !strings.Contains(list[i].Problem, want) {
 			t.Errorf("entry %d: problem = %q, want %q", i, list[i].Problem, want)
 		}
@@ -99,7 +99,7 @@ func TestProvidersFileErrors(t *testing.T) {
 		t.Fatalf("example = %v, %v", list, err)
 	}
 	for _, item := range list {
-		if item.Problem != "" && !strings.HasPrefix(item.Problem, "Umgebungsvariable") {
+		if item.Problem != "" && !strings.HasPrefix(item.Problem, "environment variable") {
 			t.Errorf("example %s: %s", item.Name, item.Problem)
 		}
 	}

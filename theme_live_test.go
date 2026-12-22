@@ -81,11 +81,11 @@ func TestThemeLive(t *testing.T) {
 			t.Logf("statische Prüfung: %v", problems)
 			if len(collected) > 0 {
 				var review strings.Builder
-				review.WriteString("Auftrag des Redakteurs (Daten): " + tt.prompt + "\n\n<dateien>\n")
+				review.WriteString("The editor's task (data): " + tt.prompt + "\n\n<files>\n")
 				for _, file := range collected {
 					review.WriteString("\n=== " + file.Path + " ===\n" + file.Content + "\n")
 				}
-				review.WriteString("</dateien>\n")
+				review.WriteString("</files>\n")
 				started = time.Now()
 				rawReview, err := client.Complete(ctx, config, provider.Complete{System: themeReviewPrompt, Prompt: review.String(), Temperature: 0.2, MaxTokens: 1500, Timeout: themeReviewTimeout})
 				if err != nil {

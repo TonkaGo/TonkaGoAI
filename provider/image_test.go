@@ -77,7 +77,7 @@ func TestEditImageNoImageAndForeignURL(t *testing.T) {
 	}))
 	defer server.Close()
 	cfg := Config{Name: "img", Kind: "openai", BaseURL: server.URL, Model: "x"}
-	if _, err := NewHTTPClient(0).EditImage(context.Background(), cfg, ImageEdit{Prompt: "x", Image: tinyPNG}); err == nil || !strings.Contains(err.Error(), "nicht beim Anbieter") {
+	if _, err := NewHTTPClient(0).EditImage(context.Background(), cfg, ImageEdit{Prompt: "x", Image: tinyPNG}); err == nil || !strings.Contains(err.Error(), "not on the provider") {
 		t.Fatalf("foreign image URL must be refused, got %v", err)
 	}
 }

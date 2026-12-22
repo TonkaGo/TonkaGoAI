@@ -132,7 +132,7 @@ var (
 func themeMarkupProblems(content string) []string {
 	parsed, err := parseThemeTemplate(content)
 	if err != nil {
-		return []string{"Template ist ungültig: " + Snippet(err.Error())}
+		return []string{fmt.Sprintf("Template is invalid: %s", Snippet(err.Error()))}
 	}
 	var problems []string
 	seen := map[string]bool{}
@@ -161,10 +161,10 @@ func themeMarkupProblems(content string) []string {
 			if text, ok := node.(*parse.StringNode); ok && !compared[node] {
 				value := strings.ToLower(themeInvisible.ReplaceAllString(text.Text, ""))
 				if strings.HasPrefix(value, "//") || strings.Contains(value, "://") {
-					add("externe Ressource", text.Text)
+					add("external resource", text.Text)
 				}
 				if themeScriptURL.MatchString(value) {
-					add("unsicheres Markup", text.Text)
+					add("unsafe markup", text.Text)
 				}
 			}
 		})
@@ -173,7 +173,7 @@ func themeMarkupProblems(content string) []string {
 }
 
 func themeCheckTokens(markup string, add func(kind, value string)) {
-	const unsafe, external = "unsicheres Markup", "externe Ressource"
+	const unsafe, external = "unsafe markup", "external resource"
 	tokens := html.NewTokenizer(strings.NewReader(markup))
 	inStyle := false
 	for {
@@ -279,11 +279,11 @@ func themeCSSProblem(css string) string {
 	decoded = strings.ReplaceAll(decoded, `\`, "/")
 	for _, text := range []string{css, decoded} {
 		if m := themeCSSUnsafe.FindString(text); m != "" {
-			return fmt.Sprintf("unsicheres CSS %q", Snippet(m))
+			return fmt.Sprintf("unsafe CSS %q", Snippet(m))
 		}
 		for _, match := range themeCSSExternal.FindAllStringSubmatchIndex(text, -1) {
 			if !strings.HasPrefix(strings.ToLower(text[match[4]:]), "data:image/") {
-				return fmt.Sprintf("unsicheres CSS %q", Snippet(text[match[0]:match[1]]))
+				return fmt.Sprintf("unsafe CSS %q", Snippet(text[match[0]:match[1]]))
 			}
 		}
 	}
@@ -302,7 +302,7 @@ func TrustProblems(file File, admin bool) []string {
 	}
 	if strings.HasSuffix(file.Path, ".js") {
 		if !admin {
-			return []string{"JavaScript darf nur ein Administrator übernehmen"}
+			return []string{"Only an administrator may apply JavaScript"}
 		}
 		return nil
 	}
@@ -318,9 +318,9 @@ func TrustProblems(file File, admin bool) []string {
 		switch {
 		case known[use.text]:
 		case !use.field:
-			problems = append(problems, fmt.Sprintf("ungeprüfte HTML-Ausgabe %q", Snippet(use.text)))
+			problems = append(problems, fmt.Sprintf("unchecked HTML output %q", Snippet(use.text)))
 		case !admin:
-			problems = append(problems, fmt.Sprintf("HTML-Ausgabe %q darf nur ein Administrator übernehmen", Snippet(use.text)))
+			problems = append(problems, fmt.Sprintf("Only an administrator may apply the HTML output %q", Snippet(use.text)))
 		}
 	}
 	return problems

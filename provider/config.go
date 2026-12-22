@@ -57,7 +57,7 @@ func Validate(c Config) error {
 		return fmt.Errorf("unknown kind %q (want openai, anthropic or ollama)", c.Kind)
 	}
 	if NeedsAPIKey(c) && strings.TrimSpace(c.APIKey) == "" {
-		return fmt.Errorf("API-Key fehlt für %q (bei eigener Base-URL eines OpenAI-kompatiblen Servers optional)", c.Name)
+		return fmt.Errorf("API key is missing for %q (optional with the base URL of your own OpenAI-compatible server)", c.Name)
 	}
 	for key := range c.Extra {
 		known := false
@@ -68,16 +68,16 @@ func Validate(c Config) error {
 			}
 		}
 		if !known {
-			return fmt.Errorf("unbekannte Zusatzeinstellung %q", key)
+			return fmt.Errorf("unknown extra setting %q", key)
 		}
 	}
 	if api := strings.TrimSpace(c.Extra[ExtraImageAPI]); api != "" && api != "openai" && api != "gemini" && api != "chat" {
-		return fmt.Errorf("Bild-API %q unbekannt (openai, gemini oder chat)", api)
+		return fmt.Errorf("unknown image API %q (openai, gemini or chat)", api)
 	}
 	if raw := strings.TrimSpace(c.BaseURL); raw != "" {
 		parsed, err := url.Parse(raw)
 		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-			return fmt.Errorf("Base-URL muss mit http:// oder https:// beginnen")
+			return fmt.Errorf("base URL must start with http:// or https://")
 		}
 	}
 	for _, task := range c.Tasks {

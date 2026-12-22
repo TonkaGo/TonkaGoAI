@@ -1,6 +1,7 @@
 package quota
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -9,22 +10,22 @@ import (
 
 var Periods = []string{"hour", "day", "week", "month"}
 
-var PeriodLabels = map[string]string{"hour": "Stunde", "day": "Tag", "week": "Woche", "month": "Monat"}
+var PeriodLabels = map[string]string{"hour": "hour", "day": "day", "week": "week", "month": "month"}
 
 // Features are the accountable functions (usage.feature values).
 var Features = []string{"translate", "content", "check", "automations", "images", "code", "providers"}
 
 var FeatureLabels = map[string]string{
-	"":            "alle KI-Funktionen",
-	"translate":   "Übersetzen",
-	"content":     "Inhalte schreiben",
-	"check":       "Prüfen",
-	"automations": "Automationen",
-	"images":      "Bilder",
+	"":            "All AI functions",
+	"translate":   "Translate",
+	"content":     "Write content",
+	"check":       "Check",
+	"automations": "Automations",
+	"images":      "Images",
 	"code":        "Code",
-	"providers":   "Anbieter-Tests",
-	"manage":      "Verwaltung",
-	"other":       "Sonstiges",
+	"providers":   "Provider tests",
+	"manage":      "Management",
+	"other":       "Other",
 }
 
 // Limit is one row of ai_limits.
@@ -43,26 +44,26 @@ func (l Limit) Validate() error {
 	switch l.Scope {
 	case "all":
 		if l.SubjectID != 0 {
-			return fmt.Errorf("Limit für alle hat keine Person oder Rolle")
+			return errors.New("A limit for everyone has no person or role")
 		}
 	case "role", "user":
 		if l.SubjectID <= 0 {
-			return fmt.Errorf("Limit braucht eine Person oder Rolle")
+			return errors.New("A limit needs a person or role")
 		}
 	default:
-		return fmt.Errorf("ungültiger Geltungsbereich %q", l.Scope)
+		return fmt.Errorf("Invalid scope %q", l.Scope)
 	}
 	if _, ok := PeriodLabels[l.Period]; !ok {
-		return fmt.Errorf("ungültiger Zeitraum %q", l.Period)
+		return fmt.Errorf("Invalid period %q", l.Period)
 	}
 	if l.Feature != "" && !contains(Features, l.Feature) {
-		return fmt.Errorf("unbekannte Funktion %q", l.Feature)
+		return fmt.Errorf("Unknown function %q", l.Feature)
 	}
 	if l.MaxRequests < 0 || l.MaxTokens < 0 || l.MaxImages < 0 {
-		return fmt.Errorf("Limits dürfen nicht negativ sein")
+		return errors.New("Limits must not be negative")
 	}
 	if l.MaxRequests == 0 && l.MaxTokens == 0 && l.MaxImages == 0 && l.Scope == "all" {
-		return fmt.Errorf("Limit für alle ohne Wert ist wirkungslos")
+		return errors.New("A limit for everyone without a value has no effect")
 	}
 	return nil
 }
@@ -146,16 +147,16 @@ func Exceeded(limit Limit, used Totals, image bool) string {
 	what := ""
 	switch {
 	case limit.MaxRequests > 0 && used.Requests >= limit.MaxRequests:
-		what = formatCount(limit.MaxRequests) + " Anfragen"
+		what = formatCount(limit.MaxRequests) + " requests"
 	case limit.MaxTokens > 0 && used.Tokens >= limit.MaxTokens:
 		what = formatCount(limit.MaxTokens) + " Tokens"
 	case image && limit.MaxImages > 0 && used.Images >= limit.MaxImages:
-		what = formatCount(limit.MaxImages) + " Bilder"
+		what = formatCount(limit.MaxImages) + " images"
 	default:
 		return ""
 	}
-	return fmt.Sprintf("KI-Limit erreicht: %s pro %s (%s). Wieder möglich ab %s.",
-		what, PeriodLabels[limit.Period], FeatureLabels[limit.Feature], used.ResetsAt.Local().Format("02.01.2006 15:04"))
+	return fmt.Sprintf("AI limit reached: %s per %s (%s). Available again from %s.",
+		what, PeriodLabels[limit.Period], FeatureLabels[limit.Feature], used.ResetsAt.Local().Format("2006-01-02 15:04"))
 }
 
 func formatCount(n int64) string {
