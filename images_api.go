@@ -18,6 +18,7 @@ import (
 
 	"github.com/TonkaGo/TonkaGoAI/internal/imaging"
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/TonkaGo/TonkaGoCore"
 	"github.com/TonkaGo/TonkaGoCore/bundle"
@@ -102,7 +103,7 @@ func (b *aiBundle) imageHost() (bundle.ImageAssetHost, error) {
 	}
 	host, ok := b.host.(bundle.ImageAssetHost)
 	if !ok {
-		return nil, errors.New("Update Core to support bundle image editing.")
+		return nil, textutil.MessageError("Update Core to support bundle image editing.")
 	}
 	return host, nil
 }
@@ -153,7 +154,7 @@ func (b *aiBundle) loadPreview(ctx context.Context, token string, userID, assetI
 		WHERE token=$1 AND user_id=$2 AND asset_id=$3 AND created_at > now() - $4::interval`,
 		token, userID, assetID, fmt.Sprintf("%d seconds", int(imagePreviewTTL.Seconds()))).Scan(&data)
 	if err != nil {
-		return nil, errors.New("Preview expired. Generate a new preview.")
+		return nil, textutil.MessageError("Preview expired. Generate a new preview.")
 	}
 	return data, nil
 }
@@ -322,7 +323,7 @@ func presetNeedsMask(key string) bool {
 func imagePrompt(req imageEditRequest) (string, error) {
 	user := strings.TrimSpace(req.Prompt)
 	if len([]rune(user)) > maxImagePrompt {
-		return "", errors.New("Description too long (maximum {max} characters).")
+		return "", textutil.MessageError("Description too long (maximum {max} characters).")
 	}
 	var parts []string
 	if req.Preset != "" {
@@ -334,14 +335,14 @@ func imagePrompt(req imageEditRequest) (string, error) {
 			}
 		}
 		if !found {
-			return "", errors.New("Unknown quick action.")
+			return "", textutil.MessageError("Unknown quick action.")
 		}
 	}
 	if user != "" {
 		parts = append(parts, "Edit the image as follows: "+user)
 	}
 	if len(parts) == 0 {
-		return "", errors.New("Describe the change or select a quick action.")
+		return "", textutil.MessageError("Describe the change or select a quick action.")
 	}
 	parts = append(parts, "Keep the framing, perspective and aspect ratio. Do not add text, logos or watermarks unless asked.")
 	return strings.Join(parts, " "), nil

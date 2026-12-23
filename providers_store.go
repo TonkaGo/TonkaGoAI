@@ -163,7 +163,7 @@ func (s *pgxProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) 
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// Never overwrite credentials that this instance cannot read.
 	var previous []byte
 	err = tx.QueryRow(ctx, `SELECT config FROM ai_providers WHERE key=$1 FOR UPDATE`, provider.StoreKey).Scan(&previous)

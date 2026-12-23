@@ -1,11 +1,12 @@
 package quota
 
 import (
-	"errors"
 	"fmt"
 	"sort"
 	"strconv"
 	"time"
+
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 )
 
 var Periods = []string{"hour", "day", "week", "month"}
@@ -44,26 +45,26 @@ func (l Limit) Validate() error {
 	switch l.Scope {
 	case "all":
 		if l.SubjectID != 0 {
-			return errors.New("A limit for everyone has no person or role")
+			return textutil.MessageError("A limit for everyone has no person or role")
 		}
 	case "role", "user":
 		if l.SubjectID <= 0 {
-			return errors.New("A limit needs a person or role")
+			return textutil.MessageError("A limit needs a person or role")
 		}
 	default:
-		return fmt.Errorf("Invalid scope %q", l.Scope)
+		return textutil.MessageError(fmt.Sprintf("Invalid scope %q", l.Scope))
 	}
 	if _, ok := PeriodLabels[l.Period]; !ok {
-		return fmt.Errorf("Invalid period %q", l.Period)
+		return textutil.MessageError(fmt.Sprintf("Invalid period %q", l.Period))
 	}
 	if l.Feature != "" && !contains(Features, l.Feature) {
-		return fmt.Errorf("Unknown function %q", l.Feature)
+		return textutil.MessageError(fmt.Sprintf("Unknown function %q", l.Feature))
 	}
 	if l.MaxRequests < 0 || l.MaxTokens < 0 || l.MaxImages < 0 {
-		return errors.New("Limits must not be negative")
+		return textutil.MessageError("Limits must not be negative")
 	}
 	if l.MaxRequests == 0 && l.MaxTokens == 0 && l.MaxImages == 0 && l.Scope == "all" {
-		return errors.New("A limit for everyone without a value has no effect")
+		return textutil.MessageError("A limit for everyone without a value has no effect")
 	}
 	return nil
 }

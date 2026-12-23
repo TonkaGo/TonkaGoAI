@@ -40,7 +40,7 @@ const (
 // describeLimits are the longest texts of one language.
 var describeLimits = map[string]int{"alt": 250, "title": 120, "description": 400}
 
-var errNoDescription = errors.New("The AI returned no usable description.")
+const errNoDescription textutil.MessageError = "The AI returned no usable description."
 
 type assetTag struct {
 	ID   int64  `json:"id"`

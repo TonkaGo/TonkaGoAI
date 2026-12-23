@@ -2,7 +2,6 @@ package tonkagoai
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -10,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/TonkaGo/TonkaGoAI/internal/permissions"
+	"github.com/TonkaGo/TonkaGoAI/internal/textutil"
 	"github.com/TonkaGo/TonkaGoAI/migrations"
 	"github.com/TonkaGo/TonkaGoAI/provider"
 	"github.com/TonkaGo/TonkaGoCore"
@@ -119,7 +119,7 @@ func (b *aiBundle) ensureStoreLocked() (providerStore, error) {
 }
 
 // errNoHost is returned before the core bound its host.
-var errNoHost = errors.New("Core host not available.")
+const errNoHost textutil.MessageError = "Core host not available."
 
 // requestAccess is the access of the studio user of an admin request:
 // every user-triggered action runs with exactly the rights the studio

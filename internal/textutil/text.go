@@ -6,6 +6,12 @@ import (
 	"strings"
 )
 
+// MessageError carries a user-facing catalog message. Preserve punctuation
+// and case so the same key can be translated in the reader's language.
+type MessageError string
+
+func (m MessageError) Error() string { return string(m) }
+
 func TruncateRunes(s string, n int) string {
 	runes := []rune(s)
 	if len(runes) <= n {

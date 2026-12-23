@@ -90,7 +90,7 @@ func (s *runState) keep(key string, value any) error {
 }
 
 // errAINeedsApproval stops an unreviewed effect after an AI step.
-var errAINeedsApproval = errors.New("This step follows an AI answer and is not approved. Approve it in the step settings or save a draft.")
+const errAINeedsApproval textutil.MessageError = "This step follows an AI answer and is not approved. Approve it in the step settings or save a draft."
 
 // errStopRun ends a run from logic.stop.
 var errStopRun = errors.New("stop")
