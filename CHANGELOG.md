@@ -52,3 +52,7 @@ Requires TonkaGoCore v0.2.0-beta.21.
 ## v0.2.0-beta.9
 
 - The button on the translation page now reads "Load status" in English.
+
+## v0.2.0-beta.10
+
+The pages use the slim tab bar of the Studio editors. Tab names appear on hover, and every tab has its own link. Needs the Studio of Skeleton v0.2.0-beta.30 or later.

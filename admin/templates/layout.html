@@ -9,14 +9,10 @@
   {{ if eq .Section "automations" }}<link rel="stylesheet" href="/admin/plugins/ai/static/automations.css">{{ end }}
 </head>
 <body class="plugin-page">
-  <header class="page-head">
-    <span class="page-head-icon"><span class="material-symbol" aria-hidden="true">auto_awesome</span></span>
-    <div class="page-head-titles">
-      <h1 class="page-head-title">{{ .Title }}</h1>
-      <span class="page-head-meta">Bundle {{ .Version }}</span>
-    </div>
-    <nav class="document-subnav document-subnav-labels-all" aria-label="{{ .Title }}">
-      {{ range .Tabs }}<a class="document-subnav-item{{ if eq $.Section .Key }} document-subnav-item-active{{ end }}" href="{{ .Route }}"{{ if eq $.Section .Key }} aria-current="page"{{ end }}><span class="material-symbol" aria-hidden="true">{{ .Icon }}</span><span class="document-subnav-label">{{ .Label }}</span></a>{{ end }}
+  <header class="page-bar">
+    <h1 class="sr-only">{{ .Title }}</h1>
+    <nav class="document-subnav" aria-label="{{ .Title }}">
+      {{ range .Tabs }}<a class="document-subnav-item{{ if eq $.Section .Key }} document-subnav-item-active{{ end }}" href="{{ .Route }}" aria-label="{{ .Label }}"{{ if eq $.Section .Key }} aria-current="page"{{ end }}><span class="material-symbol" aria-hidden="true">{{ .Icon }}</span><span class="document-subnav-label">{{ .Label }}</span></a>{{ end }}
     </nav>
   </header>
   <div id="notice" class="plugin-notice is-info" role="status" hidden></div>

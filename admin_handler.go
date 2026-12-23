@@ -138,7 +138,6 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		"Title":   t("AI"),
 		"Lang":    language,
 		"Labels":  b.pageLabels(language),
-		"Version": BundleManifest.Version,
 		"Section": section,
 		"Tabs": visibleTabs(func(permission string) bool { return b.can(r, permission) }, []aiTab{
 			{Key: "overview", Label: t("Overview"), Icon: "grid_view", Route: "/admin/plugins/ai"},
