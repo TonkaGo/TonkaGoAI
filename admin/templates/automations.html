@@ -1,9 +1,9 @@
 {{ define "content" }}
 <div id="flow-app" class="flow-app" data-webhook-base="/b/ai/webhook/">
   <aside class="flow-side" aria-label="{{ t "Flows and nodes" }}">
-    <div class="flow-tabs" role="tablist">
-      <button type="button" class="flow-tab is-active" data-tab="flows" role="tab"><span class="material-symbol" aria-hidden="true">account_tree</span>{{ t "Flows" }}</button>
-      <button type="button" class="flow-tab" data-tab="palette" role="tab"><span class="material-symbol" aria-hidden="true">widgets</span>{{ t "Nodes" }}</button>
+    <div class="document-subnav document-subnav-labels-all" role="tablist">
+      <button type="button" class="document-subnav-item document-subnav-item-active" data-tab="flows" role="tab" aria-selected="true"><span class="material-symbol" aria-hidden="true">account_tree</span><span class="document-subnav-label">{{ t "Flows" }}</span></button>
+      <button type="button" class="document-subnav-item" data-tab="palette" role="tab" aria-selected="false"><span class="material-symbol" aria-hidden="true">widgets</span><span class="document-subnav-label">{{ t "Nodes" }}</span></button>
     </div>
     <div class="flow-side-panel" data-panel="flows">
       <div class="flow-side-head">

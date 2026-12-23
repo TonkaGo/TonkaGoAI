@@ -56,3 +56,7 @@ Requires TonkaGoCore v0.2.0-beta.21.
 ## v0.2.0-beta.10
 
 The pages use the slim tab bar of the Studio editors. Tab names appear on hover, and every tab has its own link. Needs the Studio of Skeleton v0.2.0-beta.30 or later.
+
+## v0.2.0-beta.11
+
+Flows and Nodes in Automations use the same tabs as the rest of Studio.

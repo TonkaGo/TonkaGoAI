@@ -1710,11 +1710,14 @@
   // ----------------------------------------------------- chrome / wiring
 
   function setSideTab(tab) {
-    document.querySelectorAll(".flow-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tab));
+    document.querySelectorAll(".flow-side [data-tab]").forEach((b) => {
+      b.classList.toggle("document-subnav-item-active", b.dataset.tab === tab);
+      b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+    });
     document.querySelectorAll(".flow-side-panel").forEach((p) => { p.hidden = p.dataset.panel !== tab; });
   }
 
-  document.querySelectorAll(".flow-tab").forEach((b) => b.addEventListener("click", () => setSideTab(b.dataset.tab)));
+  document.querySelectorAll(".flow-side [data-tab]").forEach((b) => b.addEventListener("click", () => setSideTab(b.dataset.tab)));
   $("flow-search").addEventListener("input", renderFlowList);
   $("palette-search").addEventListener("input", renderPalette);
   $("btn-new-flow").addEventListener("click", openNewDialog);
