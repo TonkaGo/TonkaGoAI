@@ -3,14 +3,14 @@ module github.com/TonkaGo/TonkaGoAI
 go 1.27.5
 
 require (
-	github.com/TonkaGo/TonkaGoCore v0.2.0-beta.21
+	github.com/TonkaGo/TonkaGoCore v0.3.0-beta.1
 	github.com/jackc/pgx/v5 v5.12.0
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.64.0
 )
 
 require (
-	github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.21 // indirect
+	github.com/TonkaGo/TonkaGoStudio/translations v0.2.0-beta.28 // indirect
 	github.com/alexedwards/scs/pgxstore v0.0.0-20261119174900-ed2e92329119 // indirect
 	github.com/alexedwards/scs/v2 v2.9.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
