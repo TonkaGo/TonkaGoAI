@@ -177,11 +177,12 @@ External model and media tests remain opt-in.
 
 **PolyForm Shield 1.0.0**, see [LICENSE](LICENSE). Commercial use is allowed, competing products are not. The name "TonkaGo" is a trademark, see [TRADEMARK.md](TRADEMARK.md).
 
-## Bundle translations
+## Texts and Studio controls
 
-Run `tonkago translations install` after installing or updating bundles. This adds missing entries and keeps saved edits. In Studio, open **Translations**, select `studio`, then choose **Bundle · ai**. Edit a cell, save and reload the affected view. The explicit `--overwrite` option resets existing catalog entries across bundles and Core.
-
-The bundle embeds `translations/studio.json` and `translations/manifest.json`. Each English key maps to German, French, Italian and Spanish, in that order. Rebuild the application after changing the files. Studio labels follow the user profile language across sites. Site content and access rights are managed independently.
+The texts are delivered in five languages and appear in Studio under **Translations** as **Bundle · ai**.
+[Bundle translations](https://tonkago.github.io/TonkaGoDocs/Core/bundles/#bundle-translations) explains how to install and edit them.
+Update Studio together with this bundle, because the pages use its
+[controls](https://tonkago.github.io/TonkaGoDocs/Studio/sdk-ui/#controls-in-bundle-pages).
 
 ## Multisite reports
 
@@ -192,22 +193,6 @@ The report selector offers all accessible sites or a single site. The server der
 AI document requests combine the relevant feature right or `ai.manage` with the user's document workspaces. Automated jobs resolve the owner's current automation rights. Provider administration requires project-wide rights. The existing administrator-only code switch remains in effect.
 
 With scoped theme editing, AI can read inherited template sources and writes overrides under `templates/sites/<key>/site/`. Applying or undoing a proposal rechecks the target site. Shared bricks require unrestricted editing rights. If the target changes, generate a fresh proposal.
-
-## Shared Studio controls
-
-Page checks use the Studio site and findings filters. Findings, provider lists and monthly usage use sortable Studio grids. Sorting only changes the display. Provider priority, AI permissions, fix dialogs, usage limits and the automation graph keep their existing behavior.
-
-The [Studio iframe controls](https://github.com/TonkaGo/TonkaGoStudio/blob/main/docs/sdk-ui.md#controls-in-bundle-pages) load from the installed Studio build. Update Studio alongside this bundle to enable them. Older installations keep the HTML controls. No new permission or database migration is required.
-
-## Studio error messages
-
-The bundle ships Studio messages in `translations/studio.json`. Each English
-label maps to German, French, Italian and Spanish, in that order. Rebuild the
-host and run `tonkago translations install` to add missing entries. Existing
-Studio edits survive this command. Edit the bundle’s entries in Studio under
-Translations. Keep any named placeholders unchanged. The signed-in user’s
-language determines the message language. Technical diagnostics and external
-service responses can retain their original language.
 
 ## Error handling
 
