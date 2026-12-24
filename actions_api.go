@@ -135,7 +135,7 @@ func (b *aiBundle) completeWithin(ctx context.Context, task, system, prompt stri
 		System: system, Prompt: prompt, Temperature: 0.4, MaxTokens: maxTokens, Timeout: timeout,
 	})
 	if len(failures) > 0 {
-		if task == provider.TaskTranslate && !errors.Is(failures[0], provider.ErrLimitReached) && failures[0] != ctx.Err() {
+		if task == provider.TaskTranslate && !errors.Is(failures[0], provider.ErrLimitReached) && (ctx.Err() == nil || !errors.Is(failures[0], ctx.Err())) {
 			return "", &translationFailures{causes: failures}
 		}
 		return "", joinFailures(failures)

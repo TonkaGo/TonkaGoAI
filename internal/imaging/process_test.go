@@ -2,6 +2,7 @@ package imaging
 
 import (
 	"encoding/base64"
+	"errors"
 	"image"
 	"image/color"
 	"testing"
@@ -53,7 +54,7 @@ func TestMaskCompositeKeepsOriginalOutsideMask(t *testing.T) {
 }
 
 func TestMaskParsing(t *testing.T) {
-	if _, err := ParseMask(maskDataURL(t, 10, 10, image.Rectangle{}), 10, 10); err != ErrEmptyMask {
+	if _, err := ParseMask(maskDataURL(t, 10, 10, image.Rectangle{}), 10, 10); !errors.Is(err, ErrEmptyMask) {
 		t.Fatalf("empty mask: %v", err)
 	}
 	for _, bad := range []string{"data:image/jpeg;base64,AAAA", "https://evil.example/m.png", "data:image/png;base64,!!!"} {

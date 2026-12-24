@@ -40,7 +40,7 @@ func (s *pgxProviderStore) Load(ctx context.Context) (*provider.StoreConfig, err
 	err := s.pool.QueryRow(ctx,
 		`SELECT config,xmin::text FROM ai_providers WHERE key = $1`, provider.StoreKey).Scan(&raw, &version)
 	if err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return &provider.StoreConfig{}, nil
 		}
 		return nil, fmt.Errorf("load ai provider config: %w", err)
@@ -167,7 +167,7 @@ func (s *pgxProviderStore) Save(ctx context.Context, cfg *provider.StoreConfig) 
 	// Never overwrite credentials that this instance cannot read.
 	var previous []byte
 	err = tx.QueryRow(ctx, `SELECT config FROM ai_providers WHERE key=$1 FOR UPDATE`, provider.StoreKey).Scan(&previous)
-	if err != nil && err != pgx.ErrNoRows {
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	if err == nil {

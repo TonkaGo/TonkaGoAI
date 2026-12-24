@@ -495,7 +495,7 @@ func (i *imageImporter) resolve(ctx context.Context, answer *pageBuilderAnswer, 
 				image, err := i.load(ctx, media, wish)
 				if err != nil {
 					var reason string
-					if err == errUnrequestedURL || err == errVideoLimit || err == errImageLimit || err == errVideoSearch {
+					if errors.Is(err, errUnrequestedURL) || errors.Is(err, errVideoLimit) || errors.Is(err, errImageLimit) || errors.Is(err, errVideoSearch) {
 						reason = err.Error()
 					} else {
 						reason = failureLabel(ctx, err, providerFailed)

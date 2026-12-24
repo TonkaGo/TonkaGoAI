@@ -87,7 +87,7 @@ func translateVisible(input string, markup bool, translate func(string) (string,
 	for {
 		kind := z.Next()
 		if kind == html.ErrorToken {
-			if z.Err() != io.EOF {
+			if !errors.Is(z.Err(), io.EOF) {
 				return "", z.Err()
 			}
 			return out.String(), nil
