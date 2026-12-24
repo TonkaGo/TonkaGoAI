@@ -13,7 +13,7 @@ import (
 var BundleManifest = tonkago.BundleManifest{
 	Key:         "ai",
 	Name:        "TonkaGoAI",
-	Version:     "0.3.0-beta.1",
+	Version:     "1.0.0-rc.1",
 	Description: "AI bundle: translation, content generation, site checks and automations",
 	// No StudioModule: the host generates the studio module from the
 	// declarative Integration() (integration.go) — tabs, nav, tree
