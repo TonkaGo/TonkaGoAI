@@ -54,12 +54,10 @@ func (e *reasonError) Unwrap() error { return e.error }
 
 // ReasonOf returns the known cause of a failed provider call.
 func ReasonOf(err error) Reason {
-	var marked *reasonError
-	if errors.As(err, &marked) {
+	if marked, ok := errors.AsType[*reasonError](err); ok {
 		return marked.reason
 	}
-	var status *statusError
-	if errors.As(err, &status) {
+	if status, ok := errors.AsType[*statusError](err); ok {
 		return statusReason(status.Code, status.Text)
 	}
 	return ReasonUnknown

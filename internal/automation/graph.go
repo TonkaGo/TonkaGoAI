@@ -3,6 +3,7 @@ package automation
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -402,14 +403,12 @@ func LegacyGraph(triggerType string, triggerData map[string]any, steps []LegacyS
 			nodeType = step.Type // validation reports it
 		}
 		params := map[string]string{}
-		for k, v := range step.Params {
-			params[k] = v
-		}
+		maps.Copy(params, step.Params)
 		if nodeType == "http.request" {
 			var headers []string
 			for k, v := range step.Params {
-				if strings.HasPrefix(k, "header_") {
-					headers = append(headers, strings.TrimPrefix(k, "header_")+": "+v)
+				if after, ok0 := strings.CutPrefix(k, "header_"); ok0 {
+					headers = append(headers, after+": "+v)
 					delete(params, k)
 				}
 			}

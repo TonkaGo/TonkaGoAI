@@ -3,6 +3,7 @@ package theme
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -222,11 +223,8 @@ func themeCheckTokens(markup string, add func(kind, value string)) {
 			if !themeURLAttributes[key] && (key != "href" || tag == "a" || tag == "area") {
 				continue
 			}
-			for _, part := range themeURLSplit.Split(attribute.Val, -1) {
-				if themeExternalURL(part) {
-					add(external, key+"="+attribute.Val)
-					break
-				}
+			if slices.ContainsFunc(themeURLSplit.Split(attribute.Val, -1), themeExternalURL) {
+				add(external, key+"="+attribute.Val)
 			}
 			// A space inside an address ("ht tps:") is removed by browsers.
 			if themeExternalURL(value) {

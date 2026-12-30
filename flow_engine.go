@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -455,7 +456,7 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.No
 	case "logic.set":
 		vars := s.scope["vars"].(map[string]any)
 		set := map[string]any{}
-		for _, line := range strings.Split(node.Params["assignments"], "\n") {
+		for line := range strings.SplitSeq(node.Params["assignments"], "\n") {
 			name, expr, ok := strings.Cut(line, "=")
 			name = strings.TrimSpace(name)
 			if !ok || name == "" {
@@ -594,12 +595,8 @@ func (b *aiBundle) runNode(ctx context.Context, s *runState, node *automation.No
 				return nil, nil, err
 			}
 			merged := map[string]any{}
-			for k, v := range state.Own {
-				merged[k] = v
-			}
-			for k, v := range data {
-				merged[k] = v
-			}
+			maps.Copy(merged, state.Own)
+			maps.Copy(merged, data)
 			data = merged
 		}
 		if err := b.host.UpdateObject(ctx, access, id, data); err != nil {

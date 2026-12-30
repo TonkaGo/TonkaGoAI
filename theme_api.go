@@ -678,7 +678,7 @@ func (b *aiBundle) themeDecide(w http.ResponseWriter, r *http.Request, access bu
 	if req.Action == "apply" {
 		proposal.Status = "applied"
 		message = fmt.Sprintf(translate("Applied: %d file(s) changed, templates and bricks reloaded."), len(changes))
-		for _, hint := range strings.Split(themeApplyHints(proposal.Files), "\n") {
+		for hint := range strings.SplitSeq(themeApplyHints(proposal.Files), "\n") {
 			if hint != "" {
 				message += "\n" + localize(translate, hint)
 			}

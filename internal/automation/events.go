@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/TonkaGo/TonkaGoCore"
@@ -30,13 +31,7 @@ func EventMatches(trigger *Node, flowID int64, event QueuedEvent) bool {
 		if trigger.Params["kind"] != event.Kind {
 			return false
 		}
-		matched := false
-		for _, action := range SplitList(trigger.Params["actions"]) {
-			if action == event.Action {
-				matched = true
-				break
-			}
-		}
+		matched := slices.Contains(SplitList(trigger.Params["actions"]), event.Action)
 		if !matched {
 			return false
 		}

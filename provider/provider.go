@@ -7,6 +7,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -131,11 +132,8 @@ func (r *Registry) Candidates(task string) []Config {
 			fallback = append(fallback, provider)
 			continue
 		}
-		for _, t := range provider.Tasks {
-			if t == task {
-				assigned = append(assigned, provider)
-				break
-			}
+		if slices.Contains(provider.Tasks, task) {
+			assigned = append(assigned, provider)
 		}
 	}
 	return append(assigned, fallback...)
@@ -161,10 +159,8 @@ func (r *Registry) ForTask(task string) (Config, bool) {
 			}
 			continue
 		}
-		for _, assigned := range provider.Tasks {
-			if assigned == task {
-				return provider, true
-			}
+		if slices.Contains(provider.Tasks, task) {
+			return provider, true
 		}
 	}
 	if fallback != nil {

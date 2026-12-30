@@ -223,7 +223,7 @@ func lookupPath(scope ExprScope, path string) any {
 		return n
 	}
 	var current any = map[string]any(scope)
-	for _, segment := range strings.Split(path, ".") {
+	for segment := range strings.SplitSeq(path, ".") {
 		switch node := current.(type) {
 		case map[string]any:
 			current = node[segment]

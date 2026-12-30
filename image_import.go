@@ -244,8 +244,7 @@ func getExternal(ctx context.Context, client *http.Client, address, accept strin
 	request.Header.Set("Accept", accept)
 	response, err := client.Do(request)
 	if err != nil {
-		var failure *url.Error
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[*url.Error](err); ok {
 			err = failure.Err // without the address
 		}
 		return nil, err

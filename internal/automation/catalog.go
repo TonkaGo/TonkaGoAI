@@ -1,6 +1,8 @@
 package automation
 
 import (
+	"slices"
+
 	"github.com/TonkaGo/TonkaGoCore/bundle"
 )
 
@@ -416,10 +418,5 @@ func nodeHasPort(t, port string) bool {
 	if !ok {
 		return false
 	}
-	for _, p := range nt.Outputs {
-		if p == port {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(nt.Outputs, port)
 }

@@ -159,7 +159,7 @@ func TestBlockedIPUnwrapsIPv4(t *testing.T) {
 // entered for.
 func TestStoredKeyStaysWithItsEndpoint(t *testing.T) {
 	stored := []provider.Config{{Name: "OpenAI", Kind: "openai", BaseURL: "https://api.example/v1", APIKey: "sk-secret", Extra: map[string]string{"query": "v=1"}}}
-	same := providerInput{Config: provider.Config{Name: "OpenAI", Kind: "openai", BaseURL: "https://api.example/v1/", Model: "neu", Extra: map[string]string{"query": "v=1", "temperature": "0"}}}
+	same := providerInput{Name: "OpenAI", Kind: "openai", BaseURL: "https://api.example/v1/", Model: "neu", Extra: map[string]string{"query": "v=1", "temperature": "0"}}
 	if cfg, err := resolveInput(stored, same); err != nil || cfg.APIKey != "sk-secret" {
 		t.Fatalf("same endpoint: %+v, %v", cfg, err)
 	}

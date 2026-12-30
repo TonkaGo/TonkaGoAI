@@ -434,11 +434,10 @@ func (b *aiBundle) flowAccess(ctx context.Context, flow *automationFlow) (bundle
 }
 
 // recordFlowError stores a run that could not start.
-func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, err error) string {
+func (b *aiBundle) recordFlowError(ctx context.Context, flow *automationFlow, err error) {
 	message := failureLabel(ctx, err, operationFailed)
 	_, _ = b.db.Exec(ctx, `UPDATE ai_flows SET last_run_at=now(), last_status='error', last_message=$1, updated_at=now() WHERE id=$2`,
 		message, flow.ID)
-	return message
 }
 
 // --- webhook -------------------------------------------------------------
@@ -604,7 +603,7 @@ func (b *aiBundle) executeHTTPNode(ctx context.Context, access bundle.Access, p 
 		return nil, err
 	}
 	headerCount := 0
-	for _, line := range strings.Split(p["headers"], "\n") {
+	for line := range strings.SplitSeq(p["headers"], "\n") {
 		name, value, ok := strings.Cut(line, ":")
 		name = strings.TrimSpace(name)
 		if !ok || name == "" {

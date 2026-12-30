@@ -62,7 +62,7 @@ func NextRun(params map[string]string, from time.Time) time.Time {
 		}
 		local := from.In(loc)
 		days := parseWeekdays(params["weekdays"])
-		for i := 0; i <= 8; i++ {
+		for i := range 9 {
 			day := local.AddDate(0, 0, i)
 			candidate := time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
 			if !candidate.After(from) {

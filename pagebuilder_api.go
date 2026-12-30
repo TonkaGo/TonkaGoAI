@@ -781,10 +781,8 @@ func pageBuilderValue(field pageBuilderField, value string) (string, bool) {
 	maxLen := pageBuilderTextTypes[field.Type]
 	switch field.Type {
 	case "select":
-		for _, option := range field.Options {
-			if option == value {
-				return value, true
-			}
+		if slices.Contains(field.Options, value) {
+			return value, true
 		}
 		return "", value == ""
 	case "wysiwyg":
