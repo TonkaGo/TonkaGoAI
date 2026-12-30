@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net"
 	"net/http"
@@ -32,9 +33,6 @@ const TaskImage = "image"
 //	chat    chat completions with image input and "modalities" output
 //	        (OpenRouter image models)
 const ExtraImageAPI = "image_api"
-
-// ImageAPIs lists the supported image API styles for the UI.
-func ImageAPIs() []string { return []string{"openai", "gemini", "chat"} }
 
 // ImageEdit is one image edit request. Image is PNG. EditMask is a PNG
 // of the same size whose transparent pixels mark the area to change
@@ -355,9 +353,7 @@ func (c *HTTPClient) editGemini(ctx context.Context, config Config, request Imag
 
 func cloneExtra(extra map[string]string) map[string]string {
 	out := make(map[string]string, len(extra)+1)
-	for key, value := range extra {
-		out[key] = value
-	}
+	maps.Copy(out, extra)
 	return out
 }
 

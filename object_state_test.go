@@ -57,8 +57,8 @@ func (h *objectHost) ObjectState(_ context.Context, _ bundle.Access, id int64) (
 		"erp": map[string]any{"de": "Intern"}, "sku": "NEW", "color": "rot",
 	}
 	return &bundle.ObjectState{
-		Object: bundle.Object{ID: 9, Path: "/tent", ClassKey: "product", Data: map[string]any{"note": map[string]any{"de": "Vom Produkt"}}},
-		Own:    own, Inherits: true,
+		ID: 9, Path: "/tent", ClassKey: "product", Data: map[string]any{"note": map[string]any{"de": "Vom Produkt"}},
+		Own: own, Inherits: true,
 	}, nil
 }
 

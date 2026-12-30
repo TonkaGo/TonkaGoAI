@@ -1,3 +1,7 @@
+## v1.0.0-rc.2
+
+- Built and tested with Core v1.0.0-rc.9 and Studio v1.0.0-rc.2.
+- The manifest declares the lowest core and studio version the bundle needs (`min_core`, `min_studio`); the core warns when the installed version is older.
 
 ## v1.0.0-rc.1
 

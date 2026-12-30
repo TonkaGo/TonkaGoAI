@@ -38,16 +38,14 @@ func TestConcurrentEditorsKeepTheirOwnAnswers(t *testing.T) {
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	for i := range 50 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			prompt := fmt.Sprintf("editor %d", i)
 			got, err := client.Complete(ctx, cfg, Complete{System: "Echo", Prompt: prompt})
 			if err != nil || got != prompt {
 				t.Errorf("%s received %q, err %v", prompt, got, err)
 			}
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

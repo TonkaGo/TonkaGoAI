@@ -67,7 +67,7 @@ func (h *chainHost) DB() bundle.DB { return h.db }
 // next flow cannot act without approval either.
 func TestApprovalFollowsEventChain(t *testing.T) {
 	db := bundletest.DB(t, "ai", migrations.FS)
-	b := &aiBundle{db: db, host: &chainHost{mailHost: mailHost{view: true, publish: true, profile: true}, db: db}}
+	b := &aiBundle{db: db, host: &chainHost{view: true, publish: true, profile: true, db: db}}
 	b.triggers.set(map[string]bool{"object:save": true}, nil)
 	for i, origin := range []string{flowOriginName(3), flowOriginName(3) + originAfterAI} {
 		if err := b.onBusEvent(t.Context(), tonkago.Event{ID: int64(i + 1), Name: "object.save", Kind: "object", ElementID: 9, Origin: origin, Depth: 1}); err != nil {
@@ -143,7 +143,7 @@ func (h *webhookHost) UserAccess(context.Context, int64) (bundle.Access, error) 
 
 func TestWebhookLimits(t *testing.T) {
 	db := bundletest.DB(t, "ai", migrations.FS)
-	host := &webhookHost{draftHost: draftHost{db: db, access: bundletest.UserAccess(t, 5, false, permissions.Automations)}}
+	host := &webhookHost{db: db, access: bundletest.UserAccess(t, 5, false, permissions.Automations)}
 	b := &aiBundle{db: db, host: host}
 	token := automation.NewWebhookToken()
 	graph := &automation.Graph{Nodes: []automation.Node{{ID: "start", Type: "trigger.webhook", Params: map[string]string{"webhook_token": token}}}}

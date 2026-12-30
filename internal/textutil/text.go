@@ -32,7 +32,7 @@ func HTMLToText(s string) string {
 
 func TextToHTML(s string) string {
 	var out strings.Builder
-	for _, paragraph := range strings.Split(strings.TrimSpace(s), "\n\n") {
+	for paragraph := range strings.SplitSeq(strings.TrimSpace(s), "\n\n") {
 		paragraph = strings.TrimSpace(paragraph)
 		if paragraph == "" {
 			continue

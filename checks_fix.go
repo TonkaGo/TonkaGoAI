@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TonkaGo/TonkaGoCore/i18n"
+	"maps"
 	"net/http"
 	"sort"
 	"strings"
@@ -390,9 +391,7 @@ func (b *aiBundle) applyFix(ctx context.Context, access bundle.Access, doc bundl
 			continue
 		}
 		data := map[string]any{}
-		for k, v := range editable.Data {
-			data[k] = v
-		}
+		maps.Copy(data, editable.Data)
 		switch {
 		case fix == fixImageAlt && editable.Type == "image":
 			data["alt"] = value

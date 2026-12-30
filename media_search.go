@@ -85,8 +85,7 @@ func (m *mediaSearch) find(ctx context.Context, source mediaSource, media, query
 		return nil, limitError(source.Name, paused.Sub(now))
 	}
 	hits, err := search(ctx, source, query)
-	var status *httpStatusError
-	if errors.As(err, &status) {
+	if status, ok := errors.AsType[*httpStatusError](err); ok {
 		switch status.code {
 		case http.StatusTooManyRequests:
 			wait := min(cmp.Or(status.wait, mediaPauseDefault), mediaPauseMax)
@@ -421,7 +420,7 @@ func jsonPath(value any, path string) any {
 	if path == "" {
 		return value
 	}
-	for _, step := range strings.Split(path, ".") {
+	for step := range strings.SplitSeq(path, ".") {
 		switch current := value.(type) {
 		case map[string]any:
 			value = current[step]

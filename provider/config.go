@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -60,13 +61,7 @@ func Validate(c Config) error {
 		return fmt.Errorf("API key is missing for %q (optional with the base URL of your own OpenAI-compatible server)", c.Name)
 	}
 	for key := range c.Extra {
-		known := false
-		for _, k := range ExtraKeys() {
-			if k == key {
-				known = true
-				break
-			}
-		}
+		known := slices.Contains(ExtraKeys(), key)
 		if !known {
 			return fmt.Errorf("unknown extra setting %q", key)
 		}

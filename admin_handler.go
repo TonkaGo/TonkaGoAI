@@ -78,8 +78,7 @@ func (b *aiBundle) serveAdmin(w http.ResponseWriter, r *http.Request) {
 	// (The automation webhook lives outside this session-guarded
 	// handler as a public route, /b/ai/webhook/{token} — see
 	// PublicRoutes in bundle.go.)
-	if strings.HasPrefix(path, "/admin/plugins/ai/static/") {
-		name := strings.TrimPrefix(path, "/admin/plugins/ai/static/")
+	if name, isStatic := strings.CutPrefix(path, "/admin/plugins/ai/static/"); isStatic {
 		switch name {
 		case "i18n.js", "admin.js", "admin.css", "automations.js", "automations.css", "providers.js", "usage.js", "checks.js":
 			data, err := fs.ReadFile(aiadmin.Files, "static/"+name)

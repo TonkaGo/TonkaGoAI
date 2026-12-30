@@ -190,13 +190,13 @@ func featherMask(mask *image.Alpha) *image.Alpha {
 	radius := max(2, int(math.Round(float64(max(w, h))*0.004)))
 	tmp := make([]int, w*h)
 	out := image.NewAlpha(mask.Rect)
-	for pass := 0; pass < 2; pass++ {
+	for pass := range 2 {
 		src := mask.Pix
 		if pass == 1 {
 			src = out.Pix
 		}
 		// horizontal
-		for y := 0; y < h; y++ {
+		for y := range h {
 			sum, count := 0, 0
 			for x := -radius; x < w; x++ {
 				if x+radius < w {
@@ -213,7 +213,7 @@ func featherMask(mask *image.Alpha) *image.Alpha {
 			}
 		}
 		// vertical
-		for x := 0; x < w; x++ {
+		for x := range w {
 			sum, count := 0, 0
 			for y := -radius; y < h; y++ {
 				if y+radius < h {

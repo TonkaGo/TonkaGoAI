@@ -454,8 +454,7 @@ func (b *aiBundle) translatePage(w http.ResponseWriter, r *http.Request) {
 			label = "Configure a translation provider in AI settings."
 		}
 		message := bundle.Translator(r)(label)
-		var failed *translationFailures
-		if errors.As(err, &failed) {
+		if failed, ok := errors.AsType[*translationFailures](err); ok {
 			message = failed.summary(bundle.Translator(r))
 		}
 		if path != "" {

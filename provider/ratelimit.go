@@ -44,9 +44,6 @@ func envRatePerMinute() int {
 	return n
 }
 
-// RatePerMinute reports the configured per-provider limit (0 = off).
-func RatePerMinute() int { return limiterPerMinute }
-
 // WaitForProvider blocks until a token is available for the provider
 // or the context ends. With limit 0 it returns immediately.
 func WaitForProvider(ctx context.Context, providerName string) error {

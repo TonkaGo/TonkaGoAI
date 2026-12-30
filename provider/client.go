@@ -459,7 +459,7 @@ func (c *HTTPClient) sendRaw(ctx context.Context, config Config, method, target,
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	for _, line := range strings.Split(config.Extra[ExtraHeaders], "\n") {
+	for line := range strings.SplitSeq(config.Extra[ExtraHeaders], "\n") {
 		name, value, ok := strings.Cut(line, ":")
 		if ok && strings.TrimSpace(name) != "" {
 			req.Header.Set(strings.TrimSpace(name), strings.TrimSpace(value))
