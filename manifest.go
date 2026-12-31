@@ -13,7 +13,7 @@ import (
 var BundleManifest = tonkago.BundleManifest{
 	Key:         "ai",
 	Name:        "TonkaGoAI",
-	Version:     "2026.12.1",
+	Version:     "2026.12.2-beta",
 	MinCore:     "2026.12.0",
 	MinStudio:   "2026.12.0",
 	Description: "AI bundle: translation, content generation, site checks and automations",

@@ -95,12 +95,10 @@
   const categoryColors = { trigger: "trigger", logic: "logic", data: "data", ai: "ai", output: "output" };
 
   function toast(message, kind) {
-    const box = $("flow-toast");
+    const box = $("notice");
     box.textContent = message;
-    box.className = "flow-toast is-" + (kind || "info");
+    box.className = "plugin-notice is-" + (kind || "info");
     box.hidden = false;
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => { box.hidden = true; }, kind === "error" ? 8000 : 3500);
   }
 
   function setDirty(dirty) {
