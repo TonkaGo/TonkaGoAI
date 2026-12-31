@@ -53,15 +53,18 @@ To change an existing pairing, unlink it in **More → Translation** first.
 
 ## Installation
 
-```go
-import tonkagoai "github.com/TonkaGo/TonkaGoAI"
+In a project that started from the [Skeleton](https://github.com/TonkaGo/skeleton):
 
-tonkago.Run(os.Args[1:], os.Stdout,
-	tonkago.WithBundle(tonkagoai.Bundle()),
-)
+```bash
+tonkago require ai
+bash scripts/update.sh
 ```
 
-Rebuild the image. The bundle creates its own tables at startup.
+The [project tool](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/project-tool.md) adds the matching version, registers the bundle and prepares
+its database.
+
+Without this tool, register `tonkagoai.Bundle()` from
+`github.com/TonkaGo/TonkaGoAI` with `tonkago.WithBundle` and run `tonkago translations install`.
 
 Then add a provider, under **AI → Providers** or in the file
 `config/ai/providers.json`:
@@ -180,9 +183,9 @@ External model and media tests remain opt-in.
 ## Texts and Studio controls
 
 The texts are delivered in five languages and appear in Studio under **Translations** as **Bundle · ai**.
-[Bundle translations](https://tonkago.github.io/TonkaGoDocs/Core/bundles/#bundle-translations) explains how to install and edit them.
+[Bundle translations](https://docs.tonkago.com/Core/bundles/#bundle-translations) explains how to install and edit them.
 Update Studio together with this bundle, because the pages use its
-[controls](https://tonkago.github.io/TonkaGoDocs/Studio/sdk-ui/#controls-in-bundle-pages).
+[controls](https://docs.tonkago.com/Studio/sdk-ui/#controls-in-bundle-pages).
 
 ## Multisite reports
 
