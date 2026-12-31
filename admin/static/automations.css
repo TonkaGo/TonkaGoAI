@@ -374,14 +374,6 @@ dialog.studio-dialog.flow-dialog-wide { width: min(920px, 96vw); }
 .flow-template small { color: var(--tonkago-color-text-muted); }
 .flow-template-grid .flow-template.is-ai { border-color: var(--tonkago-color-primary); background: var(--tonkago-color-primary-soft); }
 
-.flow-toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100;
-  padding: 10px 16px; border-radius: var(--tonkago-radius-md); color: #fff; background: #1f2937;
-  box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(640px, 90vw);
-}
-.flow-toast.is-error { background: var(--tonkago-color-danger); }
-.flow-toast[hidden] { display: none; }
-
 @media (max-width: 1100px) {
   .flow-app { --flow-side: 200px; --flow-inspector: 230px; }
 }

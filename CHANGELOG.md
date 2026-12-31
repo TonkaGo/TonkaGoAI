@@ -1,3 +1,7 @@
+## 2026.12.2-beta
+
+- The messages of the automations use the popup of the Studio, like all other messages.
+
 ## 2026.12.1
 
 - Selects, search fields and dialogs use the components of the Studio.
