@@ -1,4 +1,4 @@
-## Unreleased
+## 2026.12.1
 
 - Selects, search fields and dialogs use the components of the Studio.
 - **Automations**: search and **New Flow** use the full width of the list, like the other lists. The toolbar stays on one line and is no longer covered by the panel beside it. Without an open flow the canvas uses the room of the empty panel.
