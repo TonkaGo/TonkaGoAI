@@ -252,7 +252,7 @@
     list.textContent = "";
     const flows = S.flows.filter((f) => !query || f.name.toLowerCase().includes(query) || (f.description || "").toLowerCase().includes(query));
     if (!flows.length) {
-      list.appendChild(el("li", "flow-list-empty hint", S.flows.length ? tr("No flow found.") : tr("No flows yet. Start with “New”.")));
+      list.appendChild(el("li", "flow-list-empty hint", S.flows.length ? tr("No flow found.") : tr("No flows yet. Create the first one with “New Flow”.")));
     }
     flows.forEach((flow) => {
       const li = el("li", "flow-list-item" + (S.flow && S.flow.id === flow.id ? " is-active" : ""));
@@ -462,11 +462,12 @@
   // ------------------------------------------------------------- render
 
   function render() {
+    app.classList.toggle("has-no-flow", !S.flow);
     const hasFlow = !!S.flow;
     $("flow-empty").hidden = hasFlow;
     viewport.hidden = !hasFlow;
     renderDraftBadge();
-    ["btn-save", "btn-test", "btn-more", "flow-name", "flow-enabled"].forEach((id) => { $(id).disabled = !hasFlow; });
+    ["btn-save", "btn-test", "btn-more", "btn-toggle-inspector", "flow-name", "flow-enabled"].forEach((id) => { $(id).disabled = !hasFlow; });
     renderNodes();
     renderEdges();
     renderInspector();
@@ -1085,7 +1086,6 @@
   function renderInspector() {
     inspector.textContent = "";
     if (!S.flow) {
-      inspector.appendChild(el("p", "hint", tr("No flow open.")));
       return;
     }
     if (S.selected && S.selected.kind === "node") {

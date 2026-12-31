@@ -20,7 +20,7 @@
         <tr><td colspan="7" class="hint">{{ t "Loading providers…" }}</td></tr>
       </tbody>
     </table>
-    <div class="plugin-actions is-end">
+    <div class="plugin-actions">
       <button type="button" id="prov-add" class="primary">{{ t "Add provider" }}</button>
     </div>
     <p class="hint">{{ t "API keys are only stored on the server (with" }} <code>TONKAGO_AI_SECRET_KEY</code> {{ t "encrypted). The browser never receives the key. For a local server without a key, enter its base URL and leave the key blank." }}</p>
@@ -33,7 +33,7 @@
     <h3 id="prov-title">{{ t "Providers" }}</h3>
     <div class="studio-field">
       <label for="prov-preset">{{ t "Template" }}</label>
-      <select id="prov-preset"><option value="">{{ t "— Select template (fill in fields) —" }}</option></select>
+      <select data-studio-select id="prov-preset"><option value="">{{ t "— Select template (fill in fields) —" }}</option></select>
       <small id="prov-preset-note" class="hint" hidden></small>
     </div>
     <div class="provider-grid">
@@ -43,7 +43,7 @@
       </div>
       <div class="studio-field">
         <label for="prov-kind">{{ t "Interface *" }}</label>
-        <select id="prov-kind">
+        <select data-studio-select id="prov-kind">
           <option value="openai">{{ t "OpenAI-compatible (almost all providers)" }}</option>
           <option value="anthropic">Anthropic Messages API</option>
           <option value="ollama">{{ t "Ollama / local without key" }}</option>
@@ -66,7 +66,7 @@
       <div class="provider-model-row">
         <input type="text" id="prov-model" list="prov-models" placeholder="{{ t "Model ID" }}">
         <datalist id="prov-models"></datalist>
-        <button type="button" id="prov-load-models" class="is-small">{{ t "Load models" }}</button>
+        <button type="button" id="prov-load-models">{{ t "Load models" }}</button>
       </div>
       <small id="prov-models-state" class="hint" hidden></small>
     </div>
@@ -101,7 +101,7 @@
         <div class="studio-field"><label for="prov-x-query">{{ t "Query parameters" }}</label><input type="text" id="prov-x-query" data-extra="query" placeholder="{{ t "api version=2024-10-21" }}"></div>
         <div class="studio-field">
           <label for="prov-x-max_tokens_field">{{ t "Length parameters" }}</label>
-          <select id="prov-x-max_tokens_field" data-extra="max_tokens_field">
+          <select data-studio-select id="prov-x-max_tokens_field" data-extra="max_tokens_field">
             <option value="">{{ t "max_tokens (standard)" }}</option>
             <option value="max_completion_tokens">{{ t "max_completion_tokens (newer OpenAI models)" }}</option>
             <option value="none">{{ t "Do not send" }}</option>
@@ -111,7 +111,7 @@
         <div class="studio-field"><label for="prov-x-timeout">{{ t "Time limit per response (seconds)" }}</label><input type="text" inputmode="numeric" id="prov-x-timeout" data-extra="timeout_seconds" placeholder="{{ t "empty = automatic (local 180)" }}"></div>
         <div class="studio-field">
           <label for="prov-x-thinking">{{ t "Thinking (reasoning models)" }}</label>
-          <select id="prov-x-thinking" data-extra="thinking">
+          <select data-studio-select id="prov-x-thinking" data-extra="thinking">
             <option value="">{{ t "Automatic (local models: off)" }}</option>
             <option value="off">{{ t "Off (faster)" }}</option>
             <option value="on">{{ t "On" }}</option>
@@ -121,7 +121,7 @@
         <div class="studio-field"><label for="prov-x-anthropic_version">anthropic-version</label><input type="text" id="prov-x-anthropic_version" data-extra="anthropic_version" placeholder="2023-06-01"></div>
         <div class="studio-field">
           <label for="prov-x-image_api">{{ t "Image API (image task)" }}</label>
-          <select id="prov-x-image_api" data-extra="image_api">
+          <select data-studio-select id="prov-x-image_api" data-extra="image_api">
             <option value="">{{ t "OpenAI /images/edits (Standard)" }}</option>
             <option value="gemini">Gemini generateContent</option>
             <option value="chat">{{ t "Chat with image output (OpenRouter)" }}</option>

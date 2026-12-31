@@ -1721,11 +1721,11 @@
     "Nessun flow trovato.",
     "No se encontró ningún flow."
   ],
-  "No flows yet. Start with “New”.": [
-    "Noch keine Flows. Mit „Neu“ starten.",
-    "Aucun flow pour l’instant. Commencez avec « Nouveau ».",
-    "Ancora nessun flow. Iniziare con «Nuovo».",
-    "Todavía no hay flows. Empiece con «Nuevo»."
+  "No flows yet. Create the first one with “New Flow”.": [
+    "Noch keine Flows. Den ersten mit «Neuer Flow» erstellen.",
+    "Aucun flow pour l’instant. Créez le premier avec « Nouveau flow ».",
+    "Ancora nessun flow. Creare il primo con «Nuovo flow».",
+    "Todavía no hay flows. Cree el primero con «Nuevo flow»."
   ],
   "No trigger": [
     "Ohne Auslöser",
@@ -1936,12 +1936,6 @@
     "Cette connexion n’est pas possible (boucle, déclencheur ou doublon).",
     "Questo collegamento non è possibile (ciclo, trigger o duplicato).",
     "Esta conexión no es posible (bucle, disparador o duplicada)."
-  ],
-  "No flow open.": [
-    "Kein Flow geöffnet.",
-    "Aucun flow ouvert.",
-    "Nessun flow aperto.",
-    "No hay ningún flow abierto."
   ],
   "Connection": [
     "Verbindung",
@@ -2380,6 +2374,12 @@
     "Créer un nouveau flow",
     "Crea un nuovo flow",
     "Crear un flow nuevo"
+  ],
+  "Clear search": [
+    "Suche löschen",
+    "Effacer la recherche",
+    "Cancella ricerca",
+    "Borrar búsqueda"
   ],
   "Clear highlighting": [
     "Markierung entfernen",

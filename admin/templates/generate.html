@@ -1,4 +1,5 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">auto_awesome</span><h2>{{ t "Page building with AI" }}</h2></header>
   <p class="hint">{{ t "Create pages and templates via AI: structuring content, setting bricks, creating drafts. The AI works exclusively through editables and bricks — core, studio and plugins remain untouched." }}</p>
@@ -6,7 +7,7 @@
   <div class="generate-form plugin-stack">
     <div class="studio-field">
       <label for="generate-type">{{ t "What should be generated?" }}</label>
-      <select id="generate-type">
+      <select data-studio-select id="generate-type">
         <option value="document">{{ t "Document (Title, Description, Content)" }}</option>
         <option value="snippet">{{ t "Snippet (reusable content)" }}</option>
         <option value="brick">{{ t "Brick content (headline, text, etc.)" }}</option>
@@ -20,7 +21,7 @@
     <div class="studio-card-fields">
       <div class="studio-field">
         <label for="generate-language">{{ t "Language" }}</label>
-        <select id="generate-language">
+        <select data-studio-select id="generate-language">
           <option value="de">{{ t "German" }}</option>
           <option value="en">{{ t "English" }}</option>
           <option value="fr">{{ t "French" }}</option>
@@ -30,7 +31,7 @@
       </div>
       <div class="studio-field">
         <label for="generate-tone">{{ t "Tone/Style" }}</label>
-        <select id="generate-tone">
+        <select data-studio-select id="generate-tone">
           <option value="professional">{{ t "Professional" }}</option>
           <option value="casual">{{ t "Casual" }}</option>
           <option value="friendly">{{ t "Friendly" }}</option>
