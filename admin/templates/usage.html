@@ -11,7 +11,7 @@
   <header><span class="material-symbol" aria-hidden="true">history</span><h2>{{ t "My assistant history" }}</h2></header>
   <p class="hint">{{ t "Private by default. Sharing shows this question and answer to people with access to the document and AI mode. Review both before sharing." }}</p>
   <div id="history-items" data-share="{{ t "Share exchange" }}" data-private="{{ t "Stop sharing" }}" data-content="{{ t "Content" }}" data-theme="{{ t "Theme" }}" data-empty="{{ t "No exchanges on this page." }}"></div>
-  <div class="plugin-actions is-end">
+  <div class="plugin-actions">
     <button type="button" id="history-newest" hidden>{{ t "Latest" }}</button>
     <button type="button" id="history-more">{{ t "Show history" }}</button>
     <button type="button" id="history-older" hidden>{{ t "Older" }}</button>
@@ -21,7 +21,7 @@
 <section class="studio-card" id="history-admin" hidden>
   <header><span class="material-symbol" aria-hidden="true">schedule</span><h2>{{ t "Assistant history retention" }}</h2></header>
   <p class="hint">{{ t "Applies to all sites. Zero disables age limits. Older exchanges disappear immediately and are permanently deleted hourly." }}</p>
-  <form class="plugin-actions" id="history-settings">
+  <form class="plugin-toolbar" id="history-settings">
     <label>{{ t "Days to keep" }} <input type="number" id="history-days" required min="0" max="3650"></label>
     <button type="submit" class="primary">{{ t "Save retention" }}</button>
   </form>
@@ -38,11 +38,11 @@
 <section class="studio-card" id="usage-limits-card" hidden>
   <header><span class="material-symbol" aria-hidden="true">speed</span><h2>{{ t "Limits" }}</h2></header>
   <p class="hint">{{ t "Limits requests, tokens and images per hour, day, week or month, for everyone, one role or one person, for all AI functions or only one. Per function and period: person before role before “All”. With several roles the most generous value counts. 0 means unlimited; a row with only zeros removes the limit for that person or role. Admins are exempt." }}</p>
-  <table class="provider-table usage-limits">
+  <div class="data-grid-wrap"><table class="provider-table usage-limits">
     <thead><tr><th>{{ t "Applies to" }}</th><th>{{ t "Person / Role" }}</th><th>{{ t "Function" }}</th><th>{{ t "Period" }}</th><th>{{ t "Max. requests" }}</th><th>{{ t "Max. Tokens" }}</th><th>{{ t "Max. Images" }}</th><th></th></tr></thead>
     <tbody id="usage-limits"></tbody>
-  </table>
-  <div class="plugin-actions is-end">
+  </table></div>
+  <div class="plugin-actions">
     <button type="button" id="usage-limit-add">{{ t "Add limit" }}</button>
     <button type="button" id="usage-limits-save" class="primary">{{ t "Save Limits" }}</button>
   </div>

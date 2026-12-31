@@ -1,4 +1,5 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <div id="flow-app" class="flow-app" data-webhook-base="/b/ai/webhook/">
   <aside class="flow-side" aria-label="{{ t "Flows and nodes" }}">
     <div class="document-subnav document-subnav-labels-all" role="tablist">
@@ -7,14 +8,14 @@
     </div>
     <div class="flow-side-panel" data-panel="flows">
       <div class="flow-side-head">
-        <input type="search" id="flow-search" placeholder="{{ t "Search flows" }}" aria-label="{{ t "Search flows" }}">
-        <button type="button" id="btn-new-flow" class="primary is-small" title="{{ t "New Flow" }}"><span class="material-symbol" aria-hidden="true">add</span>{{ t "New" }}</button>
+        <input type="search" id="flow-search" data-studio-search="{{ t "Clear search" }}" placeholder="{{ t "Search flows" }}" aria-label="{{ t "Search flows" }}">
+        <button type="button" id="btn-new-flow" class="settings-workspace-create"><span class="material-symbol" aria-hidden="true">add</span>{{ t "New Flow" }}</button>
       </div>
       <ul id="flow-list" class="flow-list"></ul>
     </div>
     <div class="flow-side-panel" data-panel="palette" hidden>
       <div class="flow-side-head">
-        <input type="search" id="palette-search" placeholder="{{ t "Find a node" }}" aria-label="{{ t "Find a node" }}">
+        <input type="search" id="palette-search" data-studio-search="{{ t "Clear search" }}" placeholder="{{ t "Find a node" }}" aria-label="{{ t "Find a node" }}">
       </div>
       <p class="hint flow-palette-hint">{{ t "Drag nodes onto the canvas or click them. A click attaches the node to the selected one." }}</p>
       <div id="palette" class="flow-palette"></div>
@@ -25,12 +26,12 @@
     <div class="flow-toolbar">
       <button type="button" id="btn-toggle-side" class="flow-icon-btn" title="{{ t "Sidebar on/off" }}"><span class="material-symbol" aria-hidden="true">left_panel_close</span></button>
       <input type="text" id="flow-name" class="flow-name" placeholder="{{ t "Name of the flow" }}" aria-label="{{ t "Name of the flow" }}" maxlength="120">
-      <label class="flow-switch" title="{{ t "Active flows run automatically" }}"><input type="checkbox" id="flow-enabled"><span class="flow-switch-track"></span><span>{{ t "Active" }}</span></label>
+      <label class="flow-switch" title="{{ t "Active flows run automatically" }}"><input type="checkbox" id="flow-enabled" aria-label="{{ t "Active" }}"><span class="flow-switch-track"></span><span class="flow-switch-label">{{ t "Active" }}</span></label>
       <span id="flow-draft" class="flow-draft" hidden>{{ t "Draft" }}</span>
-      <span id="flow-dirty" class="flow-dirty" hidden>{{ t "unsaved" }}</span>
+      <span id="flow-dirty" class="flow-dirty" title="{{ t "unsaved" }}" hidden>{{ t "unsaved" }}</span>
       <span class="flow-toolbar-spacer"></span>
-      <button type="button" id="btn-ai-draft" title="{{ t "Create flow from a description" }}"><span class="material-symbol" aria-hidden="true">auto_awesome</span>{{ t "AI draft" }}</button>
-      <button type="button" id="btn-test" title="{{ t "Run the current state (Ctrl+Enter)" }}"><span class="material-symbol" aria-hidden="true">play_arrow</span>{{ t "Test run" }}</button>
+      <button type="button" id="btn-ai-draft" title="{{ t "Create flow from a description" }}"><span class="material-symbol" aria-hidden="true">auto_awesome</span><span class="flow-btn-label">{{ t "AI draft" }}</span></button>
+      <button type="button" id="btn-test" title="{{ t "Run the current state (Ctrl+Enter)" }}"><span class="material-symbol" aria-hidden="true">play_arrow</span><span class="flow-btn-label">{{ t "Test run" }}</span></button>
       <button type="button" id="btn-save" class="primary" title="{{ t "Save (Ctrl+S)" }}"><span class="material-symbol" aria-hidden="true">save</span>{{ t "Save" }}</button>
       <div class="flow-menu">
         <button type="button" id="btn-more" class="flow-icon-btn" aria-haspopup="true" title="{{ t "Further actions" }}"><span class="material-symbol" aria-hidden="true">more_vert</span></button>
@@ -74,8 +75,8 @@
         <strong>{{ t "Runs" }}</strong>
         <span id="runs-summary" class="hint"></span>
         <span class="flow-toolbar-spacer"></span>
-        <button type="button" id="btn-clear-run" class="is-small" hidden>{{ t "Clear highlighting" }}</button>
-        <button type="button" id="btn-reload-runs" class="is-small"><span class="material-symbol" aria-hidden="true">refresh</span>{{ t "Refresh" }}</button>
+        <button type="button" id="btn-clear-run" hidden>{{ t "Clear highlighting" }}</button>
+        <button type="button" id="btn-reload-runs"><span class="material-symbol" aria-hidden="true">refresh</span>{{ t "Refresh" }}</button>
       </div>
       <div class="flow-runs-body" id="runs-body" hidden>
         <ul id="runs-list" class="flow-runs-list"></ul>
@@ -87,7 +88,7 @@
   <aside class="flow-inspector" id="flow-inspector" aria-label="{{ t "Properties" }}"></aside>
 </div>
 
-<dialog id="dlg-new" class="flow-dialog flow-dialog-wide">
+<dialog id="dlg-new" class="studio-dialog flow-dialog flow-dialog-wide">
   <form method="dialog">
     <h3>{{ t "New Flow" }}</h3>
     <p class="hint">{{ t "Start with a template or let the AI build a draft." }}</p>
@@ -96,7 +97,7 @@
   </form>
 </dialog>
 
-<dialog id="dlg-ai" class="flow-dialog">
+<dialog id="dlg-ai" class="studio-dialog flow-dialog">
   <form method="dialog" id="form-ai">
     <h3><span class="material-symbol" aria-hidden="true">auto_awesome</span> {{ t "Design a flow with AI" }}</h3>
     <p class="hint">{{ t "Describe in your own words when the flow starts and what it should do; the design is only opened, not saved or executed." }}</p>
@@ -109,7 +110,7 @@
   </form>
 </dialog>
 
-<dialog id="dlg-test" class="flow-dialog">
+<dialog id="dlg-test" class="studio-dialog flow-dialog">
   <form method="dialog" id="form-test">
     <h3>{{ t "Test run" }}</h3>
     <p class="hint" id="test-hint">{{ t "The test run uses the current state with your rights, including unsaved changes. Actions are real (content is saved, mails are sent)." }}</p>

@@ -34,7 +34,7 @@ Everything lives in the bundle: tables `ai_flows` (column `graph`), `ai_flow_run
 
 **Drafts:** Save at any time, even without triggers or with missing mandatory fields. An incomplete flow is stored as a paused draft, the display indicates what is still missing. Activation and execution are only possible when it is complete. If the flow was active, the editor asks if it should be saved as a paused draft. Protection rules (locked areas, known node types, no loops) also apply to drafts.
 
-**New** offers templates and “Describe with AI”. In the AI design, you describe in words what should happen. The AI builds a graph from the catalog. It is checked, webhook tokens are recreated, and it ends up unstored in the editor.
+**New Flow** offers templates and “Describe with AI”. In the AI design, you describe in words what should happen. The AI builds a graph from the catalog. It is checked, webhook tokens are recreated, and it ends up unstored in the editor.
 
 **Testing** executes the current (even unstored) graph immediately. Depending on the trigger, the test asks for test data:
 

@@ -1,4 +1,5 @@
 {{ define "content" }}
+  <script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">translate</span><h2>{{ t "Translation" }}</h2></header>
   <p class="hint">{{ t "Entire pages, snippets or individual editables are translated into the installed languages. Results end up as a draft or language version and are never published unchecked." }}</p>
@@ -7,13 +8,13 @@
     <div class="plugin-inline">
       <div class="studio-field">
         <label for="translate-source">{{ t "Source document" }}</label>
-        <select id="translate-source">
+        <select data-studio-select id="translate-source">
           <option value="">{{ t "Select the document..." }}</option>
         </select>
       </div>
       <div class="studio-field">
         <label for="translate-target">{{ t "Target language" }}</label>
-        <select id="translate-target">
+        <select data-studio-select id="translate-target">
           <option value="">{{ t "Choose the language..." }}</option>
         </select>
       </div>
@@ -43,7 +44,7 @@
 </section>
 <section class="studio-card">
   <header><span class="material-symbol" aria-hidden="true">fact_check</span><h2>{{ t "Translation status" }}</h2></header>
-  <div class="plugin-actions"><button type="button" id="btn-status" class="is-small">{{ t "Load status" }}</button>
+  <div class="plugin-actions"><button type="button" id="btn-status">{{ t "Load status" }}</button>
      <span id="status-summary" class="hint"></span></div>
   <table class="grid-table" id="status-table" hidden>
     <thead><tr><th>{{ t "Page" }}</th><th>{{ t "Existing" }}</th><th>{{ t "Missing" }}</th><th>{{ t "State" }}</th></tr></thead>
